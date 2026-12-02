@@ -69,6 +69,21 @@ pnpm run format      # Prettier rewrite of every file
 See `server/README.md` for endpoints, environment variables, the role matrix, the migration and
 bootstrap commands, and how to serve the built Angular app from the same process.
 
+## Deployment
+
+The supported topology is one Express process serving the API and the built Angular app from the same
+HTTPS origin. `deploy.sh` installs dependencies, runs the server tests, builds the app, validates the
+production environment, restarts the systemd service, and checks `/api/config`.
+
+1. Create `server/.env` from `server/.env.example` and set at least `NODE_ENV=production`,
+   `APP_ORIGIN=https://your-domain`, `MONGODB_URI`, `MONGODB_DB`, `SMTP_URL`, and
+   `STATIC_DIR=../dist/naxxar-campaign/browser`. Set `TRUST_PROXY=true` when TLS terminates at a
+   reverse proxy.
+2. Install `deploy/lore-codex.service`, adjusting its user, paths, and `ExecStart` for the host.
+3. Run `./deploy.sh` from the repository root. Use `SERVICE_NAME=` to build only, or `SKIP_TESTS=1`
+   to skip the API tests. Run the bootstrap and migration commands from `server/README.md` when
+   creating the first account or upgrading an existing database.
+
 ## Accounts and campaigns
 
 There is no public sign-up. A DM creates an invite from the campaign's **Members** page, and the invite
