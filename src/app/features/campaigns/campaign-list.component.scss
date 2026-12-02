@@ -35,6 +35,12 @@
     color: var(--cdx-text-muted);
 }
 
+.cdx-campaigns-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .cdx-campaigns-error {
     margin: 0 0 16px;
     padding: 10px 12px;

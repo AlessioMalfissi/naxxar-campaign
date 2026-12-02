@@ -51,7 +51,9 @@ test('POST /api/auth/login sets a session cookie and returns the user and campai
     assert.deepEqual(response.body.user, {
         id: user._id,
         email: 'dm@example.com',
-        displayName: 'Dungeon Master'
+        displayName: 'Dungeon Master',
+        emailVerified: true,
+        hasPassword: true
     });
     assert.deepEqual(response.body.campaigns, [{ id: campaign._id, slug: 'naxxar', name: 'Naxxar', role: 'dm' }]);
     assert.match(response.headers['set-cookie'][0], /naxxar_session=/);
@@ -80,6 +82,8 @@ test('a super admin auth payload includes the flag and every campaign as DM', as
         id: superAdmin._id,
         email: 'admin@example.com',
         displayName: 'Super Admin',
+        emailVerified: true,
+        hasPassword: true,
         isSuperAdmin: true
     });
     assert.deepEqual(response.body.campaigns, [

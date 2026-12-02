@@ -3,9 +3,13 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 
+import { of, throwError } from 'rxjs';
+
+import { ApiError } from '@core/errors/api-error';
+import { AuthApiService } from '@core/services/auth-api.service';
 import { GoogleSignInService } from '@core/services/google-sign-in.service';
 import * as AuthActions from '@store/auth/auth.actions';
-import { selectAuthError, selectAuthPending, selectConfig } from '@store/auth/auth.selectors';
+import { selectAuthError, selectAuthErrorStatus, selectAuthPending, selectConfig } from '@store/auth/auth.selectors';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
@@ -13,6 +17,7 @@ describe('LoginComponent', () => {
     let component: LoginComponent;
     let store: MockStore;
     let googleSignIn: { renderButton: jest.Mock };
+    let authApi: { resendEmailConfirmation: jest.Mock };
 
     const configure = async (queryParams: Record<string, string> = {}): Promise<void> => {
         await TestBed.configureTestingModule({
@@ -21,13 +26,15 @@ describe('LoginComponent', () => {
                 provideMockStore({ initialState: {} }),
                 provideRouter([]),
                 { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
-                { provide: GoogleSignInService, useValue: googleSignIn }
+                { provide: GoogleSignInService, useValue: googleSignIn },
+                { provide: AuthApiService, useValue: authApi }
             ]
         }).compileComponents();
 
         store = TestBed.inject(MockStore);
         store.overrideSelector(selectAuthPending, false);
         store.overrideSelector(selectAuthError, null);
+        store.overrideSelector(selectAuthErrorStatus, null);
         store.overrideSelector(selectConfig, { googleClientId: null });
 
         fixture = TestBed.createComponent(LoginComponent);
@@ -37,6 +44,7 @@ describe('LoginComponent', () => {
 
     beforeEach(() => {
         googleSignIn = { renderButton: jest.fn().mockResolvedValue(undefined) };
+        authApi = { resendEmailConfirmation: jest.fn().mockReturnValue(of(undefined)) };
     });
 
     it('should dispatch the trimmed email and password on submit', async () => {
@@ -179,5 +187,62 @@ describe('LoginComponent', () => {
         // Assert
         const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.cdx-login-demo');
         expect(link.getAttribute('href')).toBe('/demo');
+    });
+
+    it('should show the Lore Codex app name', async () => {
+        // Arrange / Act
+        await configure();
+
+        // Assert
+        const title: HTMLElement = fixture.nativeElement.querySelector('.cdx-login-title');
+        expect(title.textContent).toContain('Lore Codex');
+    });
+
+    it('should show a verified notice after email confirmation', async () => {
+        // Arrange / Act
+        await configure({ verified: '1' });
+
+        // Assert
+        const notice: HTMLElement = fixture.nativeElement.querySelector('.cdx-login-notice');
+        expect(notice.textContent).toContain('Your email is confirmed.');
+    });
+
+    it('should offer to resend the confirmation when the account is unverified', async () => {
+        // Arrange
+        await configure();
+        store.overrideSelector(selectAuthErrorStatus, 403);
+        store.overrideSelector(selectAuthError, 'Confirm your email before signing in. Check your inbox.');
+        store.refreshState();
+        component['emailControl'].setValue('player@example.com');
+
+        // Act
+        fixture.detectChanges();
+        const button: HTMLButtonElement = fixture.nativeElement.querySelector('.cdx-login-resend');
+        button.click();
+
+        // Assert
+        expect(component['unverified']()).toBe(true);
+        expect(authApi.resendEmailConfirmation).toHaveBeenCalledWith('player@example.com');
+    });
+
+    it('should explain when a confirmation email cannot be sent', async () => {
+        // Arrange
+        authApi.resendEmailConfirmation.mockReturnValue(
+            throwError(() => new ApiError(500, "Couldn't send the confirmation email. Retry."))
+        );
+        await configure();
+        store.overrideSelector(selectAuthErrorStatus, 403);
+        store.overrideSelector(selectAuthError, 'Confirm your email before signing in. Check your inbox.');
+        store.refreshState();
+        component['emailControl'].setValue('player@example.com');
+        fixture.detectChanges();
+
+        // Act
+        component['resendConfirmation']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['resendState']()).toBe('error');
+        expect(component['resendError']()).toContain("Couldn't send the confirmation email.");
     });
 });

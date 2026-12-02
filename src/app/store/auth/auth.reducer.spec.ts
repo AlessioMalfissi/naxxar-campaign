@@ -121,9 +121,28 @@ describe('authReducer', () => {
         expect(state.checked).toBe(true);
     });
 
-    it('should select the joined campaign after invite registration', () => {
+    it('should remember the pending email after invite registration', () => {
         // Arrange
         const action = AuthActions.registerViaInvite.success({
+            requiresEmailConfirmation: true,
+            email: 'player@example.com',
+            campaign: OTHER
+        });
+
+        // Act
+        const state = authReducer(INITIAL_AUTH_STATE, action);
+
+        // Assert
+        expect(state.registrationPendingEmail).toBe('player@example.com');
+        expect(state.user).toBeNull();
+        expect(state.activeCampaignSlug).toBeNull();
+        expect(state.checked).toBe(true);
+        expect(state.status).toBe(ApiCallStatus.Success);
+    });
+
+    it('should select the joined campaign after Google invite registration', () => {
+        // Arrange
+        const action = AuthActions.googleRegisterViaInvite.success({
             user: USER,
             campaigns: [NAXXAR, OTHER],
             campaign: OTHER
@@ -134,6 +153,7 @@ describe('authReducer', () => {
 
         // Assert
         expect(state.activeCampaignSlug).toBe('other');
+        expect(state.registrationPendingEmail).toBeNull();
         expect(state.status).toBe(ApiCallStatus.Success);
     });
 

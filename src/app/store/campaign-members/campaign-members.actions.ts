@@ -1,6 +1,6 @@
 import { createAction } from '@ngrx/store';
 
-import { ICampaignInvite, ICampaignMember, ICreatedInvite, IInvitePreview } from '@core/models';
+import { CampaignRole, ICampaignInvite, ICampaignMember, ICreatedInvite, IInvitePreview } from '@core/models';
 import { createApiAction } from '../create-api-action';
 
 const SOURCE = 'Campaign members';
@@ -9,6 +9,11 @@ export const loadMembers = createApiAction<{ campaignSlug: string }, { members: 
     SOURCE,
     'load members'
 );
+
+export const updateMemberRole = createApiAction<
+    { campaignSlug: string; userId: string; role: CampaignRole },
+    { member: ICampaignMember }
+>(SOURCE, 'update member role');
 
 export const loadInvites = createApiAction<{ campaignSlug: string }, { invites: ICampaignInvite[] }>(
     SOURCE,

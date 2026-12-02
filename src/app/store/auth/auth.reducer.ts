@@ -74,26 +74,33 @@ export const authReducer = createReducer<IAuthState>(
         user,
         campaigns,
         activeCampaignSlug: null,
+        registrationPendingEmail: null,
         checked: true,
         status: ApiCallStatus.Success,
         error: null,
         errorStatus: null
     })),
 
-    on(
-        AuthActions.registerViaInvite.success,
-        AuthActions.googleRegisterViaInvite.success,
-        (state, { user, campaigns, campaign }): IAuthState => ({
-            ...state,
-            user,
-            campaigns,
-            activeCampaignSlug: campaign.slug,
-            checked: true,
-            status: ApiCallStatus.Success,
-            error: null,
-            errorStatus: null
-        })
-    ),
+    on(AuthActions.registerViaInvite.success, (state, { email }): IAuthState => ({
+        ...state,
+        registrationPendingEmail: email,
+        checked: true,
+        status: ApiCallStatus.Success,
+        error: null,
+        errorStatus: null
+    })),
+
+    on(AuthActions.googleRegisterViaInvite.success, (state, { user, campaigns, campaign }): IAuthState => ({
+        ...state,
+        user,
+        campaigns,
+        activeCampaignSlug: campaign.slug,
+        registrationPendingEmail: null,
+        checked: true,
+        status: ApiCallStatus.Success,
+        error: null,
+        errorStatus: null
+    })),
 
     on(AuthActions.logout.success, (state): IAuthState => signedOut(state)),
 
@@ -137,6 +144,14 @@ export const authReducer = createReducer<IAuthState>(
     on(AuthActions.campaignActivated, (state, { slug }): IAuthState => ({
         ...state,
         activeCampaignSlug: slug
+    })),
+
+    on(AuthActions.profileUpdated, (state, { user }): IAuthState => ({
+        ...state,
+        user,
+        status: ApiCallStatus.Success,
+        error: null,
+        errorStatus: null
     })),
 
     on(AuthActions.sessionExpired, (state): IAuthState => signedOut(state)),

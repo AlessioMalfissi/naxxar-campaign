@@ -11,7 +11,7 @@ export const loadConfig = (env = process.env) => {
         appOriginConfigured: typeof env.APP_ORIGIN === 'string' && env.APP_ORIGIN !== '',
         googleClientId: env.GOOGLE_CLIENT_ID ?? null,
         smtpUrl: env.SMTP_URL ?? null,
-        mailFrom: env.MAIL_FROM ?? 'Naxxar <no-reply@localhost>',
+        mailFrom: env.MAIL_FROM ?? 'Lore Codex <no-reply@localhost>',
         trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
         cookieSecure: appOrigin.startsWith('https://'),
         nodeEnv,

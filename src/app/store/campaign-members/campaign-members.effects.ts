@@ -38,6 +38,26 @@ export class CampaignMembersEffects {
         )
     );
 
+    readonly updateMemberRole$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(CampaignMembersActions.updateMemberRole.request),
+            switchMap(({ campaignSlug, userId, role }) =>
+                this.api.updateMemberRole(campaignSlug, userId, role).pipe(
+                    map((member) => CampaignMembersActions.updateMemberRole.success({ member })),
+                    catchError((error: unknown) => {
+                        const apiError = toApiError(error, "Couldn't change that member's role.");
+                        return of(
+                            CampaignMembersActions.updateMemberRole.failure({
+                                error: apiError.message,
+                                status: apiError.status
+                            })
+                        );
+                    })
+                )
+            )
+        )
+    );
+
     readonly loadInvites$ = createEffect(() =>
         this.actions$.pipe(
             ofType(CampaignMembersActions.loadInvites.request),

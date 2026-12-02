@@ -27,7 +27,9 @@ const loginAs = async (app, email) => {
     return agent;
 };
 
-test('the DM sees every member including email addresses', async () => {
+const byName = (members, name) => members.find((member) => member.displayName === name);
+
+test('the DM sees only their own email address', async () => {
     const { app, campaign } = await buildFixture();
     const agent = await loginAs(app, 'dm@example.com');
 
@@ -38,17 +40,33 @@ test('the DM sees every member including email addresses', async () => {
         response.body.members.map((member) => member.displayName),
         ['Dungeon Master', 'Player One']
     );
-    assert.ok(response.body.members.every((member) => typeof member.email === 'string'));
+    assert.equal(byName(response.body.members, 'Dungeon Master').email, 'dm@example.com');
+    assert.equal('email' in byName(response.body.members, 'Player One'), false);
 });
 
-test('players see the roster without email addresses', async () => {
+test('players see only their own email address', async () => {
     const { app, campaign } = await buildFixture();
     const agent = await loginAs(app, 'player@example.com');
 
     const response = await agent.get(campaignPath(campaign, '/members'));
     assert.equal(response.status, 200);
     assert.equal(response.body.members.length, 2);
-    assert.ok(response.body.members.every((member) => !('email' in member)));
+    assert.equal(byName(response.body.members, 'Player One').email, 'player@example.com');
+    assert.equal('email' in byName(response.body.members, 'Dungeon Master'), false);
+});
+
+test('a super admin sees every email address', async () => {
+    const { app, users, campaign } = await buildFixture();
+    await addUser(users, {
+        email: 'admin@example.com',
+        displayName: 'Super Admin',
+        isSuperAdmin: true
+    });
+    const agent = await loginAs(app, 'admin@example.com');
+
+    const response = await agent.get(campaignPath(campaign, '/members'));
+    assert.equal(response.status, 200);
+    assert.ok(response.body.members.every((member) => typeof member.email === 'string'));
 });
 
 test('members are isolated per campaign', async () => {
@@ -60,4 +78,63 @@ test('members are isolated per campaign', async () => {
         response.body.members.map((member) => member.displayName),
         ['Other', 'Other DM']
     );
+});
+
+test('the DM can promote a player to DM and demote them again', async () => {
+    const { app, campaign, player, memberships } = await buildFixture();
+    const agent = await loginAs(app, 'dm@example.com');
+    const base = campaignPath(campaign, `/members/${player._id}`);
+
+    const promoted = await agent.patch(base).send({ role: 'dm' });
+    assert.equal(promoted.status, 200);
+    assert.equal(promoted.body.member.role, 'dm');
+    assert.equal('email' in promoted.body.member, false);
+    assert.equal((await memberships.findOne({ _id: `${campaign._id}:${player._id}` })).role, 'dm');
+
+    const demoted = await agent.patch(base).send({ role: 'player' });
+    assert.equal(demoted.status, 200);
+    assert.equal(demoted.body.member.role, 'player');
+});
+
+test('players cannot change member roles', async () => {
+    const { app, campaign, dm } = await buildFixture();
+    const agent = await loginAs(app, 'player@example.com');
+
+    const response = await agent.patch(campaignPath(campaign, `/members/${dm._id}`)).send({ role: 'player' });
+    assert.equal(response.status, 403);
+});
+
+test('a DM cannot change their own role or send an invalid role', async () => {
+    const { app, campaign, dm, player } = await buildFixture();
+    const agent = await loginAs(app, 'dm@example.com');
+
+    const self = await agent.patch(campaignPath(campaign, `/members/${dm._id}`)).send({ role: 'player' });
+    assert.equal(self.status, 400);
+
+    const invalid = await agent.patch(campaignPath(campaign, `/members/${player._id}`)).send({ role: 'owner' });
+    assert.equal(invalid.status, 400);
+});
+
+test('changing an unknown member is a 404', async () => {
+    const { app, campaign } = await buildFixture();
+    const agent = await loginAs(app, 'dm@example.com');
+
+    const response = await agent.patch(campaignPath(campaign, '/members/missing')).send({ role: 'dm' });
+    assert.equal(response.status, 404);
+});
+
+test('a super admin can change roles in a campaign they have not joined', async () => {
+    const context = await buildFixture();
+    await addUser(context.users, {
+        email: 'admin@example.com',
+        displayName: 'Super Admin',
+        isSuperAdmin: true
+    });
+    const agent = await loginAs(context.app, 'admin@example.com');
+
+    const response = await agent
+        .patch(campaignPath(context.campaign, `/members/${context.player._id}`))
+        .send({ role: 'dm' });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.member.email, 'player@example.com');
 });

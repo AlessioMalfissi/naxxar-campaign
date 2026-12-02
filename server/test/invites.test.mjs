@@ -28,16 +28,22 @@ const buildFixture = async ({ withGoogle = false } = {}) => {
         emailVerified: true,
         name: 'Google Player'
     });
+    const mail = { passwordResets: [], signups: [], emailChanges: [] };
+    const mailer = {
+        sendPasswordReset: async (message) => mail.passwordResets.push(message),
+        sendEmailConfirmation: async (message) => mail.signups.push(message),
+        sendEmailChangeConfirmation: async (message) => mail.emailChanges.push(message)
+    };
     const context = buildApp({
         config: withGoogle ? { googleClientId: 'test-client-id' } : {},
-        services: { google: withGoogle ? { verify } : null }
+        services: { google: withGoogle ? { verify } : null, mailer }
     });
 
     const dm = await addUser(context.users, { email: 'dm@example.com' });
     const player = await addUser(context.users, { email: 'player@example.com', displayName: 'Player' });
     const campaign = await addCampaign(context.campaigns, context.memberships, { dm, players: [player] });
 
-    return { ...context, dm, player, campaign, verify };
+    return { ...context, dm, player, campaign, verify, mail };
 };
 
 test('preview returns the campaign name, slug and expiry for a valid invite', async () => {
@@ -129,7 +135,7 @@ test('invite status reports used and expired', async () => {
     assert.deepEqual(listed.body.invites.map((invite) => invite.status).sort(), ['expired', 'used']);
 });
 
-test('password registration creates an account, a player membership, and a session', async () => {
+test('password registration creates an unverified account, membership and confirmation email', async () => {
     const context = await buildFixture();
     const token = await insertInvite(context.invites, context.campaign._id);
 
@@ -138,21 +144,57 @@ test('password registration creates an account, a player membership, and a sessi
         .send({ displayName: 'New Player', email: 'new@example.com', password: 'password123' });
 
     assert.equal(response.status, 201);
-    assert.equal(response.body.user.email, 'new@example.com');
+    assert.equal(response.body.requiresEmailConfirmation, true);
+    assert.equal(response.body.email, 'new@example.com');
     assert.deepEqual(response.body.campaign, {
         id: context.campaign._id,
         slug: 'naxxar',
         name: 'Naxxar',
         role: 'player'
     });
-    assert.equal(response.body.campaigns.length, 1);
-    assert.match(response.headers['set-cookie'][0], /naxxar_session=/);
+    assert.equal('user' in response.body, false);
+    assert.equal(response.headers['set-cookie'], undefined);
 
     const user = await context.users.findOne({ emailNormalized: 'new@example.com' });
     assert.equal(user.passwordHash, 'fake:password123');
+    assert.equal(user.emailVerified, false);
     const membership = await context.memberships.findOne({ _id: `${context.campaign._id}:${user._id}` });
     assert.equal(membership.role, 'player');
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedBy, user._id);
+
+    assert.equal(context.mail.signups.length, 1);
+    assert.equal(context.mail.signups[0].to, 'new@example.com');
+    const confirmation = context.emailConfirmations.dump();
+    assert.equal(confirmation.length, 1);
+    assert.equal(confirmation[0].userId, user._id);
+    assert.equal(confirmation[0].purpose, 'signup');
+});
+
+test('an unverified account cannot sign in until its email is confirmed', async () => {
+    const context = await buildFixture();
+    const token = await insertInvite(context.invites, context.campaign._id);
+
+    await request(context.app)
+        .post(`/api/invites/${token}/register`)
+        .send({ displayName: 'New Player', email: 'new@example.com', password: 'password123' });
+
+    const blocked = await request(context.app)
+        .post('/api/auth/login')
+        .send({ email: 'new@example.com', password: 'password123' });
+    assert.equal(blocked.status, 403);
+    assert.match(blocked.body.error, /Confirm your email/);
+
+    const confirmToken = context.mail.signups[0].confirmUrl.split('/confirm-email/')[1];
+    const confirmed = await request(context.app).post('/api/auth/confirm-email').send({ token: confirmToken });
+    assert.equal(confirmed.status, 200);
+    assert.equal(confirmed.body.purpose, 'signup');
+
+    const login = await request(context.app)
+        .post('/api/auth/login')
+        .send({ email: 'new@example.com', password: 'password123' });
+    assert.equal(login.status, 200);
+    assert.equal(login.body.user.emailVerified, true);
+    assert.equal(context.emailConfirmations.dump().length, 0);
 });
 
 test('registration with an existing email returns 409 and leaves the invite unused', async () => {

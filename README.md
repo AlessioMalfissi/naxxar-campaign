@@ -1,6 +1,6 @@
-# Naxxar campaign
+# Lore Codex
 
-Dungeons & Dragons campaign dashboard: lore split across six sections, each entry stored as a markdown
+A shared campaign dashboard for tabletop adventures: lore split across six sections, each entry stored as a markdown
 file and edited in place with a formatting toolbar. Dark theme, green primary, light-gray secondary.
 
 Multiple campaigns share one deployment. Each account sees only the campaigns it belongs to, with a
@@ -75,6 +75,11 @@ There is no public sign-up. A DM creates an invite from the campaign's **Members
 link is the only way a new account is created or an existing account joins a campaign. Invites expire
 after seven days and are single-use.
 
+- Password sign-up through an invite sends a 24-hour confirmation link. The account cannot sign in
+  until that address is confirmed. Google sign-up is already verified by Google and signs in at once.
+- Every account can edit its display name, email address and password at `/account`. Changing an
+  email requires the current password and a confirmation link sent to the new address; the old
+  address stays active until the new one is confirmed.
 - Email and password sign-in uses Argon2id hashes.
 - **Continue with Google** appears only when the server exposes a `GOOGLE_CLIENT_ID`; Google
   sign-in never creates an account outside an invite.
@@ -90,8 +95,9 @@ after seven days and are single-use.
   blocks, and cannot change campaign content. The API enforces this on every write. A deployment-wide
   **super admin** (created with `bootstrap superadmin`) gets full DM access to every campaign,
   including campaigns the account has not joined.
-- **Members** is at `/campaigns/:campaignSlug/members`. Only a DM can open invite management there;
-  players see the roster without email addresses.
+- **Members** is at `/campaigns/:campaignSlug/members`. Only a DM can open invite management and
+  change another member's role there. A DM sees only their own email address; a super admin sees
+  every address, and players see the roster without email addresses.
 
 ## Guest demo mode
 
@@ -221,11 +227,12 @@ src/app/
 │   ├── combat/            encounter, turn order, round, saves after every change, live sync
 │   └── editor/            draft body, dirty flag, save status, view mode, autosave
 └── features/
-    ├── auth/              login, forgot password, reset password
+    ├── auth/              login, email confirmation, forgot password, reset password
+    ├── account/           self-service display name, email and password settings
     ├── guest/             demo entry point behind /demo
     ├── invite/            invite preview, registration and join flow
     ├── campaigns/         campaign picker and create form
-    ├── members/           roster and DM invite management
+    ├── members/           roster, role management and DM invite management
     ├── shell/             campaign shell, header, tab bar, sidebar
     ├── section-list/      table and card views with status and tag filters
     ├── entry-detail/      entry header, markdown toolbar, markdown editor
@@ -240,8 +247,9 @@ server/
 └── test/                  route specs, run against an in-memory fake collection
 ```
 
-Public routes are `/login`, `/forgot-password`, `/reset-password/:token`, `/invite/:token` and
-`/campaigns`. Everything under `/campaigns/:campaignSlug` requires a session and campaign access
+Public routes are `/login`, `/forgot-password`, `/reset-password/:token`, `/invite/:token`,
+`/confirm-email/:token` and `/campaigns`. `/account` requires a session. Everything under
+`/campaigns/:campaignSlug` requires a session and campaign access
 (membership, or the super-admin flag): `npcs`, `players`, `places`, `organizations`, `story`, `rules`, `inventory`, `combat` and `members`.
 `/campaigns/:campaignSlug/:section` lists a section and `/:section/:slug` opens an entry. All are
 bookmarkable and restore the correct tab, sidebar selection and campaign.

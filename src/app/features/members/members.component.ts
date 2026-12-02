@@ -13,6 +13,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { filter, take } from 'rxjs';
@@ -22,7 +23,7 @@ import { CampaignContextService } from '@core/services/campaign-context.service'
 import { formatEuropeanDate, formatEuropeanDateTime } from '@core/utils/date-format.util';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
-import { selectActiveCampaign, selectActiveRole } from '@store/auth/auth.selectors';
+import { selectActiveCampaign, selectActiveRole, selectUser } from '@store/auth/auth.selectors';
 import * as CampaignMembersActions from '@store/campaign-members/campaign-members.actions';
 import {
     selectCampaignMembersError,
@@ -36,7 +37,7 @@ import {
 @Component({
     selector: 'cdx-members',
     standalone: true,
-    imports: [MatButtonModule, MatIconModule, DataTableComponent],
+    imports: [MatButtonModule, MatIconModule, MatSelectModule, DataTableComponent],
     templateUrl: './members.component.html',
     styleUrl: './members.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -51,7 +52,12 @@ export class MembersComponent implements OnInit {
     protected readonly slug = this.route.snapshot.paramMap.get('campaignSlug') ?? this.campaignContext.slug() ?? '';
     protected readonly campaign = toSignal(this.store.select(selectActiveCampaign), { initialValue: null });
     protected readonly role = toSignal(this.store.select(selectActiveRole), { initialValue: null });
+    protected readonly user = toSignal(this.store.select(selectUser), { initialValue: null });
     protected readonly isDm = computed(() => this.role() === 'dm');
+    protected readonly isSuperAdmin = computed(() => this.user()?.isSuperAdmin === true);
+    protected readonly manageableMembers = computed(() =>
+        this.members().filter((member) => member.userId !== this.user()?.id)
+    );
     protected readonly members = toSignal(this.store.select(selectMembers), { initialValue: [] });
     protected readonly invites = toSignal(this.store.select(selectInvites), { initialValue: [] });
     protected readonly loading = toSignal(this.store.select(selectCampaignMembersLoading), { initialValue: false });
@@ -127,6 +133,20 @@ export class MembersComponent implements OnInit {
     protected createInvite(): void {
         this.copyState.set(null);
         this.store.dispatch(CampaignMembersActions.createInvite.request({ campaignSlug: this.slug }));
+    }
+
+    protected changeRole(member: { userId: string; role: CampaignRole }, role: CampaignRole): void {
+        if (role === member.role) {
+            return;
+        }
+
+        this.store.dispatch(
+            CampaignMembersActions.updateMemberRole.request({
+                campaignSlug: this.slug,
+                userId: member.userId,
+                role
+            })
+        );
     }
 
     protected async copyInviteUrl(): Promise<void> {

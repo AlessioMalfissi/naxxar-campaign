@@ -3,7 +3,10 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 
+import { of } from 'rxjs';
+
 import { ApiCallStatus, ICampaignSummary } from '@core/models';
+import { AuthApiService } from '@core/services/auth-api.service';
 import { GoogleSignInService } from '@core/services/google-sign-in.service';
 import * as AuthActions from '@store/auth/auth.actions';
 import {
@@ -13,7 +16,8 @@ import {
     selectAuthPending,
     selectAuthenticated,
     selectCampaigns,
-    selectConfig
+    selectConfig,
+    selectRegistrationPendingEmail
 } from '@store/auth/auth.selectors';
 import * as CampaignMembersActions from '@store/campaign-members/campaign-members.actions';
 import {
@@ -45,6 +49,7 @@ interface IOverrides {
     authError?: string | null;
     authErrorStatus?: number | null;
     googleClientId?: string | null;
+    registrationPendingEmail?: string | null;
 }
 
 describe('InviteAcceptComponent', () => {
@@ -52,6 +57,7 @@ describe('InviteAcceptComponent', () => {
     let component: InviteAcceptComponent;
     let store: MockStore;
     let googleSignIn: { renderButton: jest.Mock };
+    let authApi: { resendEmailConfirmation: jest.Mock };
 
     const apply = (overrides: IOverrides = {}): void => {
         store.overrideSelector(selectAuthChecked, overrides.checked ?? true);
@@ -66,6 +72,7 @@ describe('InviteAcceptComponent', () => {
         store.overrideSelector(selectAuthError, overrides.authError ?? null);
         store.overrideSelector(selectAuthErrorStatus, overrides.authErrorStatus ?? null);
         store.overrideSelector(selectConfig, { googleClientId: overrides.googleClientId ?? null });
+        store.overrideSelector(selectRegistrationPendingEmail, overrides.registrationPendingEmail ?? null);
         store.refreshState();
     };
 
@@ -79,7 +86,8 @@ describe('InviteAcceptComponent', () => {
                     provide: ActivatedRoute,
                     useValue: { snapshot: { paramMap: convertToParamMap({ token: 'invite-token' }) } }
                 },
-                { provide: GoogleSignInService, useValue: googleSignIn }
+                { provide: GoogleSignInService, useValue: googleSignIn },
+                { provide: AuthApiService, useValue: authApi }
             ]
         }).compileComponents();
 
@@ -92,6 +100,7 @@ describe('InviteAcceptComponent', () => {
 
     beforeEach(() => {
         googleSignIn = { renderButton: jest.fn().mockResolvedValue(undefined) };
+        authApi = { resendEmailConfirmation: jest.fn().mockReturnValue(of(undefined)) };
     });
 
     it('should check the session and load the invite preview on init', async () => {
@@ -245,6 +254,19 @@ describe('InviteAcceptComponent', () => {
 
         // Assert
         expect(component['acceptError']()).toBe('Only invited players can join.');
+    });
+
+    it('should ask the user to confirm their email after invite registration', async () => {
+        // Arrange
+        await create({ registrationPendingEmail: 'player@example.com' });
+
+        // Act
+        component['resendConfirmation']();
+
+        // Assert
+        expect(fixture.nativeElement.textContent).toContain('Check your email');
+        expect(fixture.nativeElement.textContent).toContain('player@example.com');
+        expect(authApi.resendEmailConfirmation).toHaveBeenCalledWith('player@example.com');
     });
 
     it('should show Google registration when the server configures it', async () => {

@@ -11,10 +11,15 @@ export const isValidEmail = (value) => typeof value === 'string' && EMAIL_PATTER
 export const isValidDisplayName = (value) =>
     typeof value === 'string' && value.trim().length >= 1 && value.trim().length <= MAX_DISPLAY_NAME_LENGTH;
 
+export const isEmailVerified = (user) => user.emailVerified !== false;
+
 export const toPublicUser = (user) => ({
     id: user._id,
     email: user.email,
     displayName: user.displayName,
+    emailVerified: isEmailVerified(user),
+    hasPassword: typeof user.passwordHash === 'string' && user.passwordHash !== '',
+    ...(typeof user.pendingEmail === 'string' && user.pendingEmail !== '' ? { pendingEmail: user.pendingEmail } : {}),
     // Omit the flag for normal accounts so existing auth payloads keep their shape.
     ...(user.isSuperAdmin === true ? { isSuperAdmin: true } : {})
 });
@@ -25,7 +30,7 @@ export const findUserById = (users, id) => users.findOne({ _id: id });
 
 export const createUser = async (
     users,
-    { email, displayName, passwordHash = null, googleSub = null, now = new Date().toISOString() }
+    { email, displayName, passwordHash = null, googleSub = null, emailVerified = true, now = new Date().toISOString() }
 ) => {
     const user = {
         _id: randomUUID(),
@@ -34,6 +39,7 @@ export const createUser = async (
         displayName: displayName.trim(),
         passwordHash,
         googleSub,
+        emailVerified,
         createdAt: now,
         updatedAt: now
     };
@@ -42,14 +48,17 @@ export const createUser = async (
     return user;
 };
 
-export const setGoogleSub = async (users, user, googleSub) => {
-    const updated = { ...user, googleSub, updatedAt: new Date().toISOString() };
+export const updateUser = async (users, user, changes) => {
+    const updated = { ...user, ...changes, updatedAt: new Date().toISOString() };
     await users.replaceOne({ _id: user._id }, updated);
     return updated;
 };
 
-export const setPasswordHash = async (users, user, passwordHash) => {
-    const updated = { ...user, passwordHash, updatedAt: new Date().toISOString() };
-    await users.replaceOne({ _id: user._id }, updated);
-    return updated;
-};
+export const setGoogleSub = (users, user, googleSub) => updateUser(users, user, { googleSub });
+
+export const setPasswordHash = (users, user, passwordHash) => updateUser(users, user, { passwordHash });
+
+export const setDisplayName = (users, user, displayName) =>
+    updateUser(users, user, { displayName: displayName.trim() });
+
+export const setEmailVerified = (users, user, emailVerified = true) => updateUser(users, user, { emailVerified });

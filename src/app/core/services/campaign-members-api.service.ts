@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
 import { toApiError } from '../errors/api-error';
-import { ICampaignInvite, ICampaignMember, ICreatedInvite, IInvitePreview } from '../models';
+import { CampaignRole, ICampaignInvite, ICampaignMember, ICreatedInvite, IInvitePreview } from '../models';
 
 const CAMPAIGNS_URL = '/api/campaigns';
 const INVITES_URL = '/api/invites';
@@ -19,6 +19,17 @@ export class CampaignMembersApiService {
             map((response) => response.members),
             catchError(this.toFriendlyError("Couldn't load the campaign members."))
         );
+    }
+
+    updateMemberRole(campaignSlug: string, userId: string, role: CampaignRole): Observable<ICampaignMember> {
+        return this.http
+            .patch<{ member: ICampaignMember }>(`${campaignUrl(campaignSlug)}/members/${encodeURIComponent(userId)}`, {
+                role
+            })
+            .pipe(
+                map((response) => response.member),
+                catchError(this.toFriendlyError("Couldn't change that member's role."))
+            );
     }
 
     loadInvites(campaignSlug: string): Observable<ICampaignInvite[]> {

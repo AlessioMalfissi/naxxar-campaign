@@ -5,6 +5,6 @@ export interface ICampaignMember {
     displayName: string;
     role: CampaignRole;
     joinedAt: string;
-    // Only returned to the campaign DM.
+    // Only returned for the signed-in user, or for every member to a super admin.
     email?: string;
 }

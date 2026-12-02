@@ -16,9 +16,11 @@ import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 
+import { ApiError } from '@core/errors/api-error';
+import { AuthApiService } from '@core/services/auth-api.service';
 import { GoogleSignInService } from '@core/services/google-sign-in.service';
 import * as AuthActions from '@store/auth/auth.actions';
-import { selectAuthError, selectAuthPending, selectConfig } from '@store/auth/auth.selectors';
+import { selectAuthError, selectAuthErrorStatus, selectAuthPending, selectConfig } from '@store/auth/auth.selectors';
 
 @Component({
     selector: 'cdx-login',
@@ -32,6 +34,7 @@ export class LoginComponent {
     private readonly store = inject(Store);
     private readonly route = inject(ActivatedRoute);
     private readonly googleSignIn = inject(GoogleSignInService);
+    private readonly authApi = inject(AuthApiService);
 
     protected readonly emailControl = new FormControl<string>('', {
         nonNullable: true,
@@ -43,9 +46,16 @@ export class LoginComponent {
     });
     protected readonly pending = toSignal(this.store.select(selectAuthPending), { initialValue: false });
     protected readonly error = toSignal(this.store.select(selectAuthError), { initialValue: null });
+    protected readonly errorStatus = toSignal(this.store.select(selectAuthErrorStatus), { initialValue: null });
     protected readonly resetNotice = this.route.snapshot.queryParamMap.get('reset') === '1';
+    protected readonly verifiedNotice = this.route.snapshot.queryParamMap.get('verified') === '1';
     protected readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     protected readonly googleError = signal<string | null>(null);
+    protected readonly resendState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    protected readonly resendError = signal<string | null>(null);
+    protected readonly unverified = computed(
+        () => this.errorStatus() === 403 && (this.error() ?? '').toLowerCase().includes('confirm your email')
+    );
 
     private readonly config = toSignal(this.store.select(selectConfig), {
         initialValue: { googleClientId: null }
@@ -76,6 +86,8 @@ export class LoginComponent {
 
     protected submit(): void {
         this.emailControl.setValue(this.emailControl.value.trim());
+        this.resendState.set('idle');
+        this.resendError.set(null);
 
         if (this.emailControl.invalid || this.passwordControl.invalid) {
             this.emailControl.markAsTouched();
@@ -89,5 +101,22 @@ export class LoginComponent {
                 password: this.passwordControl.value
             })
         );
+    }
+
+    protected resendConfirmation(): void {
+        const email = this.emailControl.value.trim();
+        if (email === '' || this.resendState() === 'sending') {
+            return;
+        }
+
+        this.resendState.set('sending');
+        this.resendError.set(null);
+        this.authApi.resendEmailConfirmation(email).subscribe({
+            next: () => this.resendState.set('sent'),
+            error: (error: ApiError) => {
+                this.resendError.set(error.message || "Couldn't send the confirmation email. Retry.");
+                this.resendState.set('error');
+            }
+        });
     }
 }

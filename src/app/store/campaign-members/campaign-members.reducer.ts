@@ -29,6 +29,7 @@ export const campaignMembersReducer = createReducer<ICampaignMembersState>(
         CampaignMembersActions.loadInvites.request,
         CampaignMembersActions.loadInvitePreview.request,
         CampaignMembersActions.acceptInvite.request,
+        CampaignMembersActions.updateMemberRole.request,
         pending
     ),
 
@@ -41,6 +42,14 @@ export const campaignMembersReducer = createReducer<ICampaignMembersState>(
     on(CampaignMembersActions.loadMembers.success, (state, { members }): ICampaignMembersState => ({
         ...state,
         members,
+        status: ApiCallStatus.Success,
+        error: null,
+        errorStatus: null
+    })),
+
+    on(CampaignMembersActions.updateMemberRole.success, (state, { member }): ICampaignMembersState => ({
+        ...state,
+        members: state.members.map((existing) => (existing.userId === member.userId ? member : existing)),
         status: ApiCallStatus.Success,
         error: null,
         errorStatus: null
@@ -84,6 +93,7 @@ export const campaignMembersReducer = createReducer<ICampaignMembersState>(
         CampaignMembersActions.createInvite.failure,
         CampaignMembersActions.loadInvitePreview.failure,
         CampaignMembersActions.acceptInvite.failure,
+        CampaignMembersActions.updateMemberRole.failure,
         (state, { error, status }): ICampaignMembersState => failed(state, error, status)
     ),
 

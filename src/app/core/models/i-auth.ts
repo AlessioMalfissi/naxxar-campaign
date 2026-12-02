@@ -15,3 +15,18 @@ export interface ISessionResponse {
 export interface IInviteAuthResponse extends IAuthResponse {
     campaign: ICampaignSummary;
 }
+
+// Password registration through an invite does not sign the user in until the email is confirmed.
+export interface IInviteRegistrationResponse {
+    requiresEmailConfirmation: true;
+    email: string;
+    campaign: ICampaignSummary;
+}
+
+export type EmailConfirmationPurpose = 'signup' | 'email-change';
+
+export interface IEmailConfirmationResponse {
+    ok: true;
+    purpose: EmailConfirmationPurpose;
+    email: string;
+}

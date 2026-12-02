@@ -3,7 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
 import { toApiError } from '../errors/api-error';
-import { IAuthResponse, IInviteAuthResponse, IPublicConfig, ISessionResponse } from '../models';
+import {
+    IAuthResponse,
+    IEmailConfirmationResponse,
+    IInviteAuthResponse,
+    IInviteRegistrationResponse,
+    IPublicConfig,
+    ISessionResponse,
+    IUser
+} from '../models';
 
 const AUTH_URL = '/api/auth';
 const INVITES_URL = '/api/invites';
@@ -30,13 +38,13 @@ export class AuthApiService {
             .pipe(catchError(this.toFriendlyError('Google sign-in failed.')));
     }
 
-    // Invite registration returns the same auth envelope plus the campaign that was joined.
+    // Password registration waits for email confirmation; Google registration signs in immediately.
     registerWithInvite(
         token: string,
         credentials: { displayName: string; email: string; password: string }
-    ): Observable<IInviteAuthResponse> {
+    ): Observable<IInviteRegistrationResponse> {
         return this.http
-            .post<IInviteAuthResponse>(`${INVITES_URL}/${encodeURIComponent(token)}/register`, credentials)
+            .post<IInviteRegistrationResponse>(`${INVITES_URL}/${encodeURIComponent(token)}/register`, credentials)
             .pipe(catchError(this.toFriendlyError("Couldn't create your account. Retry.")));
     }
 
@@ -47,6 +55,40 @@ export class AuthApiService {
         return this.http
             .post<IInviteAuthResponse>(`${INVITES_URL}/${encodeURIComponent(token)}/google`, credentials)
             .pipe(catchError(this.toFriendlyError("Couldn't create your account with Google.")));
+    }
+
+    updateProfile(displayName: string): Observable<IUser> {
+        return this.http.patch<{ user: IUser }>(`${AUTH_URL}/profile`, { displayName }).pipe(
+            map((response) => response.user),
+            catchError(this.toFriendlyError("Couldn't save your display name."))
+        );
+    }
+
+    requestEmailChange(email: string, currentPassword: string): Observable<IUser> {
+        return this.http.post<{ user: IUser }>(`${AUTH_URL}/email-change`, { email, currentPassword }).pipe(
+            map((response) => response.user),
+            catchError(this.toFriendlyError("Couldn't send the confirmation email."))
+        );
+    }
+
+    changePassword(currentPassword: string, newPassword: string): Observable<IUser> {
+        return this.http.post<{ user: IUser }>(`${AUTH_URL}/password-change`, { currentPassword, newPassword }).pipe(
+            map((response) => response.user),
+            catchError(this.toFriendlyError("Couldn't change your password."))
+        );
+    }
+
+    confirmEmail(token: string): Observable<IEmailConfirmationResponse> {
+        return this.http
+            .post<IEmailConfirmationResponse>(`${AUTH_URL}/confirm-email`, { token })
+            .pipe(catchError(this.toFriendlyError('This confirmation link is invalid or has expired.')));
+    }
+
+    resendEmailConfirmation(email: string): Observable<void> {
+        return this.http.post<{ ok: boolean }>(`${AUTH_URL}/confirm-email/resend`, { email }).pipe(
+            map(() => undefined),
+            catchError(this.toFriendlyError("Couldn't send the confirmation email. Retry."))
+        );
     }
 
     logout(): Observable<void> {

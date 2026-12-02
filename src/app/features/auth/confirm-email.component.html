@@ -1,0 +1,38 @@
+<div class="cdx-auth">
+    <div class="cdx-auth-card">
+        @if (state() === 'confirming') {
+            <h1 class="cdx-auth-title">Confirming your email</h1>
+            <p class="cdx-auth-body" role="status">One moment while we check your link.</p>
+        } @else if (state() === 'error') {
+            <h1 class="cdx-auth-title">Couldn't confirm your email</h1>
+            <p class="cdx-auth-body" role="alert">{{ error() }}</p>
+            <p class="cdx-auth-body">Request a new link from the sign-in page or from your account settings.</p>
+            <a mat-flat-button routerLink="/login" class="cdx-auth-submit">Go to sign in</a>
+        } @else {
+            @if (confirmation(); as confirmation) {
+                <h1 class="cdx-auth-title">
+                    {{ confirmation.purpose === 'signup' ? 'Email confirmed' : 'Email address updated' }}
+                </h1>
+                <p class="cdx-auth-body" role="status">
+                    @if (confirmation.purpose === 'signup') {
+                        {{ confirmation.email }} is confirmed. You can now sign in and open your campaign.
+                    } @else {
+                        Your account now uses {{ confirmation.email }}.
+                    }
+                </p>
+
+                @if (confirmation.purpose === 'signup') {
+                    <a mat-flat-button routerLink="/login" [queryParams]="{ verified: '1' }" class="cdx-auth-submit">
+                        Sign in
+                    </a>
+                } @else {
+                    <a mat-flat-button routerLink="/account" class="cdx-auth-submit">Back to account settings</a>
+                }
+            }
+        }
+
+        @if (state() !== 'success') {
+            <a class="cdx-auth-link" routerLink="/login">Back to sign in</a>
+        }
+    </div>
+</div>

@@ -7,7 +7,7 @@ import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { CampaignRole, ICampaignMember, ICampaignSummary } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
-import { selectActiveCampaign, selectActiveRole } from '@store/auth/auth.selectors';
+import { selectActiveCampaign, selectActiveRole, selectUser } from '@store/auth/auth.selectors';
 import * as CampaignMembersActions from '@store/campaign-members/campaign-members.actions';
 import {
     selectCampaignMembersError,
@@ -68,6 +68,11 @@ describe('MembersComponent', () => {
         store = TestBed.inject(MockStore);
         store.overrideSelector(selectActiveCampaign, { ...NAXXAR, role });
         store.overrideSelector(selectActiveRole, role);
+        store.overrideSelector(selectUser, {
+            id: 'user-1',
+            email: 'dm@naxxar.local',
+            displayName: 'Dungeon Master'
+        });
         store.overrideSelector(selectMembers, [DM, PLAYER]);
         store.overrideSelector(selectInvites, []);
         store.overrideSelector(selectCampaignMembersLoading, false);
@@ -125,6 +130,36 @@ describe('MembersComponent', () => {
         expect(component['columns']().some((column) => column.key === 'email')).toBe(false);
         expect(component['rows']().length).toBe(2);
         expect(component['rows']()[1].chip).toBe('Player');
+    });
+
+    it('should dispatch a role change for another member', async () => {
+        // Arrange
+        await create('dm');
+        dispatchSpy.mockClear();
+
+        // Act
+        component['changeRole']({ userId: 'user-2', role: 'player' }, 'dm');
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CampaignMembersActions.updateMemberRole.request({
+                campaignSlug: 'naxxar',
+                userId: 'user-2',
+                role: 'dm'
+            })
+        );
+    });
+
+    it('should ignore a role change that matches the current role', async () => {
+        // Arrange
+        await create('dm');
+        dispatchSpy.mockClear();
+
+        // Act
+        component['changeRole']({ userId: 'user-2', role: 'player' }, 'player');
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalled();
     });
 
     it('should create an invite and clear the previous link', async () => {

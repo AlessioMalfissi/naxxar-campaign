@@ -7,6 +7,7 @@ export interface IAuthState {
     campaigns: ICampaignSummary[];
     config: IPublicConfig;
     activeCampaignSlug: string | null;
+    registrationPendingEmail: string | null;
     checked: boolean;
     status: ApiCallStatus;
     error: string | null;
@@ -18,6 +19,7 @@ export const INITIAL_AUTH_STATE: IAuthState = {
     campaigns: [],
     config: { googleClientId: null },
     activeCampaignSlug: null,
+    registrationPendingEmail: null,
     checked: false,
     status: ApiCallStatus.Idle,
     error: null,

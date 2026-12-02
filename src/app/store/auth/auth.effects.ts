@@ -223,11 +223,11 @@ export class AuthEffects {
         { dispatch: false }
     );
 
-    // Registration through an invite always lands in the campaign that was just joined.
+    // Google registration is already verified, so it always lands in the campaign that was just joined.
     readonly inviteRegistrationSuccess$ = createEffect(
         () =>
             this.actions$.pipe(
-                ofType(AuthActions.registerViaInvite.success, AuthActions.googleRegisterViaInvite.success),
+                ofType(AuthActions.googleRegisterViaInvite.success),
                 tap(({ campaign }) => void this.router.navigateByUrl(campaignUrl(campaign.slug)))
             ),
         { dispatch: false }

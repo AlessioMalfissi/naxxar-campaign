@@ -64,6 +64,36 @@
     margin-bottom: 12px;
 }
 
+.cdx-members-roles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cdx-members-role-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 8px;
+    background: var(--cdx-surface-2);
+}
+
+.cdx-members-role-name {
+    overflow: hidden;
+    color: var(--cdx-text-primary);
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cdx-members-role-field {
+    flex: none;
+    width: 190px;
+}
+
 .cdx-members-created {
     margin: 0 0 8px;
     padding: 14px;
@@ -113,4 +143,15 @@
 
 .pane-is-loading {
     opacity: 0.65;
+}
+
+@media (width <= 599px) {
+    .cdx-members-role-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .cdx-members-role-field {
+        width: 100%;
+    }
 }

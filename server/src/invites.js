@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { loadCampaignSummaries, toCampaignSummary } from './campaigns.js';
+import { EMAIL_CONFIRMATION_PURPOSE, createEmailConfirmation, emailConfirmationUrl } from './email-confirmations.js';
 import { HttpError } from './http-error.js';
 import { createSession, createSessionToken, hashToken, noStore, setSessionCookie } from './sessions.js';
 import {
@@ -9,6 +10,7 @@ import {
     isValidDisplayName,
     isValidEmail,
     normalizeEmail,
+    setEmailVerified,
     setGoogleSub,
     toPublicUser
 } from './users.js';
@@ -102,7 +104,9 @@ export const createInvitesRouter = ({
     memberships,
     sessions,
     passwords,
+    emailConfirmations,
     google = null,
+    mailer = null,
     config,
     rateLimiters,
     requireAuth
@@ -157,7 +161,8 @@ export const createInvitesRouter = ({
                 user = await createUser(users, {
                     email,
                     displayName,
-                    passwordHash: await passwords.hash(password)
+                    passwordHash: await passwords.hash(password),
+                    emailVerified: false
                 });
             } catch (error) {
                 console.error('[invites] registration lost the unique-email race', error);
@@ -170,10 +175,25 @@ export const createInvitesRouter = ({
                 { ...invite, usedAt: new Date().toISOString(), usedBy: user._id },
                 { upsert: false }
             );
-            await signIn(res, sessions, user, { secure: config.cookieSecure });
+
+            const { token } = await createEmailConfirmation(emailConfirmations, {
+                userId: user._id,
+                purpose: EMAIL_CONFIRMATION_PURPOSE.signup,
+                email: user.email,
+                emailNormalized: user.emailNormalized
+            });
+            try {
+                await mailer?.sendEmailConfirmation?.({
+                    to: user.email,
+                    confirmUrl: emailConfirmationUrl(config, token)
+                });
+            } catch (error) {
+                console.error('[invites] could not send the signup confirmation email', error);
+            }
 
             res.status(201).json({
-                ...(await authPayload(user, { memberships, campaigns })),
+                requiresEmailConfirmation: true,
+                email: user.email,
                 campaign: toCampaignSummary(campaign, 'player')
             });
         } catch (error) {
@@ -212,6 +232,11 @@ export const createInvitesRouter = ({
                 }
             }
 
+            // Google has already verified ownership of this address.
+            if (user !== null && user.emailVerified === false) {
+                user = await setEmailVerified(users, user, true);
+            }
+
             if (user !== null && (await isMember(memberships, campaign._id, user._id))) {
                 await signIn(res, sessions, user, { secure: config.cookieSecure });
                 res.json({
@@ -228,7 +253,8 @@ export const createInvitesRouter = ({
                     email: payload.email,
                     displayName: displayNameFromGoogle(payload, (req.body ?? {}).displayName),
                     passwordHash: null,
-                    googleSub: payload.sub
+                    googleSub: payload.sub,
+                    emailVerified: true
                 });
             } else if (user.googleSub === null) {
                 user = await setGoogleSub(users, user, payload.sub);

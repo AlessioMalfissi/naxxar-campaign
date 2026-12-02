@@ -18,6 +18,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 
 import { ApiCallStatus, IInvitePreview } from '@core/models';
+import { AuthApiService } from '@core/services/auth-api.service';
 import { GoogleSignInService } from '@core/services/google-sign-in.service';
 import { formatEuropeanDateTime } from '@core/utils/date-format.util';
 import * as AuthActions from '@store/auth/auth.actions';
@@ -28,7 +29,8 @@ import {
     selectAuthPending,
     selectAuthenticated,
     selectCampaigns,
-    selectConfig
+    selectConfig,
+    selectRegistrationPendingEmail
 } from '@store/auth/auth.selectors';
 import * as CampaignMembersActions from '@store/campaign-members/campaign-members.actions';
 import {
@@ -56,6 +58,7 @@ export class InviteAcceptComponent implements OnInit {
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly googleSignIn = inject(GoogleSignInService);
+    private readonly authApi = inject(AuthApiService);
 
     protected readonly token = this.route.snapshot.paramMap.get('token') ?? '';
     protected readonly checked = toSignal(this.store.select(selectAuthChecked), { initialValue: false });
@@ -73,8 +76,13 @@ export class InviteAcceptComponent implements OnInit {
     protected readonly pending = toSignal(this.store.select(selectAuthPending), { initialValue: false });
     protected readonly authError = toSignal(this.store.select(selectAuthError), { initialValue: null });
     protected readonly authErrorStatus = toSignal(this.store.select(selectAuthErrorStatus), { initialValue: null });
+    protected readonly registrationPendingEmail = toSignal(this.store.select(selectRegistrationPendingEmail), {
+        initialValue: null
+    });
     protected readonly googleError = signal<string | null>(null);
     protected readonly mismatch = signal(false);
+    protected readonly resendState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    protected readonly resendError = signal<string | null>(null);
 
     protected readonly displayNameControl = new FormControl<string>('', {
         nonNullable: true,
@@ -182,6 +190,8 @@ export class InviteAcceptComponent implements OnInit {
 
         this.displayNameControl.setValue(displayName);
         this.emailControl.setValue(email);
+        this.resendState.set('idle');
+        this.resendError.set(null);
 
         if (
             this.displayNameControl.invalid ||
@@ -207,6 +217,23 @@ export class InviteAcceptComponent implements OnInit {
                 password
             })
         );
+    }
+
+    protected resendConfirmation(): void {
+        const email = this.registrationPendingEmail() ?? this.emailControl.value.trim();
+        if (email === '' || this.resendState() === 'sending') {
+            return;
+        }
+
+        this.resendState.set('sending');
+        this.resendError.set(null);
+        this.authApi.resendEmailConfirmation(email).subscribe({
+            next: () => this.resendState.set('sent'),
+            error: (error: { message?: string }) => {
+                this.resendError.set(error?.message ?? "Couldn't send the confirmation email. Retry.");
+                this.resendState.set('error');
+            }
+        });
     }
 
     protected join(): void {

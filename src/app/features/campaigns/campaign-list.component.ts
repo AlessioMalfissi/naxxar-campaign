@@ -59,6 +59,10 @@ export class CampaignListComponent implements OnInit {
         return role === 'dm' ? 'Dungeon Master' : 'Player';
     }
 
+    protected openAccount(): void {
+        void this.router.navigateByUrl('/account');
+    }
+
     protected signOut(): void {
         this.store.dispatch(AuthActions.logout.request({}));
     }

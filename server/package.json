@@ -1,7 +1,7 @@
 {
   "name": "naxxar-campaign-server",
   "version": "1.0.0",
-  "description": "Node + MongoDB API for the Naxxar campaign codex entries",
+  "description": "Node + MongoDB API for the Lore Codex campaign entries",
   "type": "module",
   "main": "src/index.js",
   "private": true,

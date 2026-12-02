@@ -25,6 +25,17 @@ export const APP_ROUTES: Routes = [
             import('@features/invite/invite-accept.component').then((module) => module.InviteAcceptComponent)
     },
     {
+        path: 'confirm-email/:token',
+        loadComponent: () =>
+            import('@features/auth/confirm-email.component').then((module) => module.ConfirmEmailComponent)
+    },
+    {
+        path: 'account',
+        canActivate: [authGuard],
+        loadComponent: () =>
+            import('@features/account/account-settings.component').then((module) => module.AccountSettingsComponent)
+    },
+    {
         path: 'demo',
         loadComponent: () =>
             import('@features/guest/guest-entry.component').then((module) => module.GuestEntryComponent)

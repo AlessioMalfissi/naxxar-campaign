@@ -9,10 +9,16 @@
                 }
             </p>
         </div>
-        <button mat-stroked-button type="button" (click)="signOut()">
-            <mat-icon>logout</mat-icon>
-            Sign out
-        </button>
+        <div class="cdx-campaigns-actions">
+            <button mat-stroked-button type="button" (click)="openAccount()">
+                <mat-icon>manage_accounts</mat-icon>
+                Account settings
+            </button>
+            <button mat-stroked-button type="button" (click)="signOut()">
+                <mat-icon>logout</mat-icon>
+                Sign out
+            </button>
+        </div>
     </header>
 
     @if (error(); as message) {

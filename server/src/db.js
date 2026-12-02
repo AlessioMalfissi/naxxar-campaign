@@ -31,6 +31,10 @@ export const connectToMongo = async ({ uri, dbName }) => {
     await passwordResets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await passwordResets.createIndex({ userId: 1 });
 
+    const emailConfirmations = db.collection('email_confirmations');
+    await emailConfirmations.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await emailConfirmations.createIndex({ userId: 1, purpose: 1 });
+
     const entries = db.collection('entries');
     await entries.createIndex({ campaignId: 1, section: 1, status: 1 });
     await entries.createIndex({ campaignId: 1, tags: 1 });
@@ -49,6 +53,7 @@ export const connectToMongo = async ({ uri, dbName }) => {
         memberships,
         invites,
         passwordResets,
+        emailConfirmations,
         entries,
         inventory,
         purses,

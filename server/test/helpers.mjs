@@ -44,6 +44,7 @@ export const buildApp = ({ collections: overrides = {}, services = {}, config = 
         memberships: createFakeCollection([]),
         invites: createFakeCollection([]),
         passwordResets: createFakeCollection([]),
+        emailConfirmations: createFakeCollection([]),
         entries: createFakeCollection([]),
         inventory: createFakeCollection([]),
         purses: createFakeCollection([]),
@@ -59,7 +60,11 @@ export const buildApp = ({ collections: overrides = {}, services = {}, config = 
         config: { ...TEST_CONFIG, ...config },
         passwords: services.passwords ?? fakePasswords(),
         google: services.google ?? null,
-        mailer: services.mailer ?? { sendPasswordReset: async () => undefined },
+        mailer: services.mailer ?? {
+            sendPasswordReset: async () => undefined,
+            sendEmailConfirmation: async () => undefined,
+            sendEmailChangeConfirmation: async () => undefined
+        },
         combatLive,
         rateLimiters: services.rateLimiters ?? passThroughRateLimiters
     });
@@ -74,7 +79,8 @@ export const addUser = async (
         displayName = 'Dungeon Master',
         password = 'password123',
         googleSub = null,
-        isSuperAdmin = false
+        isSuperAdmin = false,
+        emailVerified = true
     } = {}
 ) => {
     const now = new Date().toISOString();
@@ -85,6 +91,7 @@ export const addUser = async (
         displayName,
         passwordHash: password === null ? null : `fake:${password}`,
         googleSub,
+        emailVerified,
         ...(isSuperAdmin ? { isSuperAdmin: true } : {}),
         createdAt: now,
         updatedAt: now

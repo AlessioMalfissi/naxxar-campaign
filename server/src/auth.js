@@ -1,6 +1,13 @@
 import { Router } from 'express';
 
 import { loadCampaignSummaries } from './campaigns.js';
+import {
+    EMAIL_CONFIRMATION_PURPOSE,
+    consumeEmailConfirmation,
+    createEmailConfirmation,
+    emailConfirmationUrl,
+    findEmailConfirmation
+} from './email-confirmations.js';
 import { HttpError } from './http-error.js';
 import {
     clearSessionCookie,
@@ -9,16 +16,29 @@ import {
     getSessionToken,
     hashToken,
     noStore,
+    requireAuth,
     revokeSession,
     revokeUserSessions,
     setSessionCookie
 } from './sessions.js';
-import { findUserByEmail, isValidEmail, normalizeEmail, setGoogleSub, setPasswordHash, toPublicUser } from './users.js';
+import {
+    findUserByEmail,
+    isValidDisplayName,
+    isValidEmail,
+    normalizeEmail,
+    setDisplayName,
+    setEmailVerified,
+    setGoogleSub,
+    setPasswordHash,
+    toPublicUser,
+    updateUser
+} from './users.js';
 
 export const PASSWORD_RESET_DURATION_MS = 60 * 60 * 1000;
 
 const GENERIC_LOGIN_ERROR = 'Incorrect email or password.';
 const GENERIC_GOOGLE_ERROR = 'Google sign-in failed.';
+const UNVERIFIED_EMAIL_ERROR = 'Confirm your email before signing in. Check your inbox for the confirmation link.';
 
 const readString = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -32,10 +52,30 @@ const startSession = async (res, sessions, user, { secure }) => {
     setSessionCookie(res, token, { secure });
 };
 
+const sendMail = async (mailer, method, message) => {
+    try {
+        await mailer?.[method]?.(message);
+    } catch (error) {
+        // Delivery problems must not reveal whether an account exists or roll back account state.
+        console.error(`[auth] could not send ${method}`, error);
+    }
+};
+
+const requirePasswordConfirmation = async ({ passwords, user, currentPassword }) => {
+    if (typeof user.passwordHash !== 'string' || user.passwordHash === '') {
+        // Google-only accounts can set their first password while signed in.
+        return;
+    }
+    if (currentPassword === '' || !(await passwords.verify(user.passwordHash, currentPassword))) {
+        throw new HttpError(401, 'Current password is incorrect.');
+    }
+};
+
 export const createAuthRouter = ({
     users,
     sessions,
     passwordResets,
+    emailConfirmations,
     passwords,
     google = null,
     mailer = null,
@@ -67,6 +107,9 @@ export const createAuthRouter = ({
             const matches = await passwords.verify(user.passwordHash, password);
             if (!matches) {
                 throw new HttpError(401, GENERIC_LOGIN_ERROR);
+            }
+            if (user.emailVerified === false) {
+                throw new HttpError(403, UNVERIFIED_EMAIL_ERROR);
             }
 
             await startSession(res, sessions, user, { secure: config.cookieSecure });
@@ -111,6 +154,11 @@ export const createAuthRouter = ({
                 user = byEmail.googleSub === null ? await setGoogleSub(users, byEmail, payload.sub) : byEmail;
             }
 
+            // Google has already proven ownership of the address, so it also confirms a pending signup.
+            if (user.emailVerified === false) {
+                user = await setEmailVerified(users, user, true);
+            }
+
             await startSession(res, sessions, user, { secure: config.cookieSecure });
             res.json(await authPayload(user, { memberships, campaigns }));
         } catch (error) {
@@ -141,6 +189,162 @@ export const createAuthRouter = ({
         }
     });
 
+    router.patch('/profile', requireAuth, async (req, res, next) => {
+        try {
+            const displayName = readString((req.body ?? {}).displayName);
+            if (!isValidDisplayName(displayName)) {
+                throw new HttpError(400, 'Display name must be 1-80 characters.');
+            }
+
+            const updated = await setDisplayName(users, req.auth.user, displayName);
+            res.json({ user: toPublicUser(updated) });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/email-change', requireAuth, rateLimiters.passwordReset, async (req, res, next) => {
+        try {
+            const body = req.body ?? {};
+            const email = readString(body.email);
+            const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+            const user = req.auth.user;
+
+            if (!isValidEmail(email)) {
+                throw new HttpError(400, 'Enter a valid email address.');
+            }
+            if (normalizeEmail(email) === user.emailNormalized) {
+                throw new HttpError(400, 'Enter a different email address.');
+            }
+
+            await requirePasswordConfirmation({ passwords, user, currentPassword });
+
+            const existing = await findUserByEmail(users, email);
+            if (existing !== null && existing._id !== user._id) {
+                throw new HttpError(409, 'An account already exists for this email.');
+            }
+
+            const pendingEmail = email.trim();
+            const updated = await updateUser(users, user, {
+                pendingEmail,
+                pendingEmailNormalized: normalizeEmail(email),
+                pendingEmailRequestedAt: new Date().toISOString()
+            });
+            const { token } = await createEmailConfirmation(emailConfirmations, {
+                userId: user._id,
+                purpose: EMAIL_CONFIRMATION_PURPOSE.emailChange,
+                email: pendingEmail,
+                emailNormalized: normalizeEmail(email)
+            });
+
+            await sendMail(mailer, 'sendEmailChangeConfirmation', {
+                to: pendingEmail,
+                confirmUrl: emailConfirmationUrl(config, token)
+            });
+
+            res.status(202).json({ user: toPublicUser(updated) });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/password-change', requireAuth, rateLimiters.passwordReset, async (req, res, next) => {
+        try {
+            const body = req.body ?? {};
+            const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+            const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+
+            if (!passwords.isValidPassword(newPassword)) {
+                throw new HttpError(400, 'Password must be 8-128 characters.');
+            }
+
+            await requirePasswordConfirmation({ passwords, user: req.auth.user, currentPassword });
+
+            const updated = await setPasswordHash(users, req.auth.user, await passwords.hash(newPassword));
+            await passwordResets.deleteMany({ userId: updated._id });
+            // Changing a password invalidates every existing session, then the current browser gets a fresh one.
+            await revokeUserSessions(sessions, updated._id);
+            await startSession(res, sessions, updated, { secure: config.cookieSecure });
+
+            res.json({ user: toPublicUser(updated) });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/confirm-email/resend', rateLimiters.passwordReset, async (req, res, next) => {
+        try {
+            const email = readString((req.body ?? {}).email);
+            if (isValidEmail(email)) {
+                const user = await findUserByEmail(users, email);
+                if (user !== null && user.emailVerified === false) {
+                    const { token } = await createEmailConfirmation(emailConfirmations, {
+                        userId: user._id,
+                        purpose: EMAIL_CONFIRMATION_PURPOSE.signup,
+                        email: user.email,
+                        emailNormalized: user.emailNormalized
+                    });
+                    await sendMail(mailer, 'sendEmailConfirmation', {
+                        to: user.email,
+                        confirmUrl: emailConfirmationUrl(config, token)
+                    });
+                }
+            }
+
+            res.status(202).json({ ok: true });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.post('/confirm-email', rateLimiters.passwordReset, async (req, res, next) => {
+        try {
+            const token = typeof (req.body ?? {}).token === 'string' ? req.body.token : '';
+            const confirmation = await findEmailConfirmation(emailConfirmations, token);
+            if (confirmation === null) {
+                throw new HttpError(400, 'This confirmation link is invalid or has expired.');
+            }
+            if (!(await consumeEmailConfirmation(emailConfirmations, confirmation))) {
+                throw new HttpError(400, 'This confirmation link is invalid or has expired.');
+            }
+
+            const user = await users.findOne({ _id: confirmation.userId });
+            if (user === null) {
+                throw new HttpError(400, 'This confirmation link is invalid or has expired.');
+            }
+
+            if (confirmation.purpose === EMAIL_CONFIRMATION_PURPOSE.signup) {
+                await setEmailVerified(users, user, true);
+                await emailConfirmations.deleteMany({ userId: user._id });
+                res.json({ ok: true, purpose: confirmation.purpose, email: user.email });
+                return;
+            }
+
+            if (confirmation.purpose === EMAIL_CONFIRMATION_PURPOSE.emailChange) {
+                const existing = await findUserByEmail(users, confirmation.email);
+                if (existing !== null && existing._id !== user._id) {
+                    throw new HttpError(409, 'An account already exists for this email.');
+                }
+
+                const updated = await updateUser(users, user, {
+                    email: confirmation.email,
+                    emailNormalized: confirmation.emailNormalized,
+                    emailVerified: true,
+                    pendingEmail: null,
+                    pendingEmailNormalized: null,
+                    pendingEmailRequestedAt: null
+                });
+                await emailConfirmations.deleteMany({ userId: user._id });
+                res.json({ ok: true, purpose: confirmation.purpose, email: updated.email });
+                return;
+            }
+
+            throw new HttpError(400, 'This confirmation link is invalid or has expired.');
+        } catch (error) {
+            next(error);
+        }
+    });
+
     router.post('/forgot-password', rateLimiters.passwordReset, async (req, res, next) => {
         try {
             const email = readString((req.body ?? {}).email);
@@ -157,15 +361,10 @@ export const createAuthRouter = ({
                         usedAt: null
                     });
 
-                    try {
-                        await mailer?.sendPasswordReset({
-                            to: user.email,
-                            resetUrl: `${config.appOrigin}/reset-password/${token}`
-                        });
-                    } catch (error) {
-                        // Delivery problems must not reveal whether the account exists.
-                        console.error('[auth] could not send a password reset email', error);
-                    }
+                    await sendMail(mailer, 'sendPasswordReset', {
+                        to: user.email,
+                        resetUrl: `${config.appOrigin}/reset-password/${token}`
+                    });
                 }
             }
 

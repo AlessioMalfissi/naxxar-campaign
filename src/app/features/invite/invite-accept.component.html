@@ -31,6 +31,36 @@
                     {{ authenticated() ? 'All campaigns' : 'Sign in' }}
                 </a>
             </div>
+        } @else if (registrationPendingEmail() !== null) {
+            <p class="cdx-invite-eyebrow">One more step</p>
+            <h1 class="cdx-invite-title">Check your email</h1>
+            <p class="cdx-invite-body">
+                We sent a confirmation link to {{ registrationPendingEmail() }}. Open it to activate your account and
+                join the campaign. The link expires in 24 hours.
+            </p>
+
+            @if (resendState() === 'sent') {
+                <p class="cdx-invite-notice" role="status">Confirmation email sent again.</p>
+            }
+            @if (resendError(); as message) {
+                <p class="cdx-invite-error" role="alert">{{ message }}</p>
+            }
+
+            <div class="cdx-invite-actions">
+                <button
+                    mat-flat-button
+                    type="button"
+                    [disabled]="resendState() === 'sending'"
+                    (click)="resendConfirmation()"
+                >
+                    {{ resendState() === 'sending' ? 'Sending…' : 'Resend email' }}
+                </button>
+                <a mat-button routerLink="/login">Go to sign in</a>
+            </div>
+
+            <p class="cdx-invite-footer">
+                Already confirmed? Sign in with your email and password to open the campaign.
+            </p>
         } @else {
             @if (preview(); as invite) {
                 <p class="cdx-invite-eyebrow">Campaign invite</p>

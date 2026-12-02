@@ -24,6 +24,7 @@ export const createInMemoryDb = async ({
         displayName: 'Dungeon Master',
         passwordHash: await hashPassword(devDmPassword),
         googleSub: null,
+        emailVerified: true,
         createdAt: now,
         updatedAt: now
     };
@@ -50,6 +51,7 @@ export const createInMemoryDb = async ({
         memberships: createInMemoryCollection([membership]),
         invites: createInMemoryCollection(),
         passwordResets: createInMemoryCollection(),
+        emailConfirmations: createInMemoryCollection(),
         entries: createInMemoryCollection(await buildSeedEntries(campaignId)),
         inventory: createInMemoryCollection(),
         purses: createInMemoryCollection(),

@@ -28,6 +28,11 @@ export const selectHasCampaigns = createSelector(selectCampaigns, (campaigns) =>
 
 export const selectAuthenticated = createSelector(selectUser, (user) => user !== null);
 
+export const selectRegistrationPendingEmail = createSelector(
+    selectAuthState,
+    (state): string | null => state.registrationPendingEmail
+);
+
 export const selectAuthChecked = createSelector(selectAuthState, (state) => state.checked);
 
 export const selectAuthError = createSelector(selectAuthState, (state) => state.error);

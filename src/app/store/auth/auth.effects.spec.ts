@@ -144,9 +144,14 @@ describe('AuthEffects', () => {
         expect(result).toEqual(AuthActions.googleLogin.success({ user: USER, campaigns: [NAXXAR] }));
     });
 
-    it('should register through an invite', async () => {
+    it('should register through an invite and require email confirmation', async () => {
         // Arrange
-        authApi.registerWithInvite.mockReturnValue(of({ user: USER, campaigns: [NAXXAR], campaign: NAXXAR }));
+        const response = {
+            requiresEmailConfirmation: true as const,
+            email: 'player@example.com',
+            campaign: NAXXAR
+        };
+        authApi.registerWithInvite.mockReturnValue(of(response));
         actions$.next(
             AuthActions.registerViaInvite.request({
                 token: 'token',
@@ -165,9 +170,7 @@ describe('AuthEffects', () => {
             email: 'player@example.com',
             password: 'secret123'
         });
-        expect(result).toEqual(
-            AuthActions.registerViaInvite.success({ user: USER, campaigns: [NAXXAR], campaign: NAXXAR })
-        );
+        expect(result).toEqual(AuthActions.registerViaInvite.success(response));
     });
 
     it('should map a logout request onto a success action', async () => {
@@ -306,9 +309,15 @@ describe('AuthEffects', () => {
         expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns');
     });
 
-    it('should navigate to the joined campaign after invite registration', async () => {
+    it('should navigate to the joined campaign after Google invite registration', async () => {
         // Arrange
-        actions$.next(AuthActions.registerViaInvite.success({ user: USER, campaigns: [NAXXAR], campaign: NAXXAR }));
+        actions$.next(
+            AuthActions.googleRegisterViaInvite.success({
+                user: USER,
+                campaigns: [NAXXAR],
+                campaign: NAXXAR
+            })
+        );
 
         // Act
         await dispatched(effects.inviteRegistrationSuccess$);

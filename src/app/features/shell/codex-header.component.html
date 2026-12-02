@@ -112,6 +112,10 @@
         <mat-icon>campaign</mat-icon>
         <span>All campaigns</span>
     </button>
+    <button mat-menu-item type="button" (click)="openAccount()">
+        <mat-icon>manage_accounts</mat-icon>
+        <span>Account settings</span>
+    </button>
     @if (isDm()) {
         <button mat-menu-item type="button" (click)="toggleDmPreview()">
             <mat-icon>{{ dmPreview() ? 'visibility' : 'visibility_off' }}</mat-icon>

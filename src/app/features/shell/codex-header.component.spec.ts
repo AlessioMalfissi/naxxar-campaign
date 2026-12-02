@@ -215,6 +215,14 @@ describe('CodexHeaderComponent', () => {
         expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns');
     });
 
+    it('should open the account settings page', () => {
+        // Act
+        component['openAccount']();
+
+        // Assert
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/account');
+    });
+
     it('should show a read-only player badge for players', () => {
         // Arrange
         store.overrideSelector(selectActiveRole, 'player');

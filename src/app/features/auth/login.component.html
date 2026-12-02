@@ -1,10 +1,13 @@
 <div class="cdx-login">
     <div class="cdx-login-card">
-        <h1 class="cdx-login-title">Naxxar campaign</h1>
+        <h1 class="cdx-login-title">Lore Codex</h1>
         <p class="cdx-login-subtitle">Sign in to your campaigns.</p>
 
         @if (resetNotice) {
             <p class="cdx-login-notice" role="status">Your password has been changed. Sign in with the new password.</p>
+        }
+        @if (verifiedNotice) {
+            <p class="cdx-login-notice" role="status">Your email is confirmed. Sign in to continue.</p>
         }
 
         <mat-form-field appearance="outline" class="cdx-login-field" subscriptSizing="dynamic">
@@ -32,6 +35,24 @@
 
         @if (error(); as message) {
             <p class="cdx-login-error" role="alert">{{ message }}</p>
+        }
+
+        @if (unverified()) {
+            @if (resendState() === 'sent') {
+                <p class="cdx-login-notice" role="status">Confirmation email sent again.</p>
+            }
+            @if (resendError(); as message) {
+                <p class="cdx-login-error" role="alert">{{ message }}</p>
+            }
+            <button
+                mat-stroked-button
+                type="button"
+                class="cdx-login-resend"
+                [disabled]="resendState() === 'sending'"
+                (click)="resendConfirmation()"
+            >
+                {{ resendState() === 'sending' ? 'Sending…' : 'Resend confirmation email' }}
+            </button>
         }
 
         <button mat-flat-button type="button" class="cdx-login-submit" [disabled]="pending()" (click)="submit()">

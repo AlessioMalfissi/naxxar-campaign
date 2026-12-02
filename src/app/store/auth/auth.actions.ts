@@ -4,6 +4,7 @@ import {
     IAuthResponse,
     ICampaignSummary,
     IInviteAuthResponse,
+    IInviteRegistrationResponse,
     IPublicConfig,
     ISessionResponse,
     IUser
@@ -20,7 +21,7 @@ export const googleLogin = createApiAction<{ credential: string }, IAuthResponse
 
 export const registerViaInvite = createApiAction<
     { token: string; displayName: string; email: string; password: string },
-    IInviteAuthResponse
+    IInviteRegistrationResponse
 >(SOURCE, 'register via invite');
 
 export const googleRegisterViaInvite = createApiAction<
@@ -48,6 +49,9 @@ export const resetPassword = createApiAction<{ token: string; password: string }
     SOURCE,
     'reset password'
 );
+
+// Keeps the store in sync after account-settings calls that update the signed-in user.
+export const profileUpdated = createAction(`[${SOURCE}] profile updated`, props<{ user: IUser }>());
 
 export const campaignActivated = createAction(`[${SOURCE}] campaign activated`, props<{ slug: string }>());
 

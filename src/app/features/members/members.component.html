@@ -13,14 +13,45 @@
     <section class="cdx-members-section" data-help="members-roster">
         <h2 class="cdx-members-section-title">Campaign roster</h2>
         <p class="cdx-members-section-hint">
-            @if (isDm()) {
-                Everyone with access to this campaign. Email addresses are only visible to the Dungeon Master.
+            @if (isSuperAdmin()) {
+                Everyone with access to this campaign. As a super admin you can see every email address.
+            } @else if (isDm()) {
+                Everyone with access to this campaign. You can see your own email address; player emails are private.
             } @else {
                 Everyone with access to this campaign.
             }
         </p>
         <cdx-data-table [columns]="columns()" [rows]="rows()" emptyMessage="No members yet." />
     </section>
+
+    @if (isDm() && manageableMembers().length > 0) {
+        <section class="cdx-members-section" data-help="members-roles">
+            <h2 class="cdx-members-section-title">Roles</h2>
+            <p class="cdx-members-section-hint">
+                Promote a player to Dungeon Master or return them to the player role. You cannot change your own role.
+            </p>
+
+            <div class="cdx-members-roles">
+                @for (member of manageableMembers(); track member.userId) {
+                    <div class="cdx-members-role-row">
+                        <span class="cdx-members-role-name">{{ member.displayName }}</span>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cdx-members-role-field">
+                            <mat-label>Role</mat-label>
+                            <mat-select
+                                [value]="member.role"
+                                [disabled]="loading()"
+                                [attr.aria-label]="'Role for ' + member.displayName"
+                                (selectionChange)="changeRole(member, $event.value)"
+                            >
+                                <mat-option value="player">Player</mat-option>
+                                <mat-option value="dm">Dungeon Master</mat-option>
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                }
+            </div>
+        </section>
+    }
 
     @if (isDm()) {
         <section class="cdx-members-section" data-help="members-invites">

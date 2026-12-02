@@ -9,7 +9,19 @@ import { passThroughRateLimiters } from './rate-limit.js';
 import { loadSession, originCheck, requireAuth } from './sessions.js';
 
 export const createApp = (
-    { users, sessions, campaigns, memberships, invites, passwordResets, entries, inventory, purses, combat },
+    {
+        users,
+        sessions,
+        campaigns,
+        memberships,
+        invites,
+        passwordResets,
+        emailConfirmations,
+        entries,
+        inventory,
+        purses,
+        combat
+    },
     { config, passwords, google = null, mailer = null, combatLive = null, rateLimiters = passThroughRateLimiters } = {}
 ) => {
     if (config === undefined || config === null || typeof config.appOrigin !== 'string') {
@@ -40,6 +52,7 @@ export const createApp = (
             users,
             sessions,
             passwordResets,
+            emailConfirmations,
             passwords,
             google,
             mailer,
@@ -58,7 +71,9 @@ export const createApp = (
             memberships,
             sessions,
             passwords,
+            emailConfirmations,
             google,
+            mailer,
             config,
             rateLimiters,
             requireAuth

@@ -142,7 +142,6 @@ export const createCampaignRouter = ({
             const memberUsers =
                 rows.length === 0 ? [] : await users.find({ _id: { $in: rows.map((row) => row.userId) } }).toArray();
             const byId = new Map(memberUsers.map((user) => [user._id, user]));
-            const showEmail = req.campaign.role === 'dm';
 
             const members = rows
                 .map((row) => {
@@ -157,12 +156,56 @@ export const createCampaignRouter = ({
                         role: row.role,
                         joinedAt: row.createdAt
                     };
+                    const showEmail = req.campaign.isSuperAdmin === true || user._id === req.auth.user._id;
                     return showEmail ? { ...member, email: user.email } : member;
                 })
                 .filter((member) => member !== null)
                 .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
             res.json({ members });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.patch('/members/:userId', requireCampaignDm, async (req, res, next) => {
+        try {
+            const userId = req.params.userId;
+            const role = (req.body ?? {}).role;
+
+            if (role !== 'dm' && role !== 'player') {
+                throw new HttpError(400, 'Role must be either "dm" or "player".');
+            }
+            if (userId === req.auth.user._id) {
+                throw new HttpError(400, 'You cannot change your own campaign role.');
+            }
+
+            const campaignId = req.campaign.doc._id;
+            const membership = await memberships.findOne({ _id: `${campaignId}:${userId}` });
+            if (membership === null) {
+                throw new HttpError(404, 'Campaign member not found.');
+            }
+
+            const user = await users.findOne({ _id: userId });
+            if (user === null) {
+                throw new HttpError(404, 'Campaign member not found.');
+            }
+            if (user.isSuperAdmin === true) {
+                throw new HttpError(403, 'A super admin always has Dungeon Master access.');
+            }
+
+            if (membership.role !== role) {
+                await memberships.replaceOne({ _id: membership._id }, { ...membership, role }, { upsert: false });
+            }
+
+            const member = {
+                userId: user._id,
+                displayName: user.displayName,
+                role,
+                joinedAt: membership.createdAt
+            };
+            const showEmail = req.campaign.isSuperAdmin === true || user._id === req.auth.user._id;
+            res.json({ member: showEmail ? { ...member, email: user.email } : member });
         } catch (error) {
             next(error);
         }

@@ -139,6 +139,10 @@ export class CodexHeaderComponent {
         void this.router.navigateByUrl('/campaigns');
     }
 
+    protected openAccount(): void {
+        void this.router.navigateByUrl('/account');
+    }
+
     protected openResult(entry: ICodexEntrySummary): void {
         const slug = this.campaignContext.slug();
         if (slug === null) {

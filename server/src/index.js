@@ -68,12 +68,12 @@ const start = async () => {
     const app = createApp(db, { config, passwords, google, mailer, combatLive, rateLimiters });
 
     const server = app.listen(config.port, () => {
-        console.log(`naxxar-campaign API listening on http://localhost:${config.port}`);
+        console.log(`Lore Codex API listening on http://localhost:${config.port}`);
     });
     combatLive.attach(server);
 };
 
 start().catch((error) => {
-    console.error('Failed to start the naxxar-campaign API', error);
+    console.error('Failed to start the Lore Codex API', error);
     process.exitCode = 1;
 });

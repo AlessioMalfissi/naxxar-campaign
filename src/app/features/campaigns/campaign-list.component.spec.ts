@@ -159,6 +159,19 @@ describe('CampaignListComponent', () => {
         expect(button.disabled).toBe(true);
     });
 
+    it('should open the account settings page', async () => {
+        // Arrange
+        await create();
+        const router = TestBed.inject(Router);
+        const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+
+        // Act
+        component['openAccount']();
+
+        // Assert
+        expect(navigateSpy).toHaveBeenCalledWith('/account');
+    });
+
     it('should sign out', async () => {
         // Arrange
         await create();

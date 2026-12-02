@@ -81,6 +81,7 @@ const run = async () => {
                     displayName: name.trim(),
                     passwordHash: password === null ? null : await hashPassword(password),
                     googleSub: null,
+                    emailVerified: true,
                     createdAt: now,
                     updatedAt: now
                 });
@@ -129,6 +130,7 @@ const run = async () => {
                     displayName: name.trim(),
                     passwordHash: password === null ? null : await hashPassword(password),
                     googleSub: null,
+                    emailVerified: true,
                     isSuperAdmin: true,
                     createdAt: now,
                     updatedAt: now
