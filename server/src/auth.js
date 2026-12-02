@@ -272,7 +272,7 @@ export const createAuthRouter = ({
         }
     });
 
-    router.post('/confirm-email/resend', rateLimiters.passwordReset, async (req, res, next) => {
+    router.post('/confirm-email/resend', rateLimiters.emailConfirmation, async (req, res, next) => {
         try {
             const email = readString((req.body ?? {}).email);
             if (isValidEmail(email)) {
@@ -297,7 +297,7 @@ export const createAuthRouter = ({
         }
     });
 
-    router.post('/confirm-email', rateLimiters.passwordReset, async (req, res, next) => {
+    router.post('/confirm-email', rateLimiters.emailConfirmation, async (req, res, next) => {
         try {
             const token = typeof (req.body ?? {}).token === 'string' ? req.body.token : '';
             const confirmation = await findEmailConfirmation(emailConfirmations, token);

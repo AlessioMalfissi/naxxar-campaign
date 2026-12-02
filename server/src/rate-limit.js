@@ -28,6 +28,13 @@ export const createRateLimiters = () => {
             legacyHeaders: false,
             message: { error: 'Too many attempts. Try again later.' }
         }),
+        emailConfirmation: rateLimit({
+            windowMs: fifteenMinutes,
+            limit: 20,
+            standardHeaders: 'draft-7',
+            legacyHeaders: false,
+            message: { error: 'Too many attempts. Try again later.' }
+        }),
         invite: rateLimit({
             windowMs: fifteenMinutes,
             limit: 20,
@@ -42,5 +49,6 @@ export const passThroughRateLimiters = {
     login: passThrough,
     googleLogin: passThrough,
     passwordReset: passThrough,
+    emailConfirmation: passThrough,
     invite: passThrough
 };

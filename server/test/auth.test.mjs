@@ -173,3 +173,25 @@ test('login rate limiting returns 429 once the injected limiter blocks', async (
     assert.equal(second.status, 429);
     assert.ok(app !== null);
 });
+
+test('email confirmation routes use their own rate limiter', async () => {
+    const blocked = (req, res, next) => next(new HttpError(429, 'Too many attempts. Try again later.'));
+    const { app: confirmationLimited } = buildApp({
+        services: { rateLimiters: { ...passThroughRateLimiters, emailConfirmation: blocked } }
+    });
+    const { app: passwordResetLimited } = buildApp({
+        services: { rateLimiters: { ...passThroughRateLimiters, passwordReset: blocked } }
+    });
+
+    const confirm = await request(confirmationLimited).post('/api/auth/confirm-email').send({ token: 'missing' });
+    const resend = await request(confirmationLimited)
+        .post('/api/auth/confirm-email/resend')
+        .send({ email: 'nobody@example.com' });
+    const confirmWithPasswordResetLimited = await request(passwordResetLimited)
+        .post('/api/auth/confirm-email')
+        .send({ token: 'missing' });
+
+    assert.equal(confirm.status, 429);
+    assert.equal(resend.status, 429);
+    assert.equal(confirmWithPasswordResetLimited.status, 400);
+});
