@@ -72,8 +72,50 @@ bootstrap commands, and how to serve the built Angular app from the same process
 ## Deployment
 
 The supported topology is one Express process serving the API and the built Angular app from the same
-HTTPS origin. `deploy.sh` installs dependencies, runs the server tests, builds the app, validates the
-production environment, restarts the systemd service, and checks `/api/config`.
+HTTPS origin. Two deployment paths are included.
+
+### Render
+
+`render.yaml` defines a Render web service. Render's Node runtime supports the app's WebSocket live
+combat endpoint, but MongoDB must be hosted separately (for example, MongoDB Atlas). From the Render
+dashboard choose **New → Blueprint**, connect this repository, and set these environment variables
+when prompted:
+
+| Variable      | Value                                                                    |
+| ------------- | ------------------------------------------------------------------------ |
+| `APP_ORIGIN`  | The exact public origin, e.g. `https://lore-codex.onrender.com`          |
+| `MONGODB_URI` | MongoDB Atlas connection string                                          |
+| `SMTP_URL`    | SMTP relay URL for account email                                         |
+| `MAIL_FROM`   | From address for account email, e.g. `Lore Codex <no-reply@example.com>` |
+
+Allow Render's outbound IP ranges in MongoDB Atlas; the service's **Connect → Outbound** tab lists
+them. The blueprint already sets `NODE_ENV=production`, `MONGODB_DB`, `STATIC_DIR`, and
+`TRUST_PROXY=true`. Add `GOOGLE_CLIENT_ID` in the dashboard only if Google sign-in is configured.
+`APP_ORIGIN` must match the browser origin exactly; use the custom domain instead if you add one.
+The build command forces `NODE_ENV=development` for `pnpm install` because Render makes
+`NODE_ENV=production` available during the build too, and the Angular CLI is a development dependency.
+
+After the first deploy, create the first account and campaign against the same database from your
+local machine (or a Render shell):
+
+```bash
+MONGODB_URI='mongodb+srv://...' MONGODB_DB=naxxar_campaign \
+  pnpm --dir server run bootstrap -- user \
+  --email dm@example.com --name "Dungeon Master" --password "change-me-now"
+MONGODB_URI='mongodb+srv://...' MONGODB_DB=naxxar_campaign \
+  pnpm --dir server run bootstrap -- campaign \
+  --slug naxxar --name Naxxar --dm-email dm@example.com
+```
+
+Render's free web service spins down after 15 minutes without traffic and has limited memory; use a
+paid instance for an always-on campaign. Keep the service at **one instance**: rate limits and live
+combat broadcasts are per process. If Render blocks outbound SMTP on your plan, account emails will
+fail; use an SMTP relay on an allowed port or switch the mailer to an HTTPS email API.
+
+### systemd / VPS
+
+`deploy.sh` installs dependencies, runs the server tests, builds the app, validates the production
+environment, restarts the systemd service, and checks `/api/config`.
 
 1. Create `server/.env` from `server/.env.example` and set at least `NODE_ENV=production`,
    `APP_ORIGIN=https://your-domain`, `MONGODB_URI`, `MONGODB_DB`, `SMTP_URL`, and
