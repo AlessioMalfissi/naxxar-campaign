@@ -47,6 +47,7 @@ export const connectToMongo = async ({ uri, dbName }) => {
 
     return {
         client,
+        databaseName: db.databaseName,
         users,
         sessions,
         campaigns,

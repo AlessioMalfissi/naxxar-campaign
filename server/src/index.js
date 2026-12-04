@@ -38,6 +38,10 @@ const start = async () => {
           })
         : await connectToMongo({ uri: config.mongoUri, dbName: config.mongoDb });
 
+    if (!config.inMemoryDb) {
+        console.log(`Connected to MongoDB database "${db.databaseName}".`);
+    }
+
     if (db.devUser !== undefined) {
         console.warn(
             `[dev] Sign in with ${db.devUser.email} / ${db.devUser.password} (campaign "${db.devUser.campaignSlug}").`

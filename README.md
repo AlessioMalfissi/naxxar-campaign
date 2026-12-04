@@ -53,6 +53,32 @@ pnpm --dir server run bootstrap -- superadmin \
   --email you@example.com --name "Your Name" --password "change-me-now"
 ```
 
+To run the built app and API in one process, like the Render service, put the production connection
+string in `server/.env` and point local runs at the `lore_codex` database:
+
+```bash
+# server/.env
+MONGODB_URI='<same MongoDB URI as Render>'
+MONGODB_DB=lore_codex
+PORT=8000
+APP_ORIGIN=http://localhost:8000
+STATIC_DIR=../dist/naxxar-campaign/browser
+# NODE_ENV=production also needs SMTP_URL. Without it, use development mode: confirmation and
+# password-reset links are printed to the console instead of emailed.
+# NODE_ENV=production
+# SMTP_URL='<same SMTP URL as Render>'
+# MAIL_FROM='Lore Codex <no-reply@example.com>'
+```
+
+```bash
+pnpm run build
+pnpm run server:db:check   # prints the database the driver actually selected
+pnpm run server            # serves the API and built app on http://localhost:8000
+```
+
+The API startup log also prints `Connected to MongoDB database "lore_codex"`. The explicit
+`MONGODB_DB` overrides any database name in `MONGODB_URI`.
+
 `ng serve` proxies `/api/*` (including the combat websocket) to `http://localhost:3000`; see
 `proxy.conf.json`. To run the two processes separately: `pnpm run server` (or `pnpm run server:dev` to
 restart on file changes) in one terminal, `pnpm start` in another.

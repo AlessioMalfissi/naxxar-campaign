@@ -25,6 +25,7 @@ The interfaces are in `../src/app/core/models/`.
 pnpm install            # from the repo root; server/ is part of the pnpm workspace
 pnpm run dev            # from the repo root - local API + Angular app, no MongoDB required
 pnpm run server         # from the repo root, or `npm start` from here - needs a real MongoDB
+pnpm run server:db:check # from the repo root - print the database the driver actually selected
 ```
 
 `pnpm run dev` defaults `PORT` to `3000` and falls back to the seeded in-memory database when
@@ -88,7 +89,7 @@ pnpm run server:test    # from the repo root, or `npm test` from here
 | `PORT`              | `8000`                            | Port the API listens on. The dev script defaults it to `3000` to match the Angular proxy.                                                                                                                                  |
 | `NODE_ENV`          | `development`                     | `production` enables the fail-fast config check and disables the dev reset-link log.                                                                                                                                       |
 | `MONGODB_URI`       | `mongodb://127.0.0.1:27017`       | Connection string. When unset in dev, the API uses the seeded in-memory database instead.                                                                                                                                  |
-| `MONGODB_DB`        | `naxxar_campaign`                 | Database name.                                                                                                                                                                                                             |
+| `MONGODB_DB`        | `naxxar_campaign`                 | Database name. It overrides any database path in `MONGODB_URI`; the selected name is logged at startup and by `pnpm run db:check`.                                                                                         |
 | `APP_ORIGIN`        | `http://localhost:57571`          | Public origin of the app. Session cookies are `Secure` on an `https://` origin, and state-changing requests are rejected when their `Origin` is different. Required in production.                                         |
 | `GOOGLE_CLIENT_ID`  | unset                             | Google Identity Services client id. When unset, `/api/config` reports no client id and Google sign-in endpoints return `503`.                                                                                              |
 | `SMTP_URL`          | unset                             | SMTP connection URL for password-reset email, e.g. `smtp://user:pass@smtp.example.com:587`. Required in production; in development the reset link is logged instead.                                                       |

@@ -9,6 +9,7 @@
     "start": "node src/index.js",
     "dev": "node --import ./scripts/dev-env.mjs --watch src/index.js",
     "seed": "node scripts/seed.mjs",
+    "db:check": "node scripts/check-db.mjs",
     "bootstrap": "node scripts/bootstrap.mjs",
     "migrate": "node scripts/migrate-campaign-scope.mjs",
     "test": "node --test"
