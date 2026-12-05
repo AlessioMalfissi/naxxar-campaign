@@ -100,7 +100,9 @@ bootstrap commands, and how to serve the built Angular app from the same process
 ## Deployment
 
 The supported topology is one Express process serving the API and the built Angular app from the same
-HTTPS origin. Two deployment paths are included.
+HTTPS origin. Two deployment paths are included. For a complete step-by-step guide, including Atlas,
+SMTP, Google sign-in, first-account bootstrap, smoke tests, and rollback, see
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Render
 
