@@ -12,6 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -48,7 +49,7 @@ const ACCOUNT_EXISTS_STATUS = 409;
 @Component({
     selector: 'cdx-invite-accept',
     standalone: true,
-    imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, RouterLink],
+    imports: [ReactiveFormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, RouterLink],
     templateUrl: './invite-accept.component.html',
     styleUrl: './invite-accept.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -81,6 +82,8 @@ export class InviteAcceptComponent implements OnInit {
     });
     protected readonly googleError = signal<string | null>(null);
     protected readonly mismatch = signal(false);
+    protected readonly privacyAccepted = signal(false);
+    protected readonly privacyError = signal(false);
     protected readonly resendState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
     protected readonly resendError = signal<string | null>(null);
 
@@ -139,7 +142,12 @@ export class InviteAcceptComponent implements OnInit {
     );
     protected readonly accountExists = computed(() => this.authErrorStatus() === ACCOUNT_EXISTS_STATUS);
     protected readonly showGoogle = computed(
-        () => this.checked() && !this.authenticated() && this.preview() !== null && this.googleClientId() !== null
+        () =>
+            this.checked() &&
+            !this.authenticated() &&
+            this.preview() !== null &&
+            this.googleClientId() !== null &&
+            this.privacyAccepted()
     );
     protected readonly returnToInvite = `/invite/${encodeURIComponent(this.token)}`;
 
@@ -147,19 +155,28 @@ export class InviteAcceptComponent implements OnInit {
         effect(() => {
             const clientId = this.googleClientId();
             const element = this.googleButton()?.nativeElement;
-            if (
-                !this.showGoogle() ||
-                clientId === null ||
-                element === undefined ||
-                this.renderedClientId === clientId
-            ) {
+            if (!this.showGoogle()) {
+                this.renderedClientId = null;
+                return;
+            }
+            if (clientId === null || element === undefined || this.renderedClientId === clientId) {
                 return;
             }
 
             this.renderedClientId = clientId;
             void this.googleSignIn
                 .renderButton(element, clientId, (credential) => {
-                    this.store.dispatch(AuthActions.googleRegisterViaInvite.request({ token: this.token, credential }));
+                    if (!this.privacyAccepted()) {
+                        this.privacyError.set(true);
+                        return;
+                    }
+                    this.store.dispatch(
+                        AuthActions.googleRegisterViaInvite.request({
+                            token: this.token,
+                            credential,
+                            privacyAccepted: true
+                        })
+                    );
                 })
                 .catch(() => {
                     this.renderedClientId = null;
@@ -182,6 +199,13 @@ export class InviteAcceptComponent implements OnInit {
         return formatEuropeanDateTime(preview.expiresAt);
     }
 
+    protected onPrivacyChange(event: MatCheckboxChange): void {
+        this.privacyAccepted.set(event.checked);
+        if (event.checked) {
+            this.privacyError.set(false);
+        }
+    }
+
     protected submitRegistration(): void {
         const displayName = this.displayNameControl.value.trim();
         const email = this.emailControl.value.trim();
@@ -193,12 +217,17 @@ export class InviteAcceptComponent implements OnInit {
         this.resendState.set('idle');
         this.resendError.set(null);
 
+        if (!this.privacyAccepted()) {
+            this.privacyError.set(true);
+        }
+
         if (
             this.displayNameControl.invalid ||
             this.emailControl.invalid ||
             this.passwordControl.invalid ||
             this.confirmControl.invalid ||
-            password !== confirm
+            password !== confirm ||
+            !this.privacyAccepted()
         ) {
             this.displayNameControl.markAsTouched();
             this.emailControl.markAsTouched();
@@ -209,12 +238,14 @@ export class InviteAcceptComponent implements OnInit {
         }
 
         this.mismatch.set(false);
+        this.privacyError.set(false);
         this.store.dispatch(
             AuthActions.registerViaInvite.request({
                 token: this.token,
                 displayName,
                 email,
-                password
+                password,
+                privacyAccepted: true
             })
         );
     }

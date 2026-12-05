@@ -77,6 +77,24 @@
     font-weight: 500;
 }
 
+.cdx-invite-privacy {
+    margin: 4px 0 8px;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cdx-invite-privacy a,
+.cdx-invite-legal a {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-invite-privacy a:hover,
+.cdx-invite-legal a:hover {
+    text-decoration: underline;
+}
+
 .cdx-invite-submit {
     margin-top: 8px;
 }

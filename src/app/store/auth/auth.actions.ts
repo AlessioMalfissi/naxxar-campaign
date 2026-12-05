@@ -20,12 +20,12 @@ export const login = createApiAction<{ email: string; password: string }, IAuthR
 export const googleLogin = createApiAction<{ credential: string }, IAuthResponse>(SOURCE, 'google login');
 
 export const registerViaInvite = createApiAction<
-    { token: string; displayName: string; email: string; password: string },
+    { token: string; displayName: string; email: string; password: string; privacyAccepted: boolean },
     IInviteRegistrationResponse
 >(SOURCE, 'register via invite');
 
 export const googleRegisterViaInvite = createApiAction<
-    { token: string; credential: string; displayName?: string },
+    { token: string; credential: string; displayName?: string; privacyAccepted: boolean },
     IInviteAuthResponse
 >(SOURCE, 'google register via invite');
 

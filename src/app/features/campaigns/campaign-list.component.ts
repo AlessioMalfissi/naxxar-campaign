@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 
 import { CampaignRole, ICampaignSummary } from '@core/models';
@@ -16,7 +16,7 @@ import { selectAuthError, selectAuthPending, selectCampaigns, selectUser } from 
 @Component({
     selector: 'cdx-campaign-list',
     standalone: true,
-    imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+    imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
     templateUrl: './campaign-list.component.html',
     styleUrl: './campaign-list.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

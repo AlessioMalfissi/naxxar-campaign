@@ -69,8 +69,8 @@ export class AuthEffects {
     readonly registerViaInvite$ = createEffect(() =>
         this.actions$.pipe(
             ofType(AuthActions.registerViaInvite.request),
-            switchMap(({ token, displayName, email, password }) =>
-                this.authApi.registerWithInvite(token, { displayName, email, password }).pipe(
+            switchMap(({ token, displayName, email, password, privacyAccepted }) =>
+                this.authApi.registerWithInvite(token, { displayName, email, password, privacyAccepted }).pipe(
                     map((response) => AuthActions.registerViaInvite.success(response)),
                     catchError((error: unknown) => {
                         const apiError = toApiError(error, "Couldn't create your account. Retry.");
@@ -89,8 +89,8 @@ export class AuthEffects {
     readonly googleRegisterViaInvite$ = createEffect(() =>
         this.actions$.pipe(
             ofType(AuthActions.googleRegisterViaInvite.request),
-            switchMap(({ token, credential, displayName }) =>
-                this.authApi.registerWithGoogleInvite(token, { credential, displayName }).pipe(
+            switchMap(({ token, credential, displayName, privacyAccepted }) =>
+                this.authApi.registerWithGoogleInvite(token, { credential, displayName, privacyAccepted }).pipe(
                     map((response) => AuthActions.googleRegisterViaInvite.success(response)),
                     catchError((error: unknown) => {
                         const apiError = toApiError(error, "Couldn't create your account with Google.");

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { buildAccountExport, deleteAccountData } from './account-data.js';
 import { loadCampaignSummaries } from './campaigns.js';
 import {
     EMAIL_CONFIRMATION_PURPOSE,
@@ -81,6 +82,11 @@ export const createAuthRouter = ({
     mailer = null,
     memberships,
     campaigns,
+    invites,
+    entries,
+    inventory,
+    purses,
+    combat,
     config,
     rateLimiters
 }) => {
@@ -184,6 +190,52 @@ export const createAuthRouter = ({
             }
 
             res.json(await authPayload(req.auth.user, { memberships, campaigns }));
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.get('/export', requireAuth, async (req, res, next) => {
+        try {
+            const data = await buildAccountExport(req.auth.user, {
+                memberships,
+                campaigns,
+                invites,
+                sessions
+            });
+            res.set('Content-Disposition', 'attachment; filename="lore-codex-account-export.json"');
+            res.json(data);
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.delete('/account', requireAuth, async (req, res, next) => {
+        try {
+            const body = req.body ?? {};
+            const confirmation = readString(body.confirmation);
+            const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+
+            if (confirmation !== 'DELETE') {
+                throw new HttpError(400, 'Type DELETE to confirm account deletion.');
+            }
+
+            await requirePasswordConfirmation({ passwords, user: req.auth.user, currentPassword });
+            await deleteAccountData(req.auth.user, {
+                users,
+                sessions,
+                campaigns,
+                memberships,
+                invites,
+                passwordResets,
+                emailConfirmations,
+                entries,
+                inventory,
+                purses,
+                combat
+            });
+            clearSessionCookie(res, { secure: config.cookieSecure });
+            res.json({ ok: true });
         } catch (error) {
             next(error);
         }

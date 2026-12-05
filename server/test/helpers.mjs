@@ -23,7 +23,11 @@ export const TEST_CONFIG = {
     inMemoryDb: false,
     devDmEmail: 'dm@naxxar.local',
     devDmPassword: 'app',
-    devCampaignName: 'Naxxar'
+    devCampaignName: 'Naxxar',
+    privacyContactEmail: 'privacy@example.com',
+    privacyControllerName: 'Test deployment operator',
+    privacyPolicyVersion: '2026-12-04',
+    privacyPolicyEffectiveDate: '4 December 2026'
 };
 
 // Fast, deterministic password service for route tests. The real Argon2 module is exercised in

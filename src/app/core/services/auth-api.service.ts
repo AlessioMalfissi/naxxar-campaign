@@ -41,7 +41,12 @@ export class AuthApiService {
     // Password registration waits for email confirmation; Google registration signs in immediately.
     registerWithInvite(
         token: string,
-        credentials: { displayName: string; email: string; password: string }
+        credentials: {
+            displayName: string;
+            email: string;
+            password: string;
+            privacyAccepted: boolean;
+        }
     ): Observable<IInviteRegistrationResponse> {
         return this.http
             .post<IInviteRegistrationResponse>(`${INVITES_URL}/${encodeURIComponent(token)}/register`, credentials)
@@ -50,11 +55,28 @@ export class AuthApiService {
 
     registerWithGoogleInvite(
         token: string,
-        credentials: { credential: string; displayName?: string }
+        credentials: { credential: string; displayName?: string; privacyAccepted: boolean }
     ): Observable<IInviteAuthResponse> {
         return this.http
             .post<IInviteAuthResponse>(`${INVITES_URL}/${encodeURIComponent(token)}/google`, credentials)
             .pipe(catchError(this.toFriendlyError("Couldn't create your account with Google.")));
+    }
+
+    exportAccountData(): Observable<Record<string, unknown>> {
+        return this.http
+            .get<Record<string, unknown>>(`${AUTH_URL}/export`)
+            .pipe(catchError(this.toFriendlyError("Couldn't prepare your data export.")));
+    }
+
+    deleteAccount(currentPassword: string, confirmation: string): Observable<void> {
+        return this.http
+            .delete<{ ok: boolean }>(`${AUTH_URL}/account`, {
+                body: { currentPassword, confirmation }
+            })
+            .pipe(
+                map(() => undefined),
+                catchError(this.toFriendlyError("Couldn't delete your account."))
+            );
     }
 
     updateProfile(displayName: string): Observable<IUser> {

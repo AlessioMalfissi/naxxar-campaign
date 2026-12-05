@@ -30,7 +30,16 @@ export const findUserById = (users, id) => users.findOne({ _id: id });
 
 export const createUser = async (
     users,
-    { email, displayName, passwordHash = null, googleSub = null, emailVerified = true, now = new Date().toISOString() }
+    {
+        email,
+        displayName,
+        passwordHash = null,
+        googleSub = null,
+        emailVerified = true,
+        privacyAcceptedAt = null,
+        privacyPolicyVersion = null,
+        now = new Date().toISOString()
+    }
 ) => {
     const user = {
         _id: randomUUID(),
@@ -40,6 +49,8 @@ export const createUser = async (
         passwordHash,
         googleSub,
         emailVerified,
+        privacyAcceptedAt,
+        privacyPolicyVersion,
         createdAt: now,
         updatedAt: now
     };

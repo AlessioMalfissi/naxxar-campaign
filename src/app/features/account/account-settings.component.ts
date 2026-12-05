@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -5,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 
 import { ApiError } from '@core/errors/api-error';
@@ -28,6 +29,8 @@ export class AccountSettingsComponent {
     private readonly store = inject(Store);
     private readonly authApi = inject(AuthApiService);
     private readonly guestMode = inject(GuestModeService);
+    private readonly router = inject(Router);
+    private readonly document = inject(DOCUMENT);
 
     protected readonly user = toSignal(this.store.select(selectUser), { initialValue: null });
     protected readonly guest = this.guestMode.isGuest;
@@ -61,6 +64,13 @@ export class AccountSettingsComponent {
     protected readonly passwordError = signal<string | null>(null);
     protected readonly passwordNotice = signal<string | null>(null);
     protected readonly passwordMismatch = signal(false);
+
+    protected readonly exportState = signal<SaveState>('idle');
+    protected readonly exportError = signal<string | null>(null);
+    protected readonly deleteConfirmationControl = new FormControl<string>('', { nonNullable: true });
+    protected readonly deletePasswordControl = new FormControl<string>('', { nonNullable: true });
+    protected readonly deleteState = signal<SaveState>('idle');
+    protected readonly deleteError = signal<string | null>(null);
 
     constructor() {
         // The guard usually loads the user before this page renders, but keep the form in sync if
@@ -169,6 +179,57 @@ export class AccountSettingsComponent {
             error: (error: ApiError) => {
                 this.passwordError.set(error.message || "Couldn't change your password.");
                 this.passwordState.set('error');
+            }
+        });
+    }
+
+    protected downloadData(): void {
+        this.exportState.set('saving');
+        this.exportError.set(null);
+
+        this.authApi.exportAccountData().subscribe({
+            next: (data) => {
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = this.document.createElement('a');
+                link.href = url;
+                link.download = 'lore-codex-account-export.json';
+                link.click();
+                URL.revokeObjectURL(url);
+                this.exportState.set('saved');
+            },
+            error: (error: ApiError) => {
+                this.exportError.set(error.message || "Couldn't prepare your data export.");
+                this.exportState.set('error');
+            }
+        });
+    }
+
+    protected deleteAccount(): void {
+        const currentPassword = this.deletePasswordControl.value;
+        const confirmation = this.deleteConfirmationControl.value.trim();
+        this.deleteError.set(null);
+
+        if (this.hasPassword() && currentPassword === '') {
+            this.deletePasswordControl.markAsTouched();
+            this.deleteError.set('Enter your current password.');
+            return;
+        }
+        if (confirmation !== 'DELETE') {
+            this.deleteConfirmationControl.markAsTouched();
+            this.deleteError.set('Type DELETE to confirm account deletion.');
+            return;
+        }
+
+        this.deleteState.set('saving');
+        this.authApi.deleteAccount(currentPassword, confirmation).subscribe({
+            next: () => {
+                this.store.dispatch(AuthActions.sessionExpired());
+                void this.router.navigateByUrl('/login?deleted=1');
+            },
+            error: (error: ApiError) => {
+                this.deleteError.set(error.message || "Couldn't delete your account.");
+                this.deleteState.set('error');
             }
         });
     }

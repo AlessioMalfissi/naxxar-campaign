@@ -33,17 +33,27 @@ test('loadConfig parses TRUST_PROXY', () => {
     assert.equal(loadConfig({ TRUST_PROXY: '0' }).trustProxy, false);
 });
 
-test('production requires APP_ORIGIN and SMTP_URL', () => {
+test('production requires APP_ORIGIN, SMTP_URL and a privacy contact', () => {
     const development = loadConfig({ NODE_ENV: 'development' });
     assert.deepEqual(validateProductionConfig(development), []);
 
     const missing = loadConfig({ NODE_ENV: 'production' });
-    assert.deepEqual(validateProductionConfig(missing), ['APP_ORIGIN', 'SMTP_URL']);
+    assert.deepEqual(validateProductionConfig(missing), ['APP_ORIGIN', 'SMTP_URL', 'PRIVACY_CONTACT_EMAIL']);
 
     const configured = loadConfig({
         NODE_ENV: 'production',
         APP_ORIGIN: 'https://app.example.com',
-        SMTP_URL: 'smtp://localhost:25'
+        SMTP_URL: 'smtp://localhost:25',
+        PRIVACY_CONTACT_EMAIL: 'privacy@example.com'
     });
     assert.deepEqual(validateProductionConfig(configured), []);
+});
+
+test('loadConfig exposes the privacy policy metadata', () => {
+    const config = loadConfig({ PRIVACY_CONTACT_EMAIL: 'privacy@example.com' });
+
+    assert.equal(config.privacyContactEmail, 'privacy@example.com');
+    assert.equal(config.privacyControllerName, 'the operator of this Lore Codex deployment');
+    assert.equal(config.privacyPolicyVersion, '2026-12-04');
+    assert.equal(config.privacyPolicyEffectiveDate, '4 December 2026');
 });

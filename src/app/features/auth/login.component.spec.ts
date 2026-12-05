@@ -207,6 +207,24 @@ describe('LoginComponent', () => {
         expect(notice.textContent).toContain('Your email is confirmed.');
     });
 
+    it('should show a notice after account deletion', async () => {
+        // Arrange / Act
+        await configure({ deleted: '1' });
+
+        // Assert
+        const notice: HTMLElement = fixture.nativeElement.querySelector('.cdx-login-notice');
+        expect(notice.textContent).toContain('account and personal data have been deleted');
+    });
+
+    it('should link to the privacy policy', async () => {
+        // Arrange / Act
+        await configure();
+
+        // Assert
+        const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.cdx-login-legal a');
+        expect(link.getAttribute('href')).toBe('/privacy');
+    });
+
     it('should offer to resend the confirmation when the account is unverified', async () => {
         // Arrange
         await configure();

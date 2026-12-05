@@ -192,5 +192,80 @@
                 {{ passwordState() === 'saving' ? 'Saving…' : hasPassword() ? 'Change password' : 'Set password' }}
             </button>
         </section>
+
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Privacy and your data</h2>
+            <p class="cdx-account-body">
+                Read the
+                <a routerLink="/privacy" class="cdx-account-link">Privacy Policy</a>
+                to learn what data Lore Codex stores, why, and how long it is kept. You can download a copy of your
+                account data at any time.
+            </p>
+
+            @if (exportError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+            @if (exportState() === 'saved') {
+                <p class="cdx-account-notice" role="status">Your account export has been downloaded.</p>
+            }
+
+            <button
+                mat-stroked-button
+                type="button"
+                class="cdx-account-action"
+                [disabled]="exportState() === 'saving'"
+                (click)="downloadData()"
+            >
+                <mat-icon>download</mat-icon>
+                {{ exportState() === 'saving' ? 'Preparing…' : 'Download my data' }}
+            </button>
+        </section>
+
+        <section class="cdx-account-card cdx-account-card-danger">
+            <h2 class="cdx-account-card-title">Delete account</h2>
+            <p class="cdx-account-body">
+                This permanently deletes your account, sessions, memberships, and invites you created. Campaigns where
+                you are the only member are deleted with their content. If you are the only Dungeon Master of a campaign
+                that has other members, promote another member to Dungeon Master first.
+            </p>
+
+            @if (hasPassword()) {
+                <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                    <mat-label>Current password</mat-label>
+                    <input
+                        matInput
+                        type="password"
+                        autocomplete="current-password"
+                        [formControl]="deletePasswordControl"
+                        aria-label="Current password"
+                    />
+                </mat-form-field>
+            }
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>Type DELETE to confirm</mat-label>
+                <input
+                    matInput
+                    type="text"
+                    autocomplete="off"
+                    [formControl]="deleteConfirmationControl"
+                    aria-label="Type DELETE to confirm"
+                />
+            </mat-form-field>
+
+            @if (deleteError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+
+            <button
+                mat-flat-button
+                type="button"
+                class="cdx-account-delete"
+                [disabled]="deleteState() === 'saving'"
+                (click)="deleteAccount()"
+            >
+                {{ deleteState() === 'saving' ? 'Deleting…' : 'Delete my account' }}
+            </button>
+        </section>
     }
 </div>

@@ -157,7 +157,8 @@ describe('AuthEffects', () => {
                 token: 'token',
                 displayName: 'Player One',
                 email: 'player@example.com',
-                password: 'secret123'
+                password: 'secret123',
+                privacyAccepted: true
             })
         );
 
@@ -168,7 +169,8 @@ describe('AuthEffects', () => {
         expect(authApi.registerWithInvite).toHaveBeenCalledWith('token', {
             displayName: 'Player One',
             email: 'player@example.com',
-            password: 'secret123'
+            password: 'secret123',
+            privacyAccepted: true
         });
         expect(result).toEqual(AuthActions.registerViaInvite.success(response));
     });

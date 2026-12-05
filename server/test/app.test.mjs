@@ -7,12 +7,18 @@ import request from 'supertest';
 
 import { buildApp } from './helpers.mjs';
 
-test('GET /api/config is public and exposes only the Google client id', async () => {
+test('GET /api/config is public and exposes the public app and privacy settings', async () => {
     const { app } = buildApp({ config: { googleClientId: 'test-client-id' } });
     const response = await request(app).get('/api/config');
 
     assert.equal(response.status, 200);
-    assert.deepEqual(response.body, { googleClientId: 'test-client-id' });
+    assert.deepEqual(response.body, {
+        googleClientId: 'test-client-id',
+        privacyContactEmail: 'privacy@example.com',
+        privacyControllerName: 'Test deployment operator',
+        privacyPolicyVersion: '2026-12-04',
+        privacyPolicyEffectiveDate: '4 December 2026'
+    });
     assert.equal(response.headers['cache-control'], 'no-store');
 });
 
@@ -20,7 +26,8 @@ test('GET /api/config reports null when Google is not configured', async () => {
     const { app } = buildApp();
     const response = await request(app).get('/api/config');
 
-    assert.deepEqual(response.body, { googleClientId: null });
+    assert.equal(response.body.googleClientId, null);
+    assert.equal(response.body.privacyContactEmail, 'privacy@example.com');
 });
 
 test('an anonymous campaign request is a 401', async () => {

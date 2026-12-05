@@ -4,6 +4,11 @@ import { authGuard, campaignMemberGuard, guestGuard } from '@core/guards/auth.gu
 
 export const APP_ROUTES: Routes = [
     {
+        path: 'privacy',
+        loadComponent: () =>
+            import('@features/privacy/privacy-policy.component').then((module) => module.PrivacyPolicyComponent)
+    },
+    {
         path: 'login',
         canActivate: [guestGuard],
         loadComponent: () => import('@features/auth/login.component').then((module) => module.LoginComponent)

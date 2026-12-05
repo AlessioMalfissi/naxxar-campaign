@@ -84,22 +84,24 @@ pnpm run server:test    # from the repo root, or `npm test` from here
 
 ## Environment variables
 
-| Variable            | Default                           | Purpose                                                                                                                                                                                                                    |
-| ------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`              | `8000`                            | Port the API listens on. The dev script defaults it to `3000` to match the Angular proxy.                                                                                                                                  |
-| `NODE_ENV`          | `development`                     | `production` enables the fail-fast config check and disables the dev reset-link log.                                                                                                                                       |
-| `MONGODB_URI`       | `mongodb://127.0.0.1:27017`       | Connection string. When unset in dev, the API uses the seeded in-memory database instead.                                                                                                                                  |
-| `MONGODB_DB`        | `naxxar_campaign`                 | Database name. It overrides any database path in `MONGODB_URI`; the selected name is logged at startup and by `pnpm run db:check`.                                                                                         |
-| `APP_ORIGIN`        | `http://localhost:57571`          | Public origin of the app. Session cookies are `Secure` on an `https://` origin, and state-changing requests are rejected when their `Origin` is different. Required in production.                                         |
-| `GOOGLE_CLIENT_ID`  | unset                             | Google Identity Services client id. When unset, `/api/config` reports no client id and Google sign-in endpoints return `503`.                                                                                              |
-| `SMTP_URL`          | unset                             | SMTP connection URL for password-reset email, e.g. `smtp://user:pass@smtp.example.com:587`. Required in production; in development the reset link is logged instead.                                                       |
-| `MAIL_FROM`         | `Lore Codex <no-reply@localhost>` | From address on account emails.                                                                                                                                                                                            |
-| `STATIC_DIR`        | unset                             | If set, also serves this directory as the Angular app (SPA fallback to `index.html` for any non-`/api` route). Point it at `../dist/naxxar-campaign/browser` after `pnpm run build` to run the whole app from one process. |
-| `TRUST_PROXY`       | unset                             | `1` or `true` behind a trusted reverse proxy, so rate limits and cookies see the client IP and protocol correctly.                                                                                                         |
-| `DEV_IN_MEMORY_DB`  | unset                             | `1` uses the seeded in-memory database. The dev script sets it when `MONGODB_URI` is missing; the normal `start` script never sets it.                                                                                     |
-| `DEV_DM_EMAIL`      | `dm@naxxar.local`                 | Dev-only seed account email. Never used with MongoDB.                                                                                                                                                                      |
-| `DEV_DM_PASSWORD`   | `app`                             | Dev-only seed account password. Never used with MongoDB.                                                                                                                                                                   |
-| `DEV_CAMPAIGN_NAME` | `Naxxar`                          | Dev-only seed campaign name. Never used with MongoDB.                                                                                                                                                                      |
+| Variable                  | Default                                      | Purpose                                                                                                                                                                                                                    |
+| ------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                    | `8000`                                       | Port the API listens on. The dev script defaults it to `3000` to match the Angular proxy.                                                                                                                                  |
+| `NODE_ENV`                | `development`                                | `production` enables the fail-fast config check and disables the dev reset-link log.                                                                                                                                       |
+| `MONGODB_URI`             | `mongodb://127.0.0.1:27017`                  | Connection string. When unset in dev, the API uses the seeded in-memory database instead.                                                                                                                                  |
+| `MONGODB_DB`              | `naxxar_campaign`                            | Database name. It overrides any database path in `MONGODB_URI`; the selected name is logged at startup and by `pnpm run db:check`.                                                                                         |
+| `APP_ORIGIN`              | `http://localhost:57571`                     | Public origin of the app. Session cookies are `Secure` on an `https://` origin, and state-changing requests are rejected when their `Origin` is different. Required in production.                                         |
+| `GOOGLE_CLIENT_ID`        | unset                                        | Google Identity Services client id. When unset, `/api/config` reports no client id and Google sign-in endpoints return `503`.                                                                                              |
+| `SMTP_URL`                | unset                                        | SMTP connection URL for password-reset email, e.g. `smtp://user:pass@smtp.example.com:587`. Required in production; in development the reset link is logged instead.                                                       |
+| `MAIL_FROM`               | `Lore Codex <no-reply@localhost>`            | From address on account emails.                                                                                                                                                                                            |
+| `PRIVACY_CONTACT_EMAIL`   | unset                                        | Public privacy contact shown on `/privacy` and included in the runtime config. Required in production.                                                                                                                     |
+| `PRIVACY_CONTROLLER_NAME` | `the operator of this Lore Codex deployment` | Legal name of the data controller shown on `/privacy`. Set this for a public deployment.                                                                                                                                   |
+| `STATIC_DIR`              | unset                                        | If set, also serves this directory as the Angular app (SPA fallback to `index.html` for any non-`/api` route). Point it at `../dist/naxxar-campaign/browser` after `pnpm run build` to run the whole app from one process. |
+| `TRUST_PROXY`             | unset                                        | `1` or `true` behind a trusted reverse proxy, so rate limits and cookies see the client IP and protocol correctly.                                                                                                         |
+| `DEV_IN_MEMORY_DB`        | unset                                        | `1` uses the seeded in-memory database. The dev script sets it when `MONGODB_URI` is missing; the normal `start` script never sets it.                                                                                     |
+| `DEV_DM_EMAIL`            | `dm@naxxar.local`                            | Dev-only seed account email. Never used with MongoDB.                                                                                                                                                                      |
+| `DEV_DM_PASSWORD`         | `app`                                        | Dev-only seed account password. Never used with MongoDB.                                                                                                                                                                   |
+| `DEV_CAMPAIGN_NAME`       | `Naxxar`                                     | Dev-only seed campaign name. Never used with MongoDB.                                                                                                                                                                      |
 
 `APP_PASSWORD` and `SESSION_SECRET` have been removed. Sessions are database records, so there is no
 shared password and no cookie-signing secret to configure.
@@ -127,25 +129,36 @@ Signed-in users can change their display name, email address and password. Email
 as `pendingEmail` and only replace the current address after the new address is confirmed; both email
 changes and password changes require the current password unless the account has no password.
 
-| Method  | Path                             | Description                                                                                          |
-| ------- | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/config`                    | Public runtime config: `{ "googleClientId": string or null }`, `Cache-Control: no-store`.            |
-| `POST`  | `/api/auth/login`                | Body `{ email, password }`. Sets the session cookie. `401` with a generic error on bad credentials.  |
-| `POST`  | `/api/auth/google`               | Body `{ credential }`. Signs in an existing account. `403` if no account exists; never registers.    |
-| `POST`  | `/api/auth/logout`               | Revokes the current session and clears the cookie. Always `200`.                                     |
-| `GET`   | `/api/auth/me`                   | Current `{ user, campaigns }`, or `{ user: null, campaigns: [] }` when anonymous.                    |
-| `PATCH` | `/api/auth/profile`              | Session required. Body `{ displayName }`. Updates the display name.                                  |
-| `POST`  | `/api/auth/email-change`         | Session required. Body `{ email, currentPassword }`. Stores `pendingEmail` and sends a confirmation. |
-| `POST`  | `/api/auth/password-change`      | Session required. Body `{ currentPassword, newPassword }`. Revokes other sessions.                   |
-| `POST`  | `/api/auth/confirm-email`        | Body `{ token }`. Confirms a signup or completes an email change.                                    |
-| `POST`  | `/api/auth/confirm-email/resend` | Body `{ email }`. Always `202`; resends a signup confirmation when appropriate.                      |
-| `POST`  | `/api/auth/forgot-password`      | Body `{ email }`. Always `202`; emails a reset link if the account exists.                           |
-| `POST`  | `/api/auth/reset-password`       | Body `{ token, password }`. Password must be 8-128 characters. Revokes the user's sessions.          |
+| Method   | Path                             | Description                                                                                                    |
+| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/config`                    | Public runtime config: Google client id plus privacy contact, controller, and policy metadata.                 |
+| `POST`   | `/api/auth/login`                | Body `{ email, password }`. Sets the session cookie. `401` with a generic error on bad credentials.            |
+| `POST`   | `/api/auth/google`               | Body `{ credential }`. Signs in an existing account. `403` if no account exists; never registers.              |
+| `POST`   | `/api/auth/logout`               | Revokes the current session and clears the cookie. Always `200`.                                               |
+| `GET`    | `/api/auth/me`                   | Current `{ user, campaigns }`, or `{ user: null, campaigns: [] }` when anonymous.                              |
+| `PATCH`  | `/api/auth/profile`              | Session required. Body `{ displayName }`. Updates the display name.                                            |
+| `POST`   | `/api/auth/email-change`         | Session required. Body `{ email, currentPassword }`. Stores `pendingEmail` and sends a confirmation.           |
+| `POST`   | `/api/auth/password-change`      | Session required. Body `{ currentPassword, newPassword }`. Revokes other sessions.                             |
+| `POST`   | `/api/auth/confirm-email`        | Body `{ token }`. Confirms a signup or completes an email change.                                              |
+| `POST`   | `/api/auth/confirm-email/resend` | Body `{ email }`. Always `202`; resends a signup confirmation when appropriate.                                |
+| `POST`   | `/api/auth/forgot-password`      | Body `{ email }`. Always `202`; emails a reset link if the account exists.                                     |
+| `POST`   | `/api/auth/reset-password`       | Body `{ token, password }`. Password must be 8-128 characters. Revokes the user's sessions.                    |
+| `GET`    | `/api/auth/export`               | Session required. Downloads the account, memberships, created campaigns, invites, and sessions as JSON.        |
+| `DELETE` | `/api/auth/account`              | Session required. Body `{ confirmation: "DELETE", currentPassword? }`. Deletes the account and personal links. |
 
 Auth payloads use `{ user: { id, email, displayName, emailVerified, hasPassword, pendingEmail?, isSuperAdmin? }, campaigns: [{ id, slug, name, role }] }`.
 `isSuperAdmin` is present only for super-admin accounts. Password invite registration returns
 `{ requiresEmailConfirmation: true, email, campaign }` and does not start a session; Google invite
 registration returns the auth payload plus the joined campaign.
+
+Invite registration requires `privacyAccepted: true` for both password and Google flows. The account
+stores `privacyAcceptedAt` and `privacyPolicyVersion`; the policy version and effective date live in
+`src/privacy.js`. Account deletion requires a typed `DELETE` confirmation, verifies the current
+password when the account has one, and clears the session cookie. It deletes sessions, memberships,
+password-reset/email-confirmation records, invites created by the account, and campaigns where the
+account is the only member (with their content). It returns `409` if the account is the only DM of a
+shared campaign; promote another member first. Shared campaigns are kept, while `createdBy` and
+`usedBy` references to the deleted account are cleared.
 
 ## Invites and campaigns
 
@@ -317,8 +330,9 @@ its broadcast can arrive in either order. Behind a reverse proxy, forward WebSoc
   longer needed.
 - **Secrets.** MongoDB credentials live only in `MONGODB_URI`; SMTP credentials only in `SMTP_URL`.
   Google verifies the ID token against `GOOGLE_CLIENT_ID`. The server never stores Google access tokens.
-- **Production fail-fast.** `NODE_ENV=production` refuses to start without `APP_ORIGIN` and `SMTP_URL`,
-  so password reset cannot silently degrade and CSRF checks cannot fall back to a dev origin.
+- **Production fail-fast.** `NODE_ENV=production` refuses to start without `APP_ORIGIN`, `SMTP_URL`, and
+  `PRIVACY_CONTACT_EMAIL`, so password reset cannot silently degrade, CSRF checks cannot fall back to
+  a dev origin, and the public privacy page always has a working contact.
 
 ## Migration and maintenance
 
@@ -355,8 +369,10 @@ pnpm --dir server run seed -- --dm-email dm@example.com   # or pick that user's 
 
 ## Production checklist
 
-1. Set `NODE_ENV=production`, `APP_ORIGIN=https://your-domain`, `SMTP_URL`, `MONGODB_URI`, `MONGODB_DB`
-   and `STATIC_DIR=../dist/naxxar-campaign/browser`. Set `TRUST_PROXY=true` if a proxy terminates TLS.
+1. Set `NODE_ENV=production`, `APP_ORIGIN=https://your-domain`, `SMTP_URL`, `MONGODB_URI`, `MONGODB_DB`,
+   `PRIVACY_CONTACT_EMAIL`, and `STATIC_DIR=../dist/naxxar-campaign/browser`. Set
+   `PRIVACY_CONTROLLER_NAME` to the controller's legal name, and `TRUST_PROXY=true` if a proxy
+   terminates TLS.
 2. Run `pnpm install && pnpm run build`, then start the API with `pnpm run server` (or `npm start` in
    `server/`). One process serves both the API and the SPA.
 3. Create the first account and campaign with `bootstrap user` and `bootstrap campaign`. Confirm the API

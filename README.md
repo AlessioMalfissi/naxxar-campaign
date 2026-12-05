@@ -63,11 +63,13 @@ MONGODB_DB=lore_codex
 PORT=8000
 APP_ORIGIN=http://localhost:8000
 STATIC_DIR=../dist/naxxar-campaign/browser
-# NODE_ENV=production also needs SMTP_URL. Without it, use development mode: confirmation and
-# password-reset links are printed to the console instead of emailed.
+# NODE_ENV=production also needs SMTP_URL and PRIVACY_CONTACT_EMAIL. Without them, use development
+# mode: confirmation and password-reset links are printed to the console instead of emailed.
 # NODE_ENV=production
 # SMTP_URL='<same SMTP URL as Render>'
 # MAIL_FROM='Lore Codex <no-reply@example.com>'
+PRIVACY_CONTACT_EMAIL=you@example.com
+# PRIVACY_CONTROLLER_NAME="Your Name or Organisation"
 ```
 
 ```bash
@@ -107,12 +109,14 @@ combat endpoint, but MongoDB must be hosted separately (for example, MongoDB Atl
 dashboard choose **New → Blueprint**, connect this repository, and set these environment variables
 when prompted:
 
-| Variable      | Value                                                                    |
-| ------------- | ------------------------------------------------------------------------ |
-| `APP_ORIGIN`  | The exact public origin, e.g. `https://lore-codex.onrender.com`          |
-| `MONGODB_URI` | MongoDB Atlas connection string                                          |
-| `SMTP_URL`    | SMTP relay URL for account email                                         |
-| `MAIL_FROM`   | From address for account email, e.g. `Lore Codex <no-reply@example.com>` |
+| Variable                  | Value                                                                    |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `APP_ORIGIN`              | The exact public origin, e.g. `https://lore-codex.onrender.com`          |
+| `MONGODB_URI`             | MongoDB Atlas connection string                                          |
+| `SMTP_URL`                | SMTP relay URL for account email                                         |
+| `MAIL_FROM`               | From address for account email, e.g. `Lore Codex <no-reply@example.com>` |
+| `PRIVACY_CONTACT_EMAIL`   | Public privacy contact shown on `/privacy`                               |
+| `PRIVACY_CONTROLLER_NAME` | Optional legal name of the data controller                               |
 
 Allow Render's outbound IP ranges in MongoDB Atlas; the service's **Connect → Outbound** tab lists
 them. The blueprint already sets `NODE_ENV=production`, `MONGODB_DB`, `STATIC_DIR`, and
@@ -125,10 +129,10 @@ After the first deploy, create the first account and campaign against the same d
 local machine (or a Render shell):
 
 ```bash
-MONGODB_URI='mongodb+srv://...' MONGODB_DB=naxxar_campaign \
+MONGODB_URI='mongodb+srv://...' MONGODB_DB=lore_codex \
   pnpm --dir server run bootstrap -- user \
   --email dm@example.com --name "Dungeon Master" --password "change-me-now"
-MONGODB_URI='mongodb+srv://...' MONGODB_DB=naxxar_campaign \
+MONGODB_URI='mongodb+srv://...' MONGODB_DB=lore_codex \
   pnpm --dir server run bootstrap -- campaign \
   --slug naxxar --name Naxxar --dm-email dm@example.com
 ```
@@ -144,13 +148,40 @@ fail; use an SMTP relay on an allowed port or switch the mailer to an HTTPS emai
 environment, restarts the systemd service, and checks `/api/config`.
 
 1. Create `server/.env` from `server/.env.example` and set at least `NODE_ENV=production`,
-   `APP_ORIGIN=https://your-domain`, `MONGODB_URI`, `MONGODB_DB`, `SMTP_URL`, and
-   `STATIC_DIR=../dist/naxxar-campaign/browser`. Set `TRUST_PROXY=true` when TLS terminates at a
-   reverse proxy.
+   `APP_ORIGIN=https://your-domain`, `MONGODB_URI`, `MONGODB_DB`, `SMTP_URL`,
+   `PRIVACY_CONTACT_EMAIL`, and `STATIC_DIR=../dist/naxxar-campaign/browser`. Set
+   `PRIVACY_CONTROLLER_NAME` to the controller's legal name, and `TRUST_PROXY=true` when TLS
+   terminates at a reverse proxy.
 2. Install `deploy/lore-codex.service`, adjusting its user, paths, and `ExecStart` for the host.
 3. Run `./deploy.sh` from the repository root. Use `SERVICE_NAME=` to build only, or `SKIP_TESTS=1`
    to skip the API tests. Run the bootstrap and migration commands from `server/README.md` when
    creating the first account or upgrading an existing database.
+
+## Privacy and GDPR
+
+The app includes the user-facing pieces needed for a GDPR launch, but the deployment operator remains
+the data controller and must keep the operational side accurate.
+
+- **Public policy.** `/privacy` explains what is collected, why, who processes it, retention, cookies,
+  and user rights. It reads the contact and controller name from `PRIVACY_CONTACT_EMAIL` and
+  `PRIVACY_CONTROLLER_NAME`, so no personal details are hardcoded in the source.
+- **Signup acknowledgment.** Invite registration requires the person to confirm they have read the
+  policy and are old enough to use the service. The account stores `privacyAcceptedAt` and
+  `privacyPolicyVersion`. Existing accounts are not forced to re-acknowledge.
+- **Self-service rights.** `/account` can download a JSON export of the account, memberships, created
+  campaigns, invites, and active sessions, and can delete the account. Deletion removes sessions,
+  memberships, password-reset and email-confirmation records, and invites created by the account.
+  Campaigns where the account is the only member are deleted with their content. If the account is the
+  only DM of a campaign that has other members, deletion is blocked until another DM is promoted.
+  Shared campaigns remain, but `createdBy` and `usedBy` references to the deleted account are cleared.
+- **Cookies.** The only cookie is the essential `naxxar_session`; there are no analytics, advertising,
+  or tracking cookies. The cookie notice is informational, not a consent gate. The read-only demo uses
+  `sessionStorage`, and the notice dismissal is kept in `localStorage`.
+- **Operator checklist.** Set `PRIVACY_CONTACT_EMAIL` (required in production) and preferably the legal
+  `PRIVACY_CONTROLLER_NAME`; keep MongoDB, Render, SMTP, and Google data-processing terms on file;
+  configure provider retention and backups; and review the policy text with a qualified adviser before
+  relying on it. Update `PRIVACY_POLICY_VERSION` and `PRIVACY_POLICY_EFFECTIVE_DATE` in
+  `server/src/privacy.js` whenever the published text changes materially.
 
 ## Accounts and campaigns
 
@@ -162,7 +193,8 @@ after seven days and are single-use.
   until that address is confirmed. Google sign-up is already verified by Google and signs in at once.
 - Every account can edit its display name, email address and password at `/account`. Changing an
   email requires the current password and a confirmation link sent to the new address; the old
-  address stays active until the new one is confirmed.
+  address stays active until the new one is confirmed. The same page can export or delete the
+  account and links to the privacy policy.
 - Email and password sign-in uses Argon2id hashes.
 - **Continue with Google** appears only when the server exposes a `GOOGLE_CLIENT_ID`; Google
   sign-in never creates an account outside an invite.

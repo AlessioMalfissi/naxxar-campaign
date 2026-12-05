@@ -115,7 +115,8 @@ describe('AuthApiService', () => {
             .registerWithInvite('token/with space', {
                 displayName: 'Player One',
                 email: 'player@example.com',
-                password: 'secret123'
+                password: 'secret123',
+                privacyAccepted: true
             })
             .subscribe((result) => (campaign = result.campaign));
 
@@ -125,7 +126,8 @@ describe('AuthApiService', () => {
         expect(request.request.body).toEqual({
             displayName: 'Player One',
             email: 'player@example.com',
-            password: 'secret123'
+            password: 'secret123',
+            privacyAccepted: true
         });
         request.flush({ user: USER, campaigns: [CAMPAIGN], campaign: CAMPAIGN });
 
@@ -137,12 +139,20 @@ describe('AuthApiService', () => {
         // Arrange
         let completed = false;
         service
-            .registerWithGoogleInvite('token', { credential: 'credential', displayName: 'Player One' })
+            .registerWithGoogleInvite('token', {
+                credential: 'credential',
+                displayName: 'Player One',
+                privacyAccepted: true
+            })
             .subscribe(() => (completed = true));
 
         // Act
         const request = httpMock.expectOne('/api/invites/token/google');
-        expect(request.request.body).toEqual({ credential: 'credential', displayName: 'Player One' });
+        expect(request.request.body).toEqual({
+            credential: 'credential',
+            displayName: 'Player One',
+            privacyAccepted: true
+        });
         request.flush({ user: USER, campaigns: [CAMPAIGN], campaign: CAMPAIGN });
 
         // Assert
@@ -157,6 +167,35 @@ describe('AuthApiService', () => {
         // Act
         const request = httpMock.expectOne('/api/auth/logout');
         expect(request.request.method).toBe('POST');
+        request.flush({ ok: true });
+
+        // Assert
+        expect(completed).toBe(true);
+    });
+
+    it('should download the account export', () => {
+        // Arrange
+        let result: Record<string, unknown> | null = null;
+        service.exportAccountData().subscribe((data) => (result = data));
+
+        // Act
+        const request = httpMock.expectOne('/api/auth/export');
+        expect(request.request.method).toBe('GET');
+        request.flush({ account: { email: 'dm@naxxar.local' } });
+
+        // Assert
+        expect(result).toEqual({ account: { email: 'dm@naxxar.local' } });
+    });
+
+    it('should delete the account with the typed confirmation and password', () => {
+        // Arrange
+        let completed = false;
+        service.deleteAccount('secret', 'DELETE').subscribe(() => (completed = true));
+
+        // Act
+        const request = httpMock.expectOne('/api/auth/account');
+        expect(request.request.method).toBe('DELETE');
+        expect(request.request.body).toEqual({ currentPassword: 'secret', confirmation: 'DELETE' });
         request.flush({ ok: true });
 
         // Assert

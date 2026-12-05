@@ -95,6 +95,32 @@
     color: var(--cdx-danger);
 }
 
+.cdx-account-link {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-account-link:hover {
+    text-decoration: underline;
+}
+
+.cdx-account-action {
+    gap: 6px;
+}
+
+.cdx-account-card-danger {
+    border-color: var(--cdx-danger);
+}
+
+.cdx-account-delete {
+    background: var(--cdx-danger);
+    color: #fff;
+}
+
+.cdx-account-delete:hover {
+    filter: brightness(1.08);
+}
+
 @media (width <= 599px) {
     .cdx-account {
         padding: 24px 16px 40px;

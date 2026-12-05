@@ -139,9 +139,12 @@ test('password registration creates an unverified account, membership and confir
     const context = await buildFixture();
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app)
-        .post(`/api/invites/${token}/register`)
-        .send({ displayName: 'New Player', email: 'new@example.com', password: 'password123' });
+    const response = await request(context.app).post(`/api/invites/${token}/register`).send({
+        displayName: 'New Player',
+        email: 'new@example.com',
+        password: 'password123',
+        privacyAccepted: true
+    });
 
     assert.equal(response.status, 201);
     assert.equal(response.body.requiresEmailConfirmation, true);
@@ -158,6 +161,8 @@ test('password registration creates an unverified account, membership and confir
     const user = await context.users.findOne({ emailNormalized: 'new@example.com' });
     assert.equal(user.passwordHash, 'fake:password123');
     assert.equal(user.emailVerified, false);
+    assert.equal(typeof user.privacyAcceptedAt, 'string');
+    assert.equal(user.privacyPolicyVersion, '2026-12-04');
     const membership = await context.memberships.findOne({ _id: `${context.campaign._id}:${user._id}` });
     assert.equal(membership.role, 'player');
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedBy, user._id);
@@ -174,9 +179,12 @@ test('an unverified account cannot sign in until its email is confirmed', async 
     const context = await buildFixture();
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    await request(context.app)
-        .post(`/api/invites/${token}/register`)
-        .send({ displayName: 'New Player', email: 'new@example.com', password: 'password123' });
+    await request(context.app).post(`/api/invites/${token}/register`).send({
+        displayName: 'New Player',
+        email: 'new@example.com',
+        password: 'password123',
+        privacyAccepted: true
+    });
 
     const blocked = await request(context.app)
         .post('/api/auth/login')
@@ -201,9 +209,12 @@ test('registration with an existing email returns 409 and leaves the invite unus
     const context = await buildFixture();
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app)
-        .post(`/api/invites/${token}/register`)
-        .send({ displayName: 'Impostor', email: 'player@example.com', password: 'password123' });
+    const response = await request(context.app).post(`/api/invites/${token}/register`).send({
+        displayName: 'Impostor',
+        email: 'player@example.com',
+        password: 'password123',
+        privacyAccepted: true
+    });
 
     assert.equal(response.status, 409);
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedAt, null);
@@ -215,20 +226,49 @@ test('registration validates the display name, email and password before consumi
     const base = `/api/invites/${token}/register`;
 
     assert.equal(
-        (await request(context.app).post(base).send({ displayName: '', email: 'a@b.co', password: 'password123' }))
-            .status,
+        (
+            await request(context.app)
+                .post(base)
+                .send({ displayName: '', email: 'a@b.co', password: 'password123', privacyAccepted: true })
+        ).status,
         400
     );
     assert.equal(
-        (await request(context.app).post(base).send({ displayName: 'A', email: 'nope', password: 'password123' }))
-            .status,
+        (
+            await request(context.app)
+                .post(base)
+                .send({ displayName: 'A', email: 'nope', password: 'password123', privacyAccepted: true })
+        ).status,
         400
     );
     assert.equal(
-        (await request(context.app).post(base).send({ displayName: 'A', email: 'a@b.co', password: 'short' })).status,
+        (
+            await request(context.app)
+                .post(base)
+                .send({ displayName: 'A', email: 'a@b.co', password: 'short', privacyAccepted: true })
+        ).status,
         400
     );
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedAt, null);
+});
+
+test('registration requires a privacy acknowledgment before consuming the invite', async () => {
+    const context = await buildFixture({ withGoogle: true });
+    const passwordToken = await insertInvite(context.invites, context.campaign._id);
+    const googleToken = await insertInvite(context.invites, context.campaign._id);
+
+    const password = await request(context.app)
+        .post(`/api/invites/${passwordToken}/register`)
+        .send({ displayName: 'New Player', email: 'new@example.com', password: 'password123' });
+    const google = await request(context.app).post(`/api/invites/${googleToken}/google`).send({ credential: 'token' });
+
+    assert.equal(password.status, 400);
+    assert.match(password.body.error, /Privacy Policy/);
+    assert.equal(google.status, 400);
+    assert.match(google.body.error, /Privacy Policy/);
+    assert.equal((await context.invites.findOne({ _id: hashToken(passwordToken) })).usedAt, null);
+    assert.equal((await context.invites.findOne({ _id: hashToken(googleToken) })).usedAt, null);
+    assert.equal(context.users.dump().length, 2);
 });
 
 test('a used or expired invite cannot register an account', async () => {
@@ -239,9 +279,12 @@ test('a used or expired invite cannot register an account', async () => {
     });
 
     for (const token of [used, expired]) {
-        const response = await request(context.app)
-            .post(`/api/invites/${token}/register`)
-            .send({ displayName: 'New', email: 'new@example.com', password: 'password123' });
+        const response = await request(context.app).post(`/api/invites/${token}/register`).send({
+            displayName: 'New',
+            email: 'new@example.com',
+            password: 'password123',
+            privacyAccepted: true
+        });
         assert.equal(response.status, 410);
     }
     assert.equal(context.users.dump().length, 2);
@@ -255,7 +298,7 @@ test('two parallel registrations consume the invite exactly once', async () => {
         ['first@example.com', 'second@example.com'].map((email) =>
             request(context.app)
                 .post(`/api/invites/${token}/register`)
-                .send({ displayName: 'Racer', email, password: 'password123' })
+                .send({ displayName: 'Racer', email, password: 'password123', privacyAccepted: true })
         )
     );
 
@@ -266,7 +309,9 @@ test('Google registration creates a passwordless user and a player membership', 
     const context = await buildFixture({ withGoogle: true });
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app).post(`/api/invites/${token}/google`).send({ credential: 'token' });
+    const response = await request(context.app)
+        .post(`/api/invites/${token}/google`)
+        .send({ credential: 'token', privacyAccepted: true });
     assert.equal(response.status, 201);
 
     const user = await context.users.findOne({ googleSub: 'google-sub-1' });
@@ -281,7 +326,9 @@ test('Google registration links an existing password account with no googleSub',
     const existing = await addUser(context.users, { email: 'google@example.com', displayName: 'Existing' });
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app).post(`/api/invites/${token}/google`).send({ credential: 'token' });
+    const response = await request(context.app)
+        .post(`/api/invites/${token}/google`)
+        .send({ credential: 'token', privacyAccepted: true });
     assert.equal(response.status, 201);
     assert.equal(response.body.user.id, existing._id);
     assert.equal((await context.users.findOne({ _id: existing._id })).googleSub, 'google-sub-1');
@@ -303,7 +350,9 @@ test('Google registration for an existing member signs in without burning the in
     });
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app).post(`/api/invites/${token}/google`).send({ credential: 'token' });
+    const response = await request(context.app)
+        .post(`/api/invites/${token}/google`)
+        .send({ credential: 'token', privacyAccepted: true });
     assert.equal(response.status, 200);
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedAt, null);
 });
@@ -312,7 +361,9 @@ test('Google registration without configuration is a 503 before consuming the in
     const context = await buildFixture();
     const token = await insertInvite(context.invites, context.campaign._id);
 
-    const response = await request(context.app).post(`/api/invites/${token}/google`).send({ credential: 'token' });
+    const response = await request(context.app)
+        .post(`/api/invites/${token}/google`)
+        .send({ credential: 'token', privacyAccepted: true });
     assert.equal(response.status, 503);
     assert.equal((await context.invites.findOne({ _id: hashToken(token) })).usedAt, null);
 });

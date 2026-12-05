@@ -203,6 +203,7 @@ describe('InviteAcceptComponent', () => {
         component['emailControl'].setValue(' player@example.com ');
         component['passwordControl'].setValue('secret123');
         component['confirmControl'].setValue('secret123');
+        component['privacyAccepted'].set(true);
 
         // Act
         component['submitRegistration']();
@@ -213,9 +214,46 @@ describe('InviteAcceptComponent', () => {
                 token: 'invite-token',
                 displayName: 'Player One',
                 email: 'player@example.com',
-                password: 'secret123'
+                password: 'secret123',
+                privacyAccepted: true
             })
         );
+    });
+
+    it('should require the privacy acknowledgment before registering', async () => {
+        // Arrange
+        await create();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        component['displayNameControl'].setValue('Player One');
+        component['emailControl'].setValue('player@example.com');
+        component['passwordControl'].setValue('secret123');
+        component['confirmControl'].setValue('secret123');
+
+        // Act
+        component['submitRegistration']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalled();
+        expect(component['privacyError']()).toBe(true);
+        expect(fixture.nativeElement.textContent).toContain('Confirm that you have read the Privacy Policy');
+    });
+
+    it('should only render Google registration after the privacy acknowledgment', async () => {
+        // Arrange
+        await create({ googleClientId: 'client-id' });
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-invite-google')).toBeNull();
+
+        // Act
+        component['privacyAccepted'].set(true);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-invite-google')).not.toBeNull();
+        expect(googleSignIn.renderButton).toHaveBeenCalled();
     });
 
     it('should refuse mismatched registration passwords', async () => {
@@ -269,9 +307,12 @@ describe('InviteAcceptComponent', () => {
         expect(authApi.resendEmailConfirmation).toHaveBeenCalledWith('player@example.com');
     });
 
-    it('should show Google registration when the server configures it', async () => {
-        // Arrange / Act
+    it('should show Google registration when the server configures it and privacy is accepted', async () => {
+        // Arrange
         await create({ googleClientId: 'client-id' });
+        component['privacyAccepted'].set(true);
+
+        // Act
         fixture.detectChanges();
         await fixture.whenStable();
 

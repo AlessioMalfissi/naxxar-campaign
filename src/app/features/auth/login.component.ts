@@ -49,6 +49,7 @@ export class LoginComponent {
     protected readonly errorStatus = toSignal(this.store.select(selectAuthErrorStatus), { initialValue: null });
     protected readonly resetNotice = this.route.snapshot.queryParamMap.get('reset') === '1';
     protected readonly verifiedNotice = this.route.snapshot.queryParamMap.get('verified') === '1';
+    protected readonly deletedNotice = this.route.snapshot.queryParamMap.get('deleted') === '1';
     protected readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     protected readonly googleError = signal<string | null>(null);
     protected readonly resendState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');

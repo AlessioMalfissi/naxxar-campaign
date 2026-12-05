@@ -197,6 +197,27 @@
     font-size: 16px;
 }
 
+.cdx-campaigns-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cdx-border);
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+}
+
+.cdx-campaigns-footer a {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-campaigns-footer a:hover {
+    text-decoration: underline;
+}
+
 @media (width <= 599px) {
     .cdx-campaigns {
         padding: 24px 16px 40px;

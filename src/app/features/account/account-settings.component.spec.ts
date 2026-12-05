@@ -1,7 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
 
@@ -29,6 +29,8 @@ describe('AccountSettingsComponent', () => {
         updateProfile: jest.Mock;
         requestEmailChange: jest.Mock;
         changePassword: jest.Mock;
+        exportAccountData: jest.Mock;
+        deleteAccount: jest.Mock;
     };
 
     const create = async (user: IUser = USER, isGuest = false): Promise<void> => {
@@ -56,7 +58,9 @@ describe('AccountSettingsComponent', () => {
         authApi = {
             updateProfile: jest.fn().mockReturnValue(of(USER)),
             requestEmailChange: jest.fn().mockReturnValue(of({ ...USER, pendingEmail: 'new@example.com' })),
-            changePassword: jest.fn().mockReturnValue(of(USER))
+            changePassword: jest.fn().mockReturnValue(of(USER)),
+            exportAccountData: jest.fn().mockReturnValue(of({ account: { email: USER.email } })),
+            deleteAccount: jest.fn().mockReturnValue(of(undefined))
         };
     });
 
@@ -166,6 +170,56 @@ describe('AccountSettingsComponent', () => {
         // Assert
         expect(fixture.nativeElement.textContent).toContain('You currently sign in with Google.');
         expect(fixture.nativeElement.textContent).toContain('Set password');
+    });
+
+    it('should download the account data export', async () => {
+        // Arrange
+        await create();
+        const createObjectUrl = jest.fn(() => 'blob:export');
+        const revokeObjectUrl = jest.fn();
+        Object.defineProperty(URL, 'createObjectURL', { value: createObjectUrl, configurable: true });
+        Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrl, configurable: true });
+
+        // Act
+        component['downloadData']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(authApi.exportAccountData).toHaveBeenCalled();
+        expect(createObjectUrl).toHaveBeenCalled();
+        expect(revokeObjectUrl).toHaveBeenCalledWith('blob:export');
+        expect(component['exportState']()).toBe('saved');
+    });
+
+    it('should require the current password and typed confirmation before deleting', async () => {
+        // Arrange
+        await create();
+        component['deletePasswordControl'].setValue('secret123');
+        component['deleteConfirmationControl'].setValue('delete');
+
+        // Act
+        component['deleteAccount']();
+
+        // Assert
+        expect(authApi.deleteAccount).not.toHaveBeenCalled();
+        expect(component['deleteError']()).toBe('Type DELETE to confirm account deletion.');
+    });
+
+    it('should delete the account and return to the sign-in screen', async () => {
+        // Arrange
+        await create();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigateByUrl');
+        component['deletePasswordControl'].setValue('secret123');
+        component['deleteConfirmationControl'].setValue('DELETE');
+
+        // Act
+        component['deleteAccount']();
+
+        // Assert
+        expect(authApi.deleteAccount).toHaveBeenCalledWith('secret123', 'DELETE');
+        expect(dispatchSpy).toHaveBeenCalledWith(AuthActions.sessionExpired());
+        expect(navigateSpy).toHaveBeenCalledWith('/login?deleted=1');
     });
 
     it('should show a read-only notice for the guest demo', async () => {

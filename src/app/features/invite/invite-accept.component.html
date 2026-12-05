@@ -159,6 +159,22 @@
                             }
                         </mat-form-field>
 
+                        <mat-checkbox
+                            class="cdx-invite-privacy"
+                            [checked]="privacyAccepted()"
+                            (change)="onPrivacyChange($event)"
+                        >
+                            I have read the
+                            <a routerLink="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+                            and understand how my account data is used. I confirm I am old enough to use this service in
+                            my country.
+                        </mat-checkbox>
+                        @if (privacyError()) {
+                            <p class="cdx-invite-error" role="alert">
+                                Confirm that you have read the Privacy Policy before creating an account.
+                            </p>
+                        }
+
                         @if (authError(); as message) {
                             <p class="cdx-invite-error" role="alert">{{ message }}</p>
                         }
@@ -186,6 +202,9 @@
                         Already have an account?
                         <a [routerLink]="['/login']" [queryParams]="{ returnUrl: returnToInvite }">Sign in</a>
                         to join this campaign.
+                    </p>
+                    <p class="cdx-invite-footer cdx-invite-legal">
+                        <a routerLink="/privacy" target="_blank" rel="noopener">Privacy &amp; cookies</a>
                     </p>
                 }
             }

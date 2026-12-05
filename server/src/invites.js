@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { loadCampaignSummaries, toCampaignSummary } from './campaigns.js';
 import { EMAIL_CONFIRMATION_PURPOSE, createEmailConfirmation, emailConfirmationUrl } from './email-confirmations.js';
 import { HttpError } from './http-error.js';
+import { PRIVACY_POLICY_VERSION, requirePrivacyAcknowledgment } from './privacy.js';
 import { createSession, createSessionToken, hashToken, noStore, setSessionCookie } from './sessions.js';
 import {
     createUser,
@@ -139,6 +140,8 @@ export const createInvitesRouter = ({
             const email = typeof body.email === 'string' ? body.email.trim() : '';
             const password = typeof body.password === 'string' ? body.password : '';
 
+            requirePrivacyAcknowledgment(body);
+
             if (!isValidDisplayName(displayName)) {
                 throw new HttpError(400, 'Display name must be 1-80 characters.');
             }
@@ -162,7 +165,9 @@ export const createInvitesRouter = ({
                     email,
                     displayName,
                     passwordHash: await passwords.hash(password),
-                    emailVerified: false
+                    emailVerified: false,
+                    privacyAcceptedAt: new Date().toISOString(),
+                    privacyPolicyVersion: PRIVACY_POLICY_VERSION
                 });
             } catch (error) {
                 console.error('[invites] registration lost the unique-email race', error);
@@ -209,7 +214,9 @@ export const createInvitesRouter = ({
 
             const { invite, tokenHash } = await loadInvite(invites, req.params.token);
             const campaign = await requireCampaign(campaigns, invite.campaignId);
-            const credential = (req.body ?? {}).credential;
+            const body = req.body ?? {};
+            requirePrivacyAcknowledgment(body);
+            const credential = body.credential;
             if (typeof credential !== 'string' || credential === '') {
                 throw new HttpError(400, 'A Google credential is required.');
             }
@@ -251,10 +258,12 @@ export const createInvitesRouter = ({
             if (user === null) {
                 user = await createUser(users, {
                     email: payload.email,
-                    displayName: displayNameFromGoogle(payload, (req.body ?? {}).displayName),
+                    displayName: displayNameFromGoogle(payload, body.displayName),
                     passwordHash: null,
                     googleSub: payload.sub,
-                    emailVerified: true
+                    emailVerified: true,
+                    privacyAcceptedAt: new Date().toISOString(),
+                    privacyPolicyVersion: PRIVACY_POLICY_VERSION
                 });
             } else if (user.googleSub === null) {
                 user = await setGoogleSub(users, user, payload.sub);

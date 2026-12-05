@@ -19,7 +19,13 @@ export const GUEST_STORAGE_KEY = 'naxxar.guest-session';
 export const GUEST_CAMPAIGN_SLUG = 'demo';
 export const GUEST_READ_ONLY_MESSAGE = 'The demo is read-only. Create an account to make changes.';
 
-export const GUEST_CONFIG: IPublicConfig = { googleClientId: null };
+export const GUEST_CONFIG: IPublicConfig = {
+    googleClientId: null,
+    privacyContactEmail: null,
+    privacyControllerName: 'the operator of this Lore Codex deployment',
+    privacyPolicyVersion: '2026-12-04',
+    privacyPolicyEffectiveDate: '4 December 2026'
+};
 
 export const GUEST_USER: IUser = {
     id: 'guest-user',

@@ -9,6 +9,11 @@
         @if (verifiedNotice) {
             <p class="cdx-login-notice" role="status">Your email is confirmed. Sign in to continue.</p>
         }
+        @if (deletedNotice) {
+            <p class="cdx-login-notice" role="status">
+                Your account and personal data have been deleted. You can close this page.
+            </p>
+        }
 
         <mat-form-field appearance="outline" class="cdx-login-field" subscriptSizing="dynamic">
             <mat-label>Email</mat-label>
@@ -80,6 +85,9 @@
 
         <p class="cdx-login-footer">
             New here? Ask your DM for an invite link. Invite links are single-use and expire after seven days.
+        </p>
+        <p class="cdx-login-legal">
+            <a routerLink="/privacy">Privacy &amp; cookies</a>
         </p>
     </div>
 </div>

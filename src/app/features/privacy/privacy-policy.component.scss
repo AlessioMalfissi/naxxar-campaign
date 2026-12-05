@@ -1,0 +1,135 @@
+:host {
+    display: block;
+}
+
+.cdx-privacy {
+    box-sizing: border-box;
+    width: min(860px, 100%);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 32px 24px 56px;
+}
+
+.cdx-privacy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.cdx-privacy-brand {
+    color: var(--cdx-text-primary);
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.cdx-privacy-document {
+    padding: 32px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 12px;
+    background: var(--cdx-surface-2);
+}
+
+.cdx-privacy-eyebrow {
+    margin: 0 0 4px;
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cdx-privacy-title {
+    margin: 0 0 6px;
+    color: var(--cdx-text-primary);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.cdx-privacy-meta {
+    margin: 0 0 28px;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}
+
+.cdx-privacy-heading {
+    margin: 28px 0 8px;
+    color: var(--cdx-text-primary);
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.cdx-privacy-body {
+    margin: 0 0 12px;
+    color: var(--cdx-text-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.cdx-privacy-body a,
+.cdx-privacy-list a,
+.cdx-privacy-footer a {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-privacy-body a:hover,
+.cdx-privacy-list a:hover,
+.cdx-privacy-footer a:hover {
+    text-decoration: underline;
+}
+
+.cdx-privacy-list {
+    margin: 0 0 12px;
+    padding-left: 22px;
+    color: var(--cdx-text-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.cdx-privacy-list li {
+    margin-bottom: 6px;
+}
+
+.cdx-privacy-list li::marker {
+    color: var(--cdx-text-muted);
+}
+
+.cdx-privacy-body code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 7%);
+    color: var(--cdx-text-primary);
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+}
+
+.cdx-privacy-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 18px;
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+}
+
+@media (width <= 599px) {
+    .cdx-privacy {
+        padding: 20px 14px 40px;
+    }
+
+    .cdx-privacy-document {
+        padding: 22px 18px;
+    }
+
+    .cdx-privacy-title {
+        font-size: 22px;
+    }
+
+    .cdx-privacy-header {
+        align-items: flex-start;
+    }
+}

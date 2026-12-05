@@ -18,10 +18,14 @@ services:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB
-        value: naxxar_campaign
+        value: lore_codex
       - key: SMTP_URL
         sync: false
       - key: MAIL_FROM
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
+      - key: PRIVACY_CONTROLLER_NAME
         sync: false
       - key: STATIC_DIR
         value: dist/naxxar-campaign/browser

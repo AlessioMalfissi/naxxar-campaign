@@ -53,6 +53,18 @@ describe('APP_ROUTES', () => {
         expect(redirect).toBe('campaigns');
     });
 
+    it('should lazily load the public privacy policy without a guard', async () => {
+        // Arrange
+        const privacy = findRoute(APP_ROUTES, 'privacy');
+
+        // Act
+        const component = await privacy?.loadComponent?.();
+
+        // Assert
+        expect(component?.name).toBe('PrivacyPolicyComponent');
+        expect(privacy?.canActivate).toBeUndefined();
+    });
+
     it('should lazily load the guest demo entry point', async () => {
         // Arrange
         const demo = findRoute(APP_ROUTES, 'demo');

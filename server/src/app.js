@@ -43,7 +43,13 @@ export const createApp = (
 
     app.get('/api/config', (req, res) => {
         res.set('Cache-Control', 'no-store');
-        res.json({ googleClientId: config.googleClientId ?? null });
+        res.json({
+            googleClientId: config.googleClientId ?? null,
+            privacyContactEmail: config.privacyContactEmail ?? null,
+            privacyControllerName: config.privacyControllerName ?? 'the operator of this Lore Codex deployment',
+            privacyPolicyVersion: config.privacyPolicyVersion,
+            privacyPolicyEffectiveDate: config.privacyPolicyEffectiveDate
+        });
     });
 
     app.use(
@@ -58,6 +64,11 @@ export const createApp = (
             mailer,
             memberships,
             campaigns,
+            invites,
+            entries,
+            inventory,
+            purses,
+            combat,
             config,
             rateLimiters
         })

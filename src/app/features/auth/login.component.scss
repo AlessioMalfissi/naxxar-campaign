@@ -114,3 +114,19 @@
     line-height: 1.5;
     text-align: center;
 }
+
+.cdx-login-legal {
+    margin: 8px 0 0;
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.cdx-login-legal a {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-login-legal a:hover {
+    text-decoration: underline;
+}
