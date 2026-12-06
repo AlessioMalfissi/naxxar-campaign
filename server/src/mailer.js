@@ -1,4 +1,17 @@
+import { createRequire } from 'node:module';
+
 import nodemailer from 'nodemailer';
+
+const require = createRequire(import.meta.url);
+// Nodemailer parses URL strings internally but discards extra options when a URL is passed.
+// Parse first so the connection timeouts below are preserved.
+const { parseConnectionUrl } = require('nodemailer/lib/shared');
+
+const SMTP_TIMEOUTS = {
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000
+};
 
 const sendOrLog = async ({ transport, nodeEnv, message, log }) => {
     if (transport === null) {
@@ -14,7 +27,13 @@ const sendOrLog = async ({ transport, nodeEnv, message, log }) => {
 };
 
 export const createMailer = ({ smtpUrl = null, mailFrom, nodeEnv = 'development' }) => {
-    const transport = smtpUrl === null || smtpUrl === '' ? null : nodemailer.createTransport(smtpUrl);
+    const transport =
+        smtpUrl === null || smtpUrl === ''
+            ? null
+            : nodemailer.createTransport({
+                  ...parseConnectionUrl(smtpUrl),
+                  ...SMTP_TIMEOUTS
+              });
 
     return {
         async sendPasswordReset({ to, resetUrl }) {

@@ -109,8 +109,15 @@ to the server log instead, but that is not acceptable for a live deployment.
    Lore Codex <no-reply@example.com>
    ```
 
-Render may block outbound SMTP on some plans. If mail fails, use a relay on an allowed port or an
-HTTPS email API. Check the Render logs and the SMTP provider's delivery logs when testing.
+Render free web services block outbound SMTP ports `25`, `465` and `587`. If the service is on the
+free plan, either:
+
+- upgrade the Render instance to a paid plan,
+- use an SMTP relay that supports an allowed port such as `2525` (for example Brevo's
+  `smtp-relay.brevo.com:2525`), or
+- use an HTTPS email API instead of SMTP.
+
+Check the Render logs and the SMTP provider's delivery logs when testing.
 
 ---
 
@@ -571,6 +578,9 @@ or different subdomain is enough to fail the check.
 - Confirm `SMTP_URL` and `MAIL_FROM`.
 - Check the SMTP provider's delivery logs and suppression list.
 - Confirm the provider allows Render's outbound traffic and the chosen port.
+- **Render free web services block outbound SMTP ports `25`, `465` and `587`.** This commonly shows
+  up as a request that hangs while sending. Upgrade the instance, use a relay on port `2525`, or use
+  an HTTPS email API.
 - Verify SPF/DKIM/DMARC.
 - Check spam/junk.
 - In development, without SMTP, the link is printed to the server log; in production it is never

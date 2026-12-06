@@ -53,11 +53,13 @@ const startSession = async (res, sessions, user, { secure }) => {
     setSessionCookie(res, token, { secure });
 };
 
-const sendMail = async (mailer, method, message) => {
+const sendMailInBackground = (mailer, method, message) => {
     try {
-        await mailer?.[method]?.(message);
+        void Promise.resolve(mailer?.[method]?.(message)).catch((error) => {
+            // Delivery problems must not reveal whether an account exists or roll back account state.
+            console.error(`[auth] could not send ${method}`, error);
+        });
     } catch (error) {
-        // Delivery problems must not reveal whether an account exists or roll back account state.
         console.error(`[auth] could not send ${method}`, error);
     }
 };
@@ -289,7 +291,7 @@ export const createAuthRouter = ({
                 emailNormalized: normalizeEmail(email)
             });
 
-            await sendMail(mailer, 'sendEmailChangeConfirmation', {
+            sendMailInBackground(mailer, 'sendEmailChangeConfirmation', {
                 to: pendingEmail,
                 confirmUrl: emailConfirmationUrl(config, token)
             });
@@ -336,7 +338,7 @@ export const createAuthRouter = ({
                         email: user.email,
                         emailNormalized: user.emailNormalized
                     });
-                    await sendMail(mailer, 'sendEmailConfirmation', {
+                    sendMailInBackground(mailer, 'sendEmailConfirmation', {
                         to: user.email,
                         confirmUrl: emailConfirmationUrl(config, token)
                     });
@@ -413,7 +415,7 @@ export const createAuthRouter = ({
                         usedAt: null
                     });
 
-                    await sendMail(mailer, 'sendPasswordReset', {
+                    sendMailInBackground(mailer, 'sendPasswordReset', {
                         to: user.email,
                         resetUrl: `${config.appOrigin}/reset-password/${token}`
                     });

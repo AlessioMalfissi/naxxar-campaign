@@ -187,6 +187,39 @@ test('resend confirmation is generic and only emails unverified accounts', async
     assert.equal(sent.signups[0].to, 'pending@example.com');
 });
 
+test('resend confirmation responds before a slow email finishes', async () => {
+    let release;
+    const sending = new Promise((resolve) => {
+        release = resolve;
+    });
+    const context = buildApp({
+        services: { mailer: { sendEmailConfirmation: async () => sending } }
+    });
+    await addUser(context.users, {
+        email: 'pending@example.com',
+        displayName: 'Pending',
+        emailVerified: false
+    });
+
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('resend waited for the confirmation email')), 5000);
+    });
+
+    try {
+        const response = await Promise.race([
+            request(context.app).post('/api/auth/confirm-email/resend').send({ email: 'pending@example.com' }),
+            timeout
+        ]);
+
+        assert.equal(response.status, 202);
+        assert.deepEqual(response.body, { ok: true });
+    } finally {
+        clearTimeout(timer);
+        release();
+    }
+});
+
 test('GET /api/auth/export returns the signed-in account data without secrets', async () => {
     const context = buildApp();
     const user = await addUser(context.users, { email: 'dm@example.com', password: 'password123' });
