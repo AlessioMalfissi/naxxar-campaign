@@ -1,0 +1,112 @@
+<div class="cdx-campaigns">
+    <header class="cdx-campaigns-header">
+        <div>
+            <h1 class="cdx-campaigns-title">{{ isSuperAdmin() ? 'All campaigns' : 'Your campaigns' }}</h1>
+            <p class="cdx-campaigns-subtitle">
+                Signed in as {{ user()?.displayName }}
+                @if (!guest() && user()?.email) {
+                    <span class="cdx-campaigns-email">({{ user()?.email }})</span>
+                }
+            </p>
+        </div>
+        <div class="cdx-campaigns-actions">
+            <button mat-stroked-button type="button" (click)="openAccount()">
+                <mat-icon>manage_accounts</mat-icon>
+                Account settings
+            </button>
+            <button mat-stroked-button type="button" (click)="signOut()">
+                <mat-icon>logout</mat-icon>
+                Sign out
+            </button>
+        </div>
+    </header>
+
+    @if (error(); as message) {
+        <p class="cdx-campaigns-error" role="alert">{{ message }}</p>
+    }
+
+    @if (guest()) {
+        <p class="cdx-campaigns-demo" role="status">
+            You are exploring the read-only demo. Create an account to keep a campaign of your own.
+        </p>
+    }
+
+    @if (isSuperAdmin()) {
+        <p class="cdx-campaigns-admin" role="status">
+            Super admin: you can open and edit every campaign on this deployment.
+        </p>
+    }
+
+    @if (campaigns().length === 0) {
+        <section class="cdx-campaigns-empty">
+            <h2>No campaigns yet</h2>
+            <p>
+                Campaigns you create or join appear here. To join someone else's campaign, open the single-use invite
+                link your DM sent you.
+            </p>
+        </section>
+    } @else {
+        <div class="cdx-campaign-grid">
+            @for (campaign of campaigns(); track campaign.id) {
+                <article class="cdx-campaign-card">
+                    <div class="cdx-campaign-card-head">
+                        <h2 class="cdx-campaign-name">{{ campaign.name }}</h2>
+                        <span class="cdx-campaign-role" [class.cdx-campaign-role-dm]="campaign.role === 'dm'">
+                            {{ isSuperAdmin() ? 'Super admin' : roleLabel(campaign.role) }}
+                        </span>
+                    </div>
+                    <p class="cdx-campaign-slug">/campaigns/{{ campaign.slug }}</p>
+                    <button mat-flat-button type="button" class="cdx-campaign-open" (click)="open(campaign)">
+                        Open campaign
+                    </button>
+                </article>
+            }
+        </div>
+    }
+
+    @if (!guest()) {
+        <section class="cdx-campaign-create">
+            <h2 class="cdx-campaign-create-title">Create a campaign</h2>
+            <p class="cdx-campaign-create-hint">
+                You become the Dungeon Master. The campaign address is generated from the name; players join with invite
+                links.
+            </p>
+
+            <div class="cdx-campaign-create-row">
+                <mat-form-field appearance="outline" class="cdx-campaign-name-field" subscriptSizing="dynamic">
+                    <mat-label>Campaign name</mat-label>
+                    <input
+                        matInput
+                        type="text"
+                        maxlength="80"
+                        [formControl]="nameControl"
+                        aria-label="Campaign name"
+                        (keydown.enter)="create()"
+                    />
+                    @if (nameControl.touched && nameControl.invalid) {
+                        <mat-error>Use between 2 and 80 characters.</mat-error>
+                    }
+                </mat-form-field>
+                <button
+                    mat-flat-button
+                    type="button"
+                    class="cdx-campaign-create-button"
+                    [disabled]="pending()"
+                    (click)="create()"
+                >
+                    {{ pending() ? 'Creating…' : 'Create campaign' }}
+                </button>
+            </div>
+
+            <p class="cdx-campaign-join-hint">
+                <mat-icon class="cdx-campaign-join-icon">link</mat-icon>
+                Joining with an invite? Open the invite link in the same browser you use for this site.
+            </p>
+        </section>
+    }
+
+    <footer class="cdx-campaigns-footer">
+        <a routerLink="/privacy">Privacy &amp; cookies</a>
+        <span>Only essential cookies are used.</span>
+    </footer>
+</div>

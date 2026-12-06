@@ -1,0 +1,132 @@
+:host {
+    display: block;
+}
+
+.cdx-account {
+    box-sizing: border-box;
+    width: min(680px, 100%);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 40px 24px 56px;
+}
+
+.cdx-account-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.cdx-account-title {
+    margin: 0 0 4px;
+    color: var(--cdx-text-primary);
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.cdx-account-subtitle {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 13px;
+}
+
+.cdx-account-email {
+    color: var(--cdx-text-muted);
+}
+
+.cdx-account-card {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 12px;
+    background: var(--cdx-surface-2);
+}
+
+.cdx-account-card-title {
+    margin: 0 0 4px;
+    color: var(--cdx-text-primary);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.cdx-account-body {
+    margin: 0 0 16px;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cdx-account-field {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.cdx-account-error {
+    margin: 0 0 12px;
+    color: var(--cdx-danger);
+    font-size: 12px;
+}
+
+.cdx-account-notice {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--cdx-primary-tint);
+    color: var(--cdx-primary-text);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cdx-account-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--cdx-primary-tint);
+    color: var(--cdx-primary-text);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cdx-account-badge-warning {
+    background: var(--cdx-danger-tint, rgb(179 38 30 / 12%));
+    color: var(--cdx-danger);
+}
+
+.cdx-account-link {
+    color: var(--cdx-primary-text);
+    text-decoration: none;
+}
+
+.cdx-account-link:hover {
+    text-decoration: underline;
+}
+
+.cdx-account-action {
+    gap: 6px;
+}
+
+.cdx-account-card-danger {
+    border-color: var(--cdx-danger);
+}
+
+.cdx-account-delete {
+    background: var(--cdx-danger);
+    color: #fff;
+}
+
+.cdx-account-delete:hover {
+    filter: brightness(1.08);
+}
+
+@media (width <= 599px) {
+    .cdx-account {
+        padding: 24px 16px 40px;
+    }
+
+    .cdx-account-header {
+        flex-direction: column;
+    }
+}

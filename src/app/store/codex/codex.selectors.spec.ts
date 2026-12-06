@@ -50,7 +50,7 @@ describe('codexSelectors', () => {
     it('should expose the simple slices of state', () => {
         // Arrange
         const state = buildState({
-            playerMode: true,
+            dmPreview: true,
             sidebarCollapsed: true,
             helpOpen: true,
             error: 'offline',
@@ -59,7 +59,7 @@ describe('codexSelectors', () => {
 
         // Act
         const projected = {
-            playerMode: selectPlayerMode.projector(state),
+            playerMode: selectPlayerMode.projector(state, 'dm'),
             collapsed: selectSidebarCollapsed.projector(state),
             helpOpen: selectHelpOpen.projector(state),
             section: selectActiveSection.projector(state),
@@ -92,12 +92,21 @@ describe('codexSelectors', () => {
         expect(entryLoading).toBe(true);
     });
 
+    it('should derive player mode from the role and the DM preview toggle', () => {
+        const state = buildState({ dmPreview: false });
+
+        expect(selectPlayerMode.projector(state, 'player')).toBe(true);
+        expect(selectPlayerMode.projector({ ...state, dmPreview: true }, 'dm')).toBe(true);
+        expect(selectPlayerMode.projector(state, 'dm')).toBe(false);
+        expect(selectPlayerMode.projector(state, null)).toBe(false);
+    });
+
     it('should hide DM-only entries in player mode', () => {
         // Arrange
-        const state = buildState({ playerMode: true });
+        const state = buildState({ dmPreview: true });
 
         // Act
-        const entries = selectVisibleEntries.projector(state);
+        const entries = selectVisibleEntries.projector(state, true);
 
         // Assert
         expect(entries.length).toBe(2);
@@ -152,6 +161,54 @@ describe('codexSelectors', () => {
         expect(byStatus.length).toBe(1);
         expect(byTag[0].id).toBe(HIDDEN.id);
         expect(byQuery[0].id).toBe(REVEALED.id);
+    });
+
+    it('should order Story entries by real date, latest first', () => {
+        // Arrange
+        const latest = buildSummary({
+            id: 'story:session-15',
+            section: CodexSection.Story,
+            slug: 'session-15',
+            title: 'Session 15',
+            fields: { realDate: '2026-09-02' }
+        });
+        const middle = buildSummary({
+            id: 'story:session-14',
+            section: CodexSection.Story,
+            slug: 'session-14',
+            title: 'Session 14',
+            fields: { realDate: '1/9/2026' }
+        });
+        const oldest = buildSummary({
+            id: 'story:session-13',
+            section: CodexSection.Story,
+            slug: 'session-13',
+            title: 'Session 13',
+            fields: { realDate: '2026-08-25' }
+        });
+        const undated = buildSummary({
+            id: 'story:session-undated',
+            section: CodexSection.Story,
+            slug: 'session-undated',
+            title: 'Session undated',
+            fields: {}
+        });
+        const entries = [oldest, undated, latest, middle];
+
+        // Act
+        const storyEntries = selectSectionEntries.projector(entries, CodexSection.Story, {
+            status: null,
+            tags: [],
+            query: ''
+        });
+
+        // Assert
+        expect(storyEntries.map((entry) => entry.id)).toEqual([
+            'story:session-15',
+            'story:session-14',
+            'story:session-13',
+            'story:session-undated'
+        ]);
     });
 
     it('should list only players-section entries', () => {

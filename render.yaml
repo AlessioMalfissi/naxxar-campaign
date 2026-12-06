@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: lore-codex
+    runtime: node
+    # Free instances spin down after inactivity. Change to starter (or higher) for an always-on
+    # campaign. Keep the service at one instance: rate limits and combat broadcasts are per process.
+    # Free instances also block outbound SMTP ports 25, 465 and 587; use an allowed relay port such
+    # as 2525, an HTTPS email API, or a paid instance.
+    plan: free
+    numInstances: 1
+    buildCommand: npm install -g pnpm@9.15.9 && NODE_ENV=development pnpm install --frozen-lockfile && pnpm run server:test && pnpm run build
+    startCommand: node server/src/index.js
+    healthCheckPath: /api/config
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: lore_codex
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
+      - key: PRIVACY_CONTROLLER_NAME
+        sync: false
+      - key: STATIC_DIR
+        value: dist/naxxar-campaign/browser
+      - key: TRUST_PROXY
+        value: 'true'

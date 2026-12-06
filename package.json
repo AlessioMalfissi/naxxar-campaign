@@ -14,6 +14,7 @@
     "server": "pnpm --filter naxxar-campaign-server start",
     "server:dev": "pnpm --filter naxxar-campaign-server dev",
     "server:seed": "pnpm --filter naxxar-campaign-server seed",
+    "server:db:check": "pnpm --filter naxxar-campaign-server db:check",
     "server:test": "pnpm --filter naxxar-campaign-server test",
     "dev": "concurrently -n server,app -c green,cyan \"pnpm run server:dev\" \"pnpm run start\""
   },
@@ -47,5 +48,6 @@
     "jest-preset-angular": "^14.5.5",
     "prettier": "^3.9.10",
     "typescript": "~5.7.2"
-  }
+  },
+  "packageManager": "pnpm@9.15.9+sha512.68046141893c66fad01c079231128e9afb89ef87e2691d69e4d40eee228988295fd4682181bae55b58418c3a253bde65a505ec7c5f9403ece5cc3cd37dcf2531"
 }

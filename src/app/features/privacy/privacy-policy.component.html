@@ -1,0 +1,204 @@
+<div class="cdx-privacy">
+    <header class="cdx-privacy-header">
+        <a class="cdx-privacy-brand" routerLink="/login">Lore Codex</a>
+        <a mat-stroked-button routerLink="/login">
+            <mat-icon>arrow_back</mat-icon>
+            Back to sign in
+        </a>
+    </header>
+
+    <main class="cdx-privacy-document">
+        <p class="cdx-privacy-eyebrow">Privacy Policy</p>
+        <h1 class="cdx-privacy-title">How we handle your personal data</h1>
+        <p class="cdx-privacy-meta">Effective {{ effectiveDate() }} · Version {{ policyVersion() }}</p>
+
+        <p class="cdx-privacy-body">
+            This policy explains what personal data Lore Codex collects, why we use it, who we share it with, and the
+            choices and rights you have. It applies to this deployment of Lore Codex and to the account you use here.
+        </p>
+
+        <h2 class="cdx-privacy-heading">1. Who is responsible for your data</h2>
+        <p class="cdx-privacy-body">
+            The data controller for this deployment is
+            <strong>{{ controllerName() }}</strong>
+            . The controller decides why and how personal data is processed.
+        </p>
+        <p class="cdx-privacy-body">
+            For privacy questions or requests, contact:
+            @if (contactEmail(); as email) {
+                <a [href]="'mailto:' + email">{{ email }}</a>
+            } @else {
+                the operator of this deployment using the contact details provided with your invite.
+            }
+        </p>
+
+        <h2 class="cdx-privacy-heading">2. What data we collect</h2>
+        <ul class="cdx-privacy-list">
+            <li>
+                <strong>Account data:</strong>
+                display name, email address, a password hash (never your plain password), whether your email is
+                confirmed, whether you sign in with Google, account timestamps, and the date and version of the privacy
+                policy you acknowledged.
+            </li>
+            <li>
+                <strong>Campaign data:</strong>
+                campaigns you create or join, your role, invite records, and the content you add to a campaign (codex
+                entries, inventory, purses, and combat encounters). Campaign content can contain personal data about you
+                or other people; DMs are responsible for what they publish.
+            </li>
+            <li>
+                <strong>Security data:</strong>
+                session records (a hashed session token, user ID, creation time and expiry), short-lived email
+                confirmation and password-reset records, and rate-limit information kept in memory. Our hosting,
+                database, and email providers may also process technical logs such as IP addresses and request metadata
+                for security and operations.
+            </li>
+        </ul>
+
+        <h2 class="cdx-privacy-heading">3. Why we use it and our legal bases</h2>
+        <ul class="cdx-privacy-list">
+            <li>
+                <strong>To provide your account and campaign service</strong>
+                , including signing you in, keeping your campaigns separate, and sending account emails. This is
+                processing necessary to perform our contract with you (GDPR Article 6(1)(b)).
+            </li>
+            <li>
+                <strong>To keep the service secure</strong>
+                , prevent abuse, investigate errors, and protect accounts and campaign data. This is based on our
+                legitimate interests in operating a safe service (Article 6(1)(f)).
+            </li>
+            <li>
+                <strong>To meet legal obligations</strong>
+                or establish, exercise, or defend legal claims (Article 6(1)(c) and 6(1)(f)).
+            </li>
+        </ul>
+        <p class="cdx-privacy-body">
+            We do not use your data for advertising, profiling, or automated decision-making, and we do not sell it.
+        </p>
+
+        <h2 class="cdx-privacy-heading">4. Cookies and local storage</h2>
+        <p class="cdx-privacy-body">
+            Lore Codex uses one essential cookie,
+            <code>naxxar_session</code>
+            . It keeps you signed in, is
+            <code>HttpOnly</code>
+            , uses
+            <code>SameSite=Lax</code>
+            , is scoped to this site, lasts up to 30 days, and is marked
+            <code>Secure</code>
+            when the site is served over HTTPS. Because it is strictly necessary to provide the service, it does not
+            require consent.
+        </p>
+        <p class="cdx-privacy-body">
+            The read-only demo stores a demo flag in
+            <code>sessionStorage</code>
+            , and the cookie notice remembers that you dismissed it in
+            <code>localStorage</code>
+            . These values stay in your browser and are not used to track you across sites. We do not use analytics,
+            advertising, social-media, or other tracking cookies. If that ever changes, we will update this policy and
+            ask for consent where the law requires it.
+        </p>
+
+        <h2 class="cdx-privacy-heading">5. Who we share it with</h2>
+        <p class="cdx-privacy-body">
+            We share personal data only with service providers that help run this deployment: the hosting provider
+            (currently Render), the MongoDB database provider (currently MongoDB Atlas), the email delivery provider
+            configured by the operator, and Google if you choose Google sign-in. These providers process data on the
+            controller's instructions and under their own terms and data protection commitments.
+        </p>
+        <p class="cdx-privacy-body">
+            Other people in your campaign can see your display name, role, and campaign content. Email addresses are not
+            shown to other members, except that a deployment-wide super admin can see them for administration. We may
+            also disclose data if required by law or to protect the rights and safety of users.
+        </p>
+
+        <h2 class="cdx-privacy-heading">6. International transfers</h2>
+        <p class="cdx-privacy-body">
+            The providers above may process data outside your country, including outside the European Economic Area or
+            the United Kingdom. Where required, the controller relies on appropriate safeguards such as standard
+            contractual clauses, an adequacy decision, or the provider's equivalent data protection terms. Contact us if
+            you want more information about the safeguards used for your data.
+        </p>
+
+        <h2 class="cdx-privacy-heading">7. How long we keep it</h2>
+        <ul class="cdx-privacy-list">
+            <li>
+                Account data is kept until you delete your account, unless we need it to comply with the law or resolve
+                a dispute.
+            </li>
+            <li>
+                Campaign content is kept until it is deleted by a DM or the campaign is removed. If you delete an
+                account and are the only member of a campaign, that campaign and its content are deleted.
+            </li>
+            <li>
+                Sign-in sessions expire after 30 days. Email confirmation links expire after 24 hours, and
+                password-reset links after one hour.
+            </li>
+            <li>Backups and provider logs may persist for a limited period under the provider's retention settings.</li>
+        </ul>
+
+        <h2 class="cdx-privacy-heading">8. Your rights</h2>
+        <p class="cdx-privacy-body">Depending on where you live, you may have the right to:</p>
+        <ul class="cdx-privacy-list">
+            <li>access the personal data we hold about you and receive a copy;</li>
+            <li>correct inaccurate or incomplete data;</li>
+            <li>delete your account and personal data;</li>
+            <li>restrict or object to some processing;</li>
+            <li>receive your data in a portable format; and</li>
+            <li>withdraw any consent you have given, without affecting processing that happened before withdrawal.</li>
+        </ul>
+        <p class="cdx-privacy-body">
+            If you are signed in, open
+            <a routerLink="/account">Account settings</a>
+            to download a copy of your account data or delete your account. You can also contact us using the details
+            above. We normally respond within one month, and may ask you to verify your identity first.
+        </p>
+        <p class="cdx-privacy-body">
+            If you are the only Dungeon Master of a campaign that has other members, you must promote another member to
+            Dungeon Master before deleting your account. This protects the other members' campaign data. A campaign
+            where you are the only member is deleted with your account.
+        </p>
+        <p class="cdx-privacy-body">
+            You also have the right to complain to your local data protection authority. In Malta, this is the
+            Information and Data Protection Commissioner.
+        </p>
+
+        <h2 class="cdx-privacy-heading">9. How we protect your data</h2>
+        <p class="cdx-privacy-body">
+            Passwords are stored as Argon2id hashes, sessions use random opaque tokens in an
+            <code>HttpOnly</code>
+            cookie, and access to campaign data is checked against your membership and role. We use HTTPS in production,
+            keep dependencies updated, and limit access to the systems that hold personal data. No service can guarantee
+            absolute security, so please use a unique password and keep your sign-in details private.
+        </p>
+
+        <h2 class="cdx-privacy-heading">10. Children</h2>
+        <p class="cdx-privacy-body">
+            Lore Codex is not intended for children under 16, or under the lower digital age of consent where local law
+            allows one. Do not create an account if you are below that age. If you believe a child has provided personal
+            data, contact us so we can remove it.
+        </p>
+
+        <h2 class="cdx-privacy-heading">11. Changes to this policy</h2>
+        <p class="cdx-privacy-body">
+            We may update this policy when the service or the law changes. The effective date and version at the top of
+            this page show the current policy. If a change materially affects how we use your data, we will provide a
+            clear notice in the app or by email before it takes effect.
+        </p>
+
+        <h2 class="cdx-privacy-heading">12. Contact</h2>
+        <p class="cdx-privacy-body">
+            Privacy questions, access requests, and deletion requests can be sent to
+            @if (contactEmail(); as email) {
+                <a [href]="'mailto:' + email">{{ email }}</a>
+            } @else {
+                the operator of this deployment using the contact details provided with your invite.
+            }
+        </p>
+    </main>
+
+    <footer class="cdx-privacy-footer">
+        <a routerLink="/login">Back to Lore Codex</a>
+        <span>Version {{ policyVersion() }} · Effective {{ effectiveDate() }}</span>
+    </footer>
+</div>

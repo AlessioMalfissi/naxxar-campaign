@@ -1,0 +1,29 @@
+# Lore Codex systemd unit.
+#
+# Install after placing the repository at /opt/lore-codex and creating the service user:
+#   sudo cp deploy/lore-codex.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lore-codex
+#
+# Keep /opt/lore-codex/server/.env owned by the service user with mode 600.
+# Adjust User, Group, WorkingDirectory, and ExecStart if your paths differ.
+
+[Unit]
+Description=Lore Codex
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=lorecodex
+Group=lorecodex
+WorkingDirectory=/opt/lore-codex/server
+EnvironmentFile=/opt/lore-codex/server/.env
+ExecStart=/usr/bin/env node src/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

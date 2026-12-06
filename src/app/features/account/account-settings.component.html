@@ -1,0 +1,271 @@
+<div class="cdx-account">
+    <header class="cdx-account-header">
+        <div>
+            <h1 class="cdx-account-title">Account settings</h1>
+            <p class="cdx-account-subtitle">
+                Signed in as {{ user()?.displayName }}
+                @if (user()?.email) {
+                    <span class="cdx-account-email">({{ user()?.email }})</span>
+                }
+            </p>
+        </div>
+        <a mat-stroked-button routerLink="/campaigns">
+            <mat-icon>arrow_back</mat-icon>
+            All campaigns
+        </a>
+    </header>
+
+    @if (guest()) {
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Demo account</h2>
+            <p class="cdx-account-body">
+                You are exploring the read-only demo, so account settings are unavailable. Create an account through an
+                invite link to edit your profile.
+            </p>
+        </section>
+    } @else {
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Display name</h2>
+            <p class="cdx-account-body">This is the name other campaign members see.</p>
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>Display name</mat-label>
+                <input
+                    matInput
+                    type="text"
+                    maxlength="80"
+                    autocomplete="name"
+                    [formControl]="displayNameControl"
+                    aria-label="Display name"
+                    (keydown.enter)="saveDisplayName()"
+                />
+                @if (displayNameControl.touched && displayNameControl.invalid) {
+                    <mat-error>Use between 1 and 80 characters.</mat-error>
+                }
+            </mat-form-field>
+
+            @if (displayNameError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+            @if (displayNameState() === 'saved') {
+                <p class="cdx-account-notice" role="status">Display name updated.</p>
+            }
+
+            <button
+                mat-flat-button
+                type="button"
+                [disabled]="displayNameState() === 'saving'"
+                (click)="saveDisplayName()"
+            >
+                {{ displayNameState() === 'saving' ? 'Saving…' : 'Save display name' }}
+            </button>
+        </section>
+
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Email address</h2>
+            <p class="cdx-account-body">
+                Current email:
+                <strong>{{ user()?.email }}</strong>
+                @if (emailVerified()) {
+                    <span class="cdx-account-badge">Confirmed</span>
+                } @else {
+                    <span class="cdx-account-badge cdx-account-badge-warning">Unconfirmed</span>
+                }
+            </p>
+
+            @if (pendingEmail(); as pending) {
+                <p class="cdx-account-notice" role="status">
+                    Waiting for confirmation of {{ pending }}. Your current email stays active until the new address is
+                    confirmed.
+                </p>
+            }
+
+            <p class="cdx-account-body">
+                Changing your email sends a confirmation link to the new address. The change only takes effect once you
+                open that link.
+            </p>
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>New email</mat-label>
+                <input matInput type="email" autocomplete="email" [formControl]="emailControl" aria-label="New email" />
+                @if (emailControl.touched && emailControl.invalid) {
+                    <mat-error>Enter a valid email address.</mat-error>
+                }
+            </mat-form-field>
+
+            @if (hasPassword()) {
+                <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                    <mat-label>Current password</mat-label>
+                    <input
+                        matInput
+                        type="password"
+                        autocomplete="current-password"
+                        [formControl]="emailPasswordControl"
+                        aria-label="Current password"
+                    />
+                    @if (emailPasswordControl.touched && emailPasswordControl.value === '') {
+                        <mat-error>Enter your current password.</mat-error>
+                    }
+                </mat-form-field>
+            }
+
+            @if (emailError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+            @if (emailNotice(); as message) {
+                <p class="cdx-account-notice" role="status">{{ message }}</p>
+            }
+
+            <button mat-flat-button type="button" [disabled]="emailState() === 'saving'" (click)="requestEmailChange()">
+                {{ emailState() === 'saving' ? 'Sending…' : 'Send confirmation link' }}
+            </button>
+        </section>
+
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Password</h2>
+            <p class="cdx-account-body">
+                @if (hasPassword()) {
+                    Use at least 8 characters. Changing your password signs out every other session.
+                } @else {
+                    You currently sign in with Google. Set a password to also sign in with your email address.
+                }
+            </p>
+
+            @if (hasPassword()) {
+                <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                    <mat-label>Current password</mat-label>
+                    <input
+                        matInput
+                        type="password"
+                        autocomplete="current-password"
+                        [formControl]="currentPasswordControl"
+                        aria-label="Current password"
+                    />
+                </mat-form-field>
+            }
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>New password</mat-label>
+                <input
+                    matInput
+                    type="password"
+                    autocomplete="new-password"
+                    [formControl]="newPasswordControl"
+                    aria-label="New password"
+                />
+                @if (newPasswordControl.touched && newPasswordControl.invalid) {
+                    <mat-error>
+                        @if (newPasswordControl.hasError('minlength')) {
+                            Use at least 8 characters.
+                        } @else if (newPasswordControl.hasError('maxlength')) {
+                            Use at most 128 characters.
+                        } @else {
+                            Enter a new password.
+                        }
+                    </mat-error>
+                }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>Confirm new password</mat-label>
+                <input
+                    matInput
+                    type="password"
+                    autocomplete="new-password"
+                    [formControl]="confirmPasswordControl"
+                    aria-label="Confirm new password"
+                    (keydown.enter)="changePassword()"
+                />
+                @if (passwordMismatch() && confirmPasswordControl.touched) {
+                    <mat-error>Passwords do not match.</mat-error>
+                }
+            </mat-form-field>
+
+            @if (passwordError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+            @if (passwordNotice(); as message) {
+                <p class="cdx-account-notice" role="status">{{ message }}</p>
+            }
+
+            <button mat-flat-button type="button" [disabled]="passwordState() === 'saving'" (click)="changePassword()">
+                {{ passwordState() === 'saving' ? 'Saving…' : hasPassword() ? 'Change password' : 'Set password' }}
+            </button>
+        </section>
+
+        <section class="cdx-account-card">
+            <h2 class="cdx-account-card-title">Privacy and your data</h2>
+            <p class="cdx-account-body">
+                Read the
+                <a routerLink="/privacy" class="cdx-account-link">Privacy Policy</a>
+                to learn what data Lore Codex stores, why, and how long it is kept. You can download a copy of your
+                account data at any time.
+            </p>
+
+            @if (exportError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+            @if (exportState() === 'saved') {
+                <p class="cdx-account-notice" role="status">Your account export has been downloaded.</p>
+            }
+
+            <button
+                mat-stroked-button
+                type="button"
+                class="cdx-account-action"
+                [disabled]="exportState() === 'saving'"
+                (click)="downloadData()"
+            >
+                <mat-icon>download</mat-icon>
+                {{ exportState() === 'saving' ? 'Preparing…' : 'Download my data' }}
+            </button>
+        </section>
+
+        <section class="cdx-account-card cdx-account-card-danger">
+            <h2 class="cdx-account-card-title">Delete account</h2>
+            <p class="cdx-account-body">
+                This permanently deletes your account, sessions, memberships, and invites you created. Campaigns where
+                you are the only member are deleted with their content. If you are the only Dungeon Master of a campaign
+                that has other members, promote another member to Dungeon Master first.
+            </p>
+
+            @if (hasPassword()) {
+                <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                    <mat-label>Current password</mat-label>
+                    <input
+                        matInput
+                        type="password"
+                        autocomplete="current-password"
+                        [formControl]="deletePasswordControl"
+                        aria-label="Current password"
+                    />
+                </mat-form-field>
+            }
+
+            <mat-form-field appearance="outline" class="cdx-account-field" subscriptSizing="dynamic">
+                <mat-label>Type DELETE to confirm</mat-label>
+                <input
+                    matInput
+                    type="text"
+                    autocomplete="off"
+                    [formControl]="deleteConfirmationControl"
+                    aria-label="Type DELETE to confirm"
+                />
+            </mat-form-field>
+
+            @if (deleteError(); as message) {
+                <p class="cdx-account-error" role="alert">{{ message }}</p>
+            }
+
+            <button
+                mat-flat-button
+                type="button"
+                class="cdx-account-delete"
+                [disabled]="deleteState() === 'saving'"
+                (click)="deleteAccount()"
+            >
+                {{ deleteState() === 'saving' ? 'Deleting…' : 'Delete my account' }}
+            </button>
+        </section>
+    }
+</div>
