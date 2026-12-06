@@ -21,7 +21,7 @@ const insertInvite = async (invites, campaignId, { usedAt = null, expiresAt } = 
     return token;
 };
 
-const buildFixture = async ({ withGoogle = false } = {}) => {
+const buildFixture = async ({ withGoogle = false, mailerOverrides = {} } = {}) => {
     const verify = async () => ({
         sub: 'google-sub-1',
         email: 'google@example.com',
@@ -32,7 +32,8 @@ const buildFixture = async ({ withGoogle = false } = {}) => {
     const mailer = {
         sendPasswordReset: async (message) => mail.passwordResets.push(message),
         sendEmailConfirmation: async (message) => mail.signups.push(message),
-        sendEmailChangeConfirmation: async (message) => mail.emailChanges.push(message)
+        sendEmailChangeConfirmation: async (message) => mail.emailChanges.push(message),
+        ...mailerOverrides
     };
     const context = buildApp({
         config: withGoogle ? { googleClientId: 'test-client-id' } : {},
@@ -173,6 +174,40 @@ test('password registration creates an unverified account, membership and confir
     assert.equal(confirmation.length, 1);
     assert.equal(confirmation[0].userId, user._id);
     assert.equal(confirmation[0].purpose, 'signup');
+});
+
+test('registration responds before a slow confirmation email finishes', async () => {
+    let release;
+    const sending = new Promise((resolve) => {
+        release = resolve;
+    });
+    const context = await buildFixture({
+        mailerOverrides: { sendEmailConfirmation: async () => sending }
+    });
+    const token = await insertInvite(context.invites, context.campaign._id);
+
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('registration waited for the confirmation email')), 5000);
+    });
+
+    try {
+        const response = await Promise.race([
+            request(context.app).post(`/api/invites/${token}/register`).send({
+                displayName: 'New Player',
+                email: 'new@example.com',
+                password: 'password123',
+                privacyAccepted: true
+            }),
+            timeout
+        ]);
+
+        assert.equal(response.status, 201);
+        assert.equal(response.body.requiresEmailConfirmation, true);
+    } finally {
+        clearTimeout(timer);
+        release();
+    }
 });
 
 test('an unverified account cannot sign in until its email is confirmed', async () => {

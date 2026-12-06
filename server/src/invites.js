@@ -98,6 +98,17 @@ const displayNameFromGoogle = (payload, supplied) => {
     return localPart === '' ? 'Adventurer' : localPart;
 };
 
+// A slow SMTP server must not hold the registration request open after the account exists.
+const sendSignupConfirmationInBackground = (mailer, message) => {
+    try {
+        void Promise.resolve(mailer?.sendEmailConfirmation?.(message)).catch((error) => {
+            console.error('[invites] could not send the signup confirmation email', error);
+        });
+    } catch (error) {
+        console.error('[invites] could not send the signup confirmation email', error);
+    }
+};
+
 export const createInvitesRouter = ({
     invites,
     users,
@@ -187,14 +198,10 @@ export const createInvitesRouter = ({
                 email: user.email,
                 emailNormalized: user.emailNormalized
             });
-            try {
-                await mailer?.sendEmailConfirmation?.({
-                    to: user.email,
-                    confirmUrl: emailConfirmationUrl(config, token)
-                });
-            } catch (error) {
-                console.error('[invites] could not send the signup confirmation email', error);
-            }
+            sendSignupConfirmationInBackground(mailer, {
+                to: user.email,
+                confirmUrl: emailConfirmationUrl(config, token)
+            });
 
             res.status(201).json({
                 requiresEmailConfirmation: true,

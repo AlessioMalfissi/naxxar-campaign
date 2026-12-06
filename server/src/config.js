@@ -14,9 +14,7 @@ export const loadConfig = (env = process.env) => {
         googleClientId: env.GOOGLE_CLIENT_ID ?? null,
         smtpUrl: env.SMTP_URL ?? null,
         mailFrom: env.MAIL_FROM ?? 'Lore Codex <no-reply@localhost>',
-        trustProxy: /^\d+$/.test(env.TRUST_PROXY ?? '')
-            ? Number(env.TRUST_PROXY)
-            : env.TRUST_PROXY === 'true',
+        trustProxy: /^\d+$/.test(env.TRUST_PROXY ?? '') ? Number(env.TRUST_PROXY) : env.TRUST_PROXY === 'true',
         cookieSecure: appOrigin.startsWith('https://'),
         nodeEnv,
         isProduction: nodeEnv === 'production',
