@@ -163,6 +163,54 @@ describe('codexSelectors', () => {
         expect(byQuery[0].id).toBe(REVEALED.id);
     });
 
+    it('should order Story entries by real date, latest first', () => {
+        // Arrange
+        const latest = buildSummary({
+            id: 'story:session-15',
+            section: CodexSection.Story,
+            slug: 'session-15',
+            title: 'Session 15',
+            fields: { realDate: '2026-09-02' }
+        });
+        const middle = buildSummary({
+            id: 'story:session-14',
+            section: CodexSection.Story,
+            slug: 'session-14',
+            title: 'Session 14',
+            fields: { realDate: '1/9/2026' }
+        });
+        const oldest = buildSummary({
+            id: 'story:session-13',
+            section: CodexSection.Story,
+            slug: 'session-13',
+            title: 'Session 13',
+            fields: { realDate: '2026-08-25' }
+        });
+        const undated = buildSummary({
+            id: 'story:session-undated',
+            section: CodexSection.Story,
+            slug: 'session-undated',
+            title: 'Session undated',
+            fields: {}
+        });
+        const entries = [oldest, undated, latest, middle];
+
+        // Act
+        const storyEntries = selectSectionEntries.projector(entries, CodexSection.Story, {
+            status: null,
+            tags: [],
+            query: ''
+        });
+
+        // Assert
+        expect(storyEntries.map((entry) => entry.id)).toEqual([
+            'story:session-15',
+            'story:session-14',
+            'story:session-13',
+            'story:session-undated'
+        ]);
+    });
+
     it('should list only players-section entries', () => {
         // Arrange
         const player = buildSummary({

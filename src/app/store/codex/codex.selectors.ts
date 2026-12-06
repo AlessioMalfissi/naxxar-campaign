@@ -1,8 +1,36 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
 
 import { ApiCallStatus, CodexSection, EntryVisibility, ICodexEntry, ICodexEntrySummary } from '@core/models';
+import { toIsoDate } from '@core/utils/date-format.util';
 import { selectActiveRole } from '@store/auth/auth.selectors';
 import { CODEX_FEATURE_KEY, ICodexState } from './codex.state';
+
+const storyRealDate = (entry: ICodexEntrySummary): number | null => {
+    const value = toIsoDate(entry.fields['realDate'] ?? '');
+    if (value === '') {
+        return null;
+    }
+
+    const timestamp = Date.parse(value);
+    return Number.isNaN(timestamp) ? null : timestamp;
+};
+
+const compareStoryEntries = (a: ICodexEntrySummary, b: ICodexEntrySummary): number => {
+    const aDate = storyRealDate(a);
+    const bDate = storyRealDate(b);
+
+    if (aDate === bDate) {
+        return a.title.localeCompare(b.title);
+    }
+    if (aDate === null) {
+        return 1;
+    }
+    if (bDate === null) {
+        return -1;
+    }
+
+    return bDate - aDate;
+};
 
 const mentionsEntry = (entry: ICodexEntrySummary, openEntry: ICodexEntry): boolean =>
     entry.title.includes(openEntry.title) ||
@@ -70,8 +98,8 @@ export const selectSectionEntries = createSelector(
     selectVisibleEntries,
     selectActiveSection,
     selectFilters,
-    (entries, section, filters): ICodexEntrySummary[] =>
-        entries
+    (entries, section, filters): ICodexEntrySummary[] => {
+        const filtered = entries
             .filter((entry) => entry.section === section)
             .filter((entry) => filters.status === null || entry.status === filters.status)
             .filter((entry) => filters.tags.length === 0 || filters.tags.every((tag) => entry.tags.includes(tag)))
@@ -82,7 +110,10 @@ export const selectSectionEntries = createSelector(
                     entry.title.toLowerCase().includes(query) ||
                     entry.excerpt.toLowerCase().includes(query)
                 );
-            })
+            });
+
+        return section === CodexSection.Story ? filtered.toSorted(compareStoryEntries) : filtered;
+    }
 );
 
 export const selectSectionTags = createSelector(selectVisibleEntries, selectActiveSection, (entries, section) =>
