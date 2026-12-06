@@ -28,9 +28,12 @@ test('loadConfig no longer reads the shared password or session secret', () => {
 });
 
 test('loadConfig parses TRUST_PROXY', () => {
-    assert.equal(loadConfig({ TRUST_PROXY: 'true' }).trustProxy, true);
-    assert.equal(loadConfig({ TRUST_PROXY: '1' }).trustProxy, true);
-    assert.equal(loadConfig({ TRUST_PROXY: '0' }).trustProxy, false);
+    assert.strictEqual(loadConfig({ TRUST_PROXY: 'true' }).trustProxy, true);
+    assert.strictEqual(loadConfig({ TRUST_PROXY: '1' }).trustProxy, 1);
+    assert.strictEqual(loadConfig({ TRUST_PROXY: '2' }).trustProxy, 2);
+    assert.strictEqual(loadConfig({ TRUST_PROXY: '0' }).trustProxy, 0);
+    assert.strictEqual(loadConfig({ TRUST_PROXY: 'false' }).trustProxy, false);
+    assert.strictEqual(loadConfig({}).trustProxy, false);
 });
 
 test('production requires APP_ORIGIN, SMTP_URL and a privacy contact', () => {
