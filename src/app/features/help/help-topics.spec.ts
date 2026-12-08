@@ -65,4 +65,17 @@ describe('helpTopics', () => {
         // Assert
         expect(missing).toEqual([]);
     });
+
+    it('should cover every data-help anchor with a topic', () => {
+        // Arrange
+        const templates = readTemplates(APP_ROOT).join('\n');
+        const anchors = new Set([...templates.matchAll(/data-help="([^"]+)"/g)].map((match) => match[1]));
+        const ids = new Set([null, ...pages].flatMap((page) => helpTopicsFor(page).map((topic) => topic.id)));
+
+        // Act
+        const missing = [...anchors].filter((id) => !ids.has(id));
+
+        // Assert
+        expect(missing).toEqual([]);
+    });
 });

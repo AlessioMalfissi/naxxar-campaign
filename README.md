@@ -382,7 +382,7 @@ the backdrop closes it.
 Topics live in `features/help/help-topics.ts`, grouped per page (section list, entry, inventory, combat)
 plus shell topics shown everywhere. Each topic's `id` matches a `data-help="..."` attribute on the element
 it points at; topics whose element isn't rendered (e.g. DM-only controls in player view) are skipped. A
-spec fails if a topic has no matching `data-help` anchor in any template.
+spec fails if a topic has no matching `data-help` anchor in any template, or if an anchor has no topic.
 
 ## Conventions
 

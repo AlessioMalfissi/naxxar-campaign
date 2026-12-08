@@ -55,19 +55,19 @@ const ENTRY_TOPICS: readonly IHelpTopic[] = [
         id: 'entry-actions',
         category: HelpCategory.Actions,
         title: 'Entry actions',
-        body: 'Edit the title, tags, visibility and fields, export the entry as a markdown file, or delete it.'
+        body: 'DMs can edit the title, status, tags, visibility and fields, or delete the entry. Everyone can export it as a markdown file.'
     },
     {
         id: 'entry-fields',
         category: HelpCategory.Navigation,
         title: 'Entry details',
-        body: 'The structured fields for this section. Change them from the actions menu under "Edit details".'
+        body: 'The structured fields for this section. DMs change them from the actions menu under "Edit details".'
     },
     {
         id: 'entry-toolbar',
         category: HelpCategory.Editing,
         title: 'Formatting toolbar',
-        body: 'Apply bold, headings, lists, links and more. Hover a button to see its keyboard shortcut. The eye button switches between edit, split and preview.'
+        body: 'Apply bold, headings, lists, links and more. Hover a button to see its keyboard shortcut. The eye button opens the edit, split and preview modes.'
     },
     {
         id: 'entry-editor',
@@ -79,7 +79,7 @@ const ENTRY_TOPICS: readonly IHelpTopic[] = [
         id: 'entry-save',
         category: HelpCategory.Actions,
         title: 'Saving',
-        body: 'Changes save automatically a couple of seconds after you stop typing. Save entry saves now; Cancel reverts unsaved changes.'
+        body: 'Changes save automatically a couple of seconds after you stop typing. Save entry saves now; Cancel discards unsaved changes.'
     },
     {
         id: 'entry-references',
@@ -94,7 +94,7 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         id: 'inventory-filters',
         category: HelpCategory.Filtering,
         title: 'Find items',
-        body: 'Search by name and filter by owner, rarity, status, for sale or IMP. Clear filters resets them all.'
+        body: 'Search by name or description and filter by owner, rarity, status, for sale or IMP. Clear filters resets them all.'
     },
     {
         id: 'inventory-groups',
@@ -106,25 +106,25 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         id: 'inventory-add',
         category: HelpCategory.Editing,
         title: 'Add an item',
-        body: 'Name the item, set its quantity, rarity and status, and assign it to the party or a player.'
+        body: 'Name the item, optionally add a description, then set its quantity, rarity, status and owner. Party items can also be flagged for sale or IMP.'
     },
     {
         id: 'inventory-gold',
         category: HelpCategory.Editing,
         title: 'Gold',
-        body: 'Each group has its own gold purse. Type a new amount to update it.'
+        body: 'Each group has its own gold purse. DMs can type a new amount to update it.'
     },
     {
         id: 'inventory-row',
         category: HelpCategory.Editing,
         title: 'Edit an item',
-        body: 'Use - and + to change the quantity, and the dropdowns to change rarity, status or who carries it.'
+        body: 'DMs use - and + to change the quantity, the dropdowns to change rarity, status or owner, and the bin to delete the item.'
     },
     {
         id: 'inventory-flags',
         category: HelpCategory.Editing,
         title: 'Party item flags',
-        body: 'Party items can be flagged for sale or as IMP, with an optional tag to group them.'
+        body: 'On party items, DMs can flag an item for sale or as IMP, with an optional tag to group them.'
     }
 ];
 
@@ -145,7 +145,7 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         id: 'combat-controls',
         category: HelpCategory.Actions,
         title: 'Run the encounter',
-        body: 'Start combat once the turn order is ready, then step through turns. Previous goes back a turn; End combat removes the enemies and resets the round.'
+        body: 'Start combat once the turn order is ready, then step through turns. Previous goes back a turn; End combat removes the enemies, keeps the party and resets the round.'
     },
     {
         id: 'combat-add-player',
@@ -163,25 +163,31 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         id: 'combat-initiative',
         category: HelpCategory.Editing,
         title: 'Initiative',
-        body: "Edit a combatant's initiative to reorder them. The smaller box is a tie-break: among equal initiatives, the higher one acts first."
+        body: "DMs edit a combatant's initiative to reorder them. The smaller box is a tie-break: among equal initiatives, the higher one acts first."
     },
     {
         id: 'combat-identity',
         category: HelpCategory.Editing,
         title: 'Name and colour',
-        body: 'Rename a combatant or pick a row colour to tell similar enemies apart.'
+        body: 'DMs can rename a combatant or pick a row colour to tell similar enemies apart.'
     },
     {
         id: 'combat-conditions',
         category: HelpCategory.Editing,
         title: 'Conditions',
-        body: 'Add conditions with an optional description and duration in rounds. Click a condition to edit it.'
+        body: 'DMs can add conditions with an optional description and duration in rounds. Click a condition to edit it; hover it to read the description.'
+    },
+    {
+        id: 'combat-dead',
+        category: HelpCategory.Actions,
+        title: 'Mark as dead',
+        body: 'Mark a combatant as dead to skip their turns. They stay in the tracker so you can bring them back or remove them.'
     },
     {
         id: 'combat-legendary',
         category: HelpCategory.Editing,
         title: 'Legendary actions',
-        body: 'Enemy rows track the total legendary actions and resistances available to an enemy. Set each total with the number field.'
+        body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field.'
     }
 ];
 
@@ -190,7 +196,13 @@ const MEMBERS_TOPICS: readonly IHelpTopic[] = [
         id: 'members-roster',
         category: HelpCategory.Navigation,
         title: 'Campaign roster',
-        body: 'Everyone in this campaign and the role they hold. The DM also sees email addresses.'
+        body: 'Everyone in this campaign and the role they hold. Super admin members appear as Support. A DM sees their own email; a super admin sees every email.'
+    },
+    {
+        id: 'members-roles',
+        category: HelpCategory.Actions,
+        title: 'Manage roles',
+        body: "DMs can promote a player to Dungeon Master or return them to Player. You cannot change your own role, and a super admin's Support role is read-only."
     },
     {
         id: 'members-invites',
@@ -208,10 +220,16 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         body: 'Type at least two letters to search titles, excerpts and tags across every section, then pick a result to open it.'
     },
     {
+        id: 'campaign-switcher',
+        category: HelpCategory.Navigation,
+        title: 'Switch campaign',
+        body: 'Jump to another campaign you belong to, or go to All campaigns. Super admins see every campaign in this list.'
+    },
+    {
         id: 'account-menu',
         category: HelpCategory.Actions,
         title: 'Account',
-        body: 'Dungeon Masters can preview the player view, switch campaigns or go back to all campaigns, and sign out.'
+        body: 'Open the members page, all campaigns or your account settings. DMs can also preview the player view, and you can sign out here.'
     },
     {
         id: 'sidebar-toggle',
@@ -223,19 +241,19 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         id: 'new-entry',
         category: HelpCategory.Editing,
         title: 'New entry',
-        body: 'Create an entry in any section. You can fill in the body once it opens.'
+        body: 'Create an entry in the current section. Fill in its title, status, tags, visibility and fields in the dialog, then write the body once it opens.'
     },
     {
         id: 'sections-nav',
         category: HelpCategory.Navigation,
         title: 'Sections',
-        body: 'Jump between the codex sections. The number shows how many entries each one holds.'
+        body: 'Jump between the codex sections. Most sections show how many entries they hold.'
     },
     {
         id: 'party-nav',
         category: HelpCategory.Navigation,
         title: 'Party',
-        body: 'The shared inventory and the combat tracker. The tracker shows the current round while a fight is on.'
+        body: 'The shared inventory, the combat tracker and the members page. The tracker shows the current round while a fight is on.'
     },
     {
         id: 'recent-entries',

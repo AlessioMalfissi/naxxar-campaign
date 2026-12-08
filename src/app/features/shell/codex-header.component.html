@@ -11,7 +11,12 @@
         <mat-icon>menu</mat-icon>
     </button>
 
-    <mat-form-field appearance="outline" class="cdx-header-switcher" subscriptSizing="dynamic">
+    <mat-form-field
+        appearance="outline"
+        class="cdx-header-switcher"
+        subscriptSizing="dynamic"
+        data-help="campaign-switcher"
+    >
         <mat-select
             aria-label="Campaign"
             [matTooltip]="campaignName()"
