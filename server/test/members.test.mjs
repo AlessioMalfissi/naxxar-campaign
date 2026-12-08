@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
 
-import { addCampaign, addUser, buildApp, campaignPath } from './helpers.mjs';
+import { addCampaign, addMember, addUser, buildApp, campaignPath } from './helpers.mjs';
 
 const buildFixture = async () => {
     const context = buildApp();
@@ -67,6 +67,25 @@ test('a super admin sees every email address', async () => {
     const response = await agent.get(campaignPath(campaign, '/members'));
     assert.equal(response.status, 200);
     assert.ok(response.body.members.every((member) => typeof member.email === 'string'));
+});
+
+test('a super admin is tagged for support and their role cannot be changed', async () => {
+    const { app, users, memberships, campaign } = await buildFixture();
+    const admin = await addUser(users, {
+        email: 'admin@example.com',
+        displayName: 'Super Admin',
+        isSuperAdmin: true
+    });
+    await addMember(memberships, campaign, admin, 'dm');
+    const agent = await loginAs(app, 'dm@example.com');
+
+    const roster = await agent.get(campaignPath(campaign, '/members'));
+    assert.equal(roster.status, 200);
+    assert.equal(byName(roster.body.members, 'Super Admin').isSuperAdmin, true);
+    assert.equal('isSuperAdmin' in byName(roster.body.members, 'Player One'), false);
+
+    const response = await agent.patch(campaignPath(campaign, `/members/${admin._id}`)).send({ role: 'player' });
+    assert.equal(response.status, 403);
 });
 
 test('members are isolated per campaign', async () => {

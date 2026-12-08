@@ -33,6 +33,13 @@ const PLAYER: ICampaignMember = {
     role: 'player',
     joinedAt: '2026-02-01T00:00:00.000Z'
 };
+const SUPPORT: ICampaignMember = {
+    userId: 'user-3',
+    displayName: 'Super Admin',
+    role: 'dm',
+    joinedAt: '2026-03-01T00:00:00.000Z',
+    isSuperAdmin: true
+};
 
 describe('MembersComponent', () => {
     let fixture: ComponentFixture<MembersComponent>;
@@ -46,6 +53,7 @@ describe('MembersComponent', () => {
             createdInviteUrl?: string | null;
             createdInviteExpiresAt?: string | null;
             error?: string | null;
+            members?: ICampaignMember[];
         } = {}
     ): Promise<void> => {
         await TestBed.configureTestingModule({
@@ -73,7 +81,7 @@ describe('MembersComponent', () => {
             email: 'dm@naxxar.local',
             displayName: 'Dungeon Master'
         });
-        store.overrideSelector(selectMembers, [DM, PLAYER]);
+        store.overrideSelector(selectMembers, extra.members ?? [DM, PLAYER]);
         store.overrideSelector(selectInvites, []);
         store.overrideSelector(selectCampaignMembersLoading, false);
         store.overrideSelector(selectCampaignMembersError, extra.error ?? null);
@@ -130,6 +138,15 @@ describe('MembersComponent', () => {
         expect(component['columns']().some((column) => column.key === 'email')).toBe(false);
         expect(component['rows']().length).toBe(2);
         expect(component['rows']()[1].chip).toBe('Player');
+    });
+
+    it('should show a super admin as Support and keep them out of the role editor', async () => {
+        // Act
+        await create('dm', { members: [DM, PLAYER, SUPPORT] });
+
+        // Assert
+        expect(component['rows']().find((row) => row.id === 'user-3')?.chip).toBe('Support');
+        expect(component['manageableMembers']().some((member) => member.userId === 'user-3')).toBe(false);
     });
 
     it('should dispatch a role change for another member', async () => {

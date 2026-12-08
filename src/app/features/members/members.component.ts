@@ -56,7 +56,7 @@ export class MembersComponent implements OnInit {
     protected readonly isDm = computed(() => this.role() === 'dm');
     protected readonly isSuperAdmin = computed(() => this.user()?.isSuperAdmin === true);
     protected readonly manageableMembers = computed(() =>
-        this.members().filter((member) => member.userId !== this.user()?.id)
+        this.members().filter((member) => member.userId !== this.user()?.id && member.isSuperAdmin !== true)
     );
     protected readonly members = toSignal(this.store.select(selectMembers), { initialValue: [] });
     protected readonly invites = toSignal(this.store.select(selectInvites), { initialValue: [] });
@@ -84,7 +84,7 @@ export class MembersComponent implements OnInit {
     protected readonly rows = computed<IDataTableRow[]>(() =>
         this.members().map((member) => ({
             id: member.userId,
-            chip: this.roleLabel(member.role),
+            chip: member.isSuperAdmin === true ? 'Support' : this.roleLabel(member.role),
             cells: {
                 name: member.displayName,
                 joined: formatEuropeanDate(member.joinedAt),

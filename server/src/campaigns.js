@@ -154,7 +154,8 @@ export const createCampaignRouter = ({
                         userId: user._id,
                         displayName: user.displayName,
                         role: row.role,
-                        joinedAt: row.createdAt
+                        joinedAt: row.createdAt,
+                        ...(user.isSuperAdmin === true ? { isSuperAdmin: true } : {})
                     };
                     const showEmail = req.campaign.isSuperAdmin === true || user._id === req.auth.user._id;
                     return showEmail ? { ...member, email: user.email } : member;

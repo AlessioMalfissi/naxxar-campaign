@@ -214,7 +214,8 @@ after seven days and are single-use.
   including campaigns the account has not joined.
 - **Members** is at `/campaigns/:campaignSlug/members`. Only a DM can open invite management and
   change another member's role there. A DM sees only their own email address; a super admin sees
-  every address, and players see the roster without email addresses.
+  every address, and players see the roster without email addresses. A super admin who also belongs
+  to the campaign is shown with a **Support** tag, and DMs cannot change that role.
 
 ## Guest demo mode
 

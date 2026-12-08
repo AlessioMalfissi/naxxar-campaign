@@ -171,7 +171,7 @@ shared campaign; promote another member first. Shared campaigns are kept, while 
 | `GET`   | `/api/campaigns`                               | Campaigns the current user belongs to, sorted by name. Super admins get every campaign as `dm`.                                          |
 | `POST`  | `/api/campaigns`                               | Body `{ name }`. Creates a campaign and makes the caller its `dm`. Name is 2-80 characters; slug is generated.                           |
 | `GET`   | `/api/campaigns/:campaignSlug`                 | `{ campaign }` for a member. `404` for a non-member, so campaign existence is not disclosed.                                             |
-| `GET`   | `/api/campaigns/:campaignSlug/members`         | Roster. Each user sees their own email; super admins see every email.                                                                    |
+| `GET`   | `/api/campaigns/:campaignSlug/members`         | Roster. Each user sees their own email; super admins see every email. Super admins carry `isSuperAdmin: true` and display as Support.    |
 | `PATCH` | `/api/campaigns/:campaignSlug/members/:userId` | DM only. Body `{ role: "dm" or "player" }`. Cannot change your own role or a super admin.                                                |
 | `GET`   | `/api/campaigns/:campaignSlug/invites`         | DM only. `{ invites: [{ createdAt, expiresAt, usedAt, status }] }`, newest first.                                                        |
 | `POST`  | `/api/campaigns/:campaignSlug/invites`         | DM only. Creates a seven-day, single-use invite. Returns `{ invite: { url, expiresAt } }` once - the URL is never listed again.          |
@@ -229,8 +229,9 @@ Players are read-only by role, not by hiding buttons: every write above is rejec
 
 `isSuperAdmin` is a flag on the user document, set only by `bootstrap superadmin` - no public route can
 grant it. Super admins do not appear in a campaign roster unless they also join it, but every campaign
-resolves to an effective `dm` role for them. To revoke access, unset the flag in MongoDB; the next
-request from that account sees normal membership rules again.
+resolves to an effective `dm` role for them. When they do appear, the roster marks them with
+`isSuperAdmin: true` and the UI shows their role as Support; DMs cannot change it. To revoke access,
+unset the flag in MongoDB; the next request from that account sees normal membership rules again.
 
 ### Filtering `GET /api/campaigns/:slug/entries`
 
