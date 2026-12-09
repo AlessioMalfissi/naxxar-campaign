@@ -174,8 +174,8 @@ export const createCampaignRouter = ({
             const userId = req.params.userId;
             const role = (req.body ?? {}).role;
 
-            if (role !== 'dm' && role !== 'player') {
-                throw new HttpError(400, 'Role must be either "dm" or "player".');
+            if (role !== 'dm' && role !== 'player' && role !== 'player-plus') {
+                throw new HttpError(400, 'Role must be "dm", "player" or "player-plus".');
             }
             if (userId === req.auth.user._id) {
                 throw new HttpError(400, 'You cannot change your own campaign role.');

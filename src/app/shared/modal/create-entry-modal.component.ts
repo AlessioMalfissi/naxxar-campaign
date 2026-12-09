@@ -55,8 +55,9 @@ export class CreateEntryModalComponent {
         this.data.values?.status ?? this.data.statuses[0] ?? '',
         { nonNullable: true }
     );
+    protected readonly canSetDmVisibility = this.data.canSetDmVisibility !== false;
     protected readonly visibilityControl = new FormControl<EntryVisibility>(
-        this.data.values?.visibility ?? EntryVisibility.Dm,
+        this.canSetDmVisibility ? (this.data.values?.visibility ?? EntryVisibility.Dm) : EntryVisibility.Revealed,
         { nonNullable: true }
     );
     protected readonly fieldsGroup = new FormRecord<FormControl<string>>(

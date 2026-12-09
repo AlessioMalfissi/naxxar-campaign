@@ -48,12 +48,25 @@ export const selectCodexState = createFeatureSelector<ICodexState>(CODEX_FEATURE
 
 export const selectDmPreview = createSelector(selectCodexState, (state) => state.dmPreview);
 
-// A real player is always read-only; a DM can opt into a preview of the same UI.
+// Players and Player+ accounts see the player-facing view and cannot read DM-only content. A DM can
+// opt into a preview of the same UI.
 export const selectPlayerMode = createSelector(
     selectCodexState,
     selectActiveRole,
-    (state, role) => role === 'player' || state.dmPreview
+    (state, role) => role === 'player' || role === 'player-plus' || state.dmPreview
 );
+
+// Player+ can change player-facing content (ordinary entries, inventory, purses and combat). DM-only
+// content, entry deletion, invites and member management are still DM-only. A DM previewing the
+// player view is read-only.
+export const selectCanEditCampaignContent = createSelector(
+    selectCodexState,
+    selectActiveRole,
+    (state, role) => !state.dmPreview && (role === 'dm' || role === 'player-plus')
+);
+
+// Kept as an alias so entry editing and the broader Player+ content permissions stay in step.
+export const selectCanEditEntries = selectCanEditCampaignContent;
 
 export const selectSidebarCollapsed = createSelector(selectCodexState, (state) => state.sidebarCollapsed);
 

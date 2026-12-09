@@ -172,5 +172,5 @@ test('a player can read content but writes get a 403', async () => {
         .post(campaignPath(campaign, '/entries'))
         .send({ section: 'npcs', title: 'A New NPC' });
     assert.equal(write.status, 403);
-    assert.equal(write.body.error, 'Only the DM can change campaign content.');
+    assert.equal(write.body.error, 'Only the DM or a Player+ can change entries.');
 });

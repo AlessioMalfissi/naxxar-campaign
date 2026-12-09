@@ -29,6 +29,7 @@ import { ModalService } from '@shared/modal/modal.service';
 import { selectActiveRole } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
 import {
+    selectCanEditEntries,
     selectEntryLoading,
     selectEntryTitles,
     selectOpenEntry,
@@ -92,7 +93,16 @@ export class EntryDetailComponent {
     protected readonly isDirty = toSignal(this.store.select(selectIsDirty), { initialValue: false });
     protected readonly playerMode = toSignal(this.store.select(selectPlayerMode), { initialValue: false });
     protected readonly role = toSignal(this.store.select(selectActiveRole), { initialValue: null });
-    protected readonly isPlayer = computed(() => this.role() === 'player');
+    protected readonly canEditEntries = toSignal(this.store.select(selectCanEditEntries), { initialValue: false });
+    protected readonly canEditEntry = computed(() => {
+        const entry = this.entry();
+        if (entry === null || !this.canEditEntries()) {
+            return false;
+        }
+
+        return this.role() === 'dm' || entry.visibility !== EntryVisibility.Dm;
+    });
+    protected readonly canDeleteEntry = computed(() => this.canEditEntry() && this.role() === 'dm');
     protected readonly loading = toSignal(this.store.select(selectEntryLoading), { initialValue: false });
     protected readonly lastSavedAt = toSignal(this.store.select(selectLastSavedAt), { initialValue: null });
     protected readonly lastSavedBy = toSignal(this.store.select(selectLastSavedBy), { initialValue: null });
@@ -226,6 +236,7 @@ export class EntryDetailComponent {
                 statuses: definition.statuses,
                 fields: definition.fields,
                 confirmLabel: 'Save changes',
+                canSetDmVisibility: this.role() === 'dm',
                 values: {
                     title: entry.title,
                     status: entry.status,

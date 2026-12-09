@@ -12,6 +12,7 @@ import { buildSummary } from '@testing/entry.fixtures';
 import * as CodexActions from '@store/codex/codex.actions';
 import {
     selectActiveSection,
+    selectCanEditEntries,
     selectPlayerMode,
     selectRecentEntries,
     selectSectionCounts,
@@ -63,6 +64,7 @@ describe('CodexSidebarComponent', () => {
         store.overrideSelector(selectCombatInProgress, false);
         store.overrideSelector(selectCombatRound, 0);
         store.overrideSelector(selectPlayerMode, false);
+        store.overrideSelector(selectCanEditEntries, true);
         TestBed.inject(CampaignContextService).setSlug('naxxar');
 
         fixture = TestBed.createComponent(CodexSidebarComponent);
@@ -280,6 +282,34 @@ describe('CodexSidebarComponent', () => {
                 fields: {}
             })
         );
+    });
+
+    it('should let a Player+ open the create modal without the DM-only visibility option', () => {
+        // Arrange
+        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, true);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+        component['createEntry']();
+
+        // Assert
+        expect(modalService.createEntry).toHaveBeenCalledWith(expect.objectContaining({ canSetDmVisibility: false }));
+    });
+
+    it('should hide the new entry action for a plain player', () => {
+        // Arrange
+        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, false);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-sidebar-new') === null).toBe(true);
+        expect(fixture.nativeElement.querySelector('[aria-label="New entry"]') === null).toBe(true);
     });
 
     it('should not dispatch when the modal is dismissed', () => {

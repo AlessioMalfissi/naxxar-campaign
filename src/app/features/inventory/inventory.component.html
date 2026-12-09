@@ -69,7 +69,7 @@
         }
     </div>
 
-    @if (!playerMode()) {
+    @if (canEditCampaignContent()) {
         <form class="cdx-inventory-form" data-help="inventory-add" [formGroup]="form" (ngSubmit)="addItem()">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cdx-inventory-field-name">
                 <mat-label>Item name</mat-label>
@@ -162,7 +162,7 @@
                         class="cdx-inventory-gold-input"
                         [value]="goldFor(group.id)"
                         [attr.aria-label]="group.label + ' gold'"
-                        [disabled]="playerMode()"
+                        [disabled]="!canEditCampaignContent()"
                         (change)="changeGold(group.id, $event)"
                     />
                     <span class="cdx-inventory-gold-suffix">gp</span>
@@ -189,7 +189,7 @@
                                             mat-icon-button
                                             type="button"
                                             aria-label="Decrease quantity"
-                                            [disabled]="playerMode() || item.quantity <= 0"
+                                            [disabled]="!canEditCampaignContent() || item.quantity <= 0"
                                             (click)="changeQuantity(item, -1)"
                                         >
                                             <mat-icon>remove</mat-icon>
@@ -199,7 +199,7 @@
                                             mat-icon-button
                                             type="button"
                                             aria-label="Increase quantity"
-                                            [disabled]="playerMode()"
+                                            [disabled]="!canEditCampaignContent()"
                                             (click)="changeQuantity(item, 1)"
                                         >
                                             <mat-icon>add</mat-icon>
@@ -214,7 +214,7 @@
                                         <mat-select
                                             [value]="item.rarity"
                                             aria-label="Rarity"
-                                            [disabled]="playerMode()"
+                                            [disabled]="!canEditCampaignContent()"
                                             (selectionChange)="changeRarity(item, $event)"
                                         >
                                             <mat-option [value]="rarities.None">None</mat-option>
@@ -235,7 +235,7 @@
                                         <mat-select
                                             [value]="item.status"
                                             aria-label="Status"
-                                            [disabled]="playerMode()"
+                                            [disabled]="!canEditCampaignContent()"
                                             (selectionChange)="changeStatus(item, $event)"
                                         >
                                             <mat-option [value]="statuses.Mundane">Mundane</mat-option>
@@ -253,7 +253,7 @@
                                         <mat-select
                                             [value]="item.owner"
                                             aria-label="Assign to"
-                                            [disabled]="playerMode()"
+                                            [disabled]="!canEditCampaignContent()"
                                             (selectionChange)="changeOwner(item, $event)"
                                         >
                                             <mat-option [value]="partyOwner">Party inventory</mat-option>
@@ -267,14 +267,14 @@
                                         <div class="cdx-inventory-flags" data-help="inventory-flags">
                                             <mat-checkbox
                                                 [checked]="item.forSale"
-                                                [disabled]="playerMode()"
+                                                [disabled]="!canEditCampaignContent()"
                                                 (change)="changeForSale(item, $event)"
                                             >
                                                 For sale
                                             </mat-checkbox>
                                             <mat-checkbox
                                                 [checked]="item.imp"
-                                                [disabled]="playerMode()"
+                                                [disabled]="!canEditCampaignContent()"
                                                 (change)="changeImp(item, $event)"
                                             >
                                                 IMP
@@ -285,13 +285,13 @@
                                                 [value]="item.impTag"
                                                 placeholder="Tag (optional)"
                                                 aria-label="IMP tag"
-                                                [disabled]="playerMode()"
+                                                [disabled]="!canEditCampaignContent()"
                                                 (change)="changeImpTag(item, $event)"
                                             />
                                         </div>
                                     }
 
-                                    @if (!playerMode()) {
+                                    @if (canEditCampaignContent()) {
                                         <button
                                             mat-icon-button
                                             type="button"

@@ -55,13 +55,13 @@ const ENTRY_TOPICS: readonly IHelpTopic[] = [
         id: 'entry-actions',
         category: HelpCategory.Actions,
         title: 'Entry actions',
-        body: 'DMs can edit the title, status, tags, visibility and fields, or delete the entry. Everyone can export it as a markdown file.'
+        body: 'DMs and Player+ members can edit the title, status, tags and fields. DMs can also change visibility or delete the entry. Everyone can export it as a markdown file.'
     },
     {
         id: 'entry-fields',
         category: HelpCategory.Navigation,
         title: 'Entry details',
-        body: 'The structured fields for this section. DMs change them from the actions menu under "Edit details".'
+        body: 'The structured fields for this section. DMs and Player+ members change them from the actions menu under "Edit details".'
     },
     {
         id: 'entry-toolbar',
@@ -112,19 +112,19 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         id: 'inventory-gold',
         category: HelpCategory.Editing,
         title: 'Gold',
-        body: 'Each group has its own gold purse. DMs can type a new amount to update it.'
+        body: 'Each group has its own gold purse. DMs and Player+ members can type a new amount to update it.'
     },
     {
         id: 'inventory-row',
         category: HelpCategory.Editing,
         title: 'Edit an item',
-        body: 'DMs use - and + to change the quantity, the dropdowns to change rarity, status or owner, and the bin to delete the item.'
+        body: 'DMs and Player+ members use - and + to change the quantity, the dropdowns to change rarity, status or owner, and the bin to delete the item.'
     },
     {
         id: 'inventory-flags',
         category: HelpCategory.Editing,
         title: 'Party item flags',
-        body: 'On party items, DMs can flag an item for sale or as IMP, with an optional tag to group them.'
+        body: 'On party items, DMs and Player+ members can flag an item for sale or as IMP, with an optional tag to group them.'
     }
 ];
 
@@ -163,19 +163,19 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         id: 'combat-initiative',
         category: HelpCategory.Editing,
         title: 'Initiative',
-        body: "DMs edit a combatant's initiative to reorder them. The smaller box is a tie-break: among equal initiatives, the higher one acts first."
+        body: "DMs and Player+ members edit a combatant's initiative to reorder them. The smaller box is a tie-break: among equal initiatives, the higher one acts first."
     },
     {
         id: 'combat-identity',
         category: HelpCategory.Editing,
         title: 'Name and colour',
-        body: 'DMs can rename a combatant or pick a row colour to tell similar enemies apart.'
+        body: 'DMs and Player+ members can rename a combatant or pick a row colour to tell similar enemies apart.'
     },
     {
         id: 'combat-conditions',
         category: HelpCategory.Editing,
         title: 'Conditions',
-        body: 'DMs can add conditions with an optional description and duration in rounds. Click a condition to edit it; hover it to read the description.'
+        body: 'DMs and Player+ members can add conditions with an optional description and duration in rounds. Click a condition to edit it; hover it to read the description.'
     },
     {
         id: 'combat-dead',
@@ -202,7 +202,7 @@ const MEMBERS_TOPICS: readonly IHelpTopic[] = [
         id: 'members-roles',
         category: HelpCategory.Actions,
         title: 'Manage roles',
-        body: "DMs can promote a player to Dungeon Master or return them to Player. You cannot change your own role, and a super admin's Support role is read-only."
+        body: "DMs can promote a player to Player+ (create and edit player-visible entries, inventory, purses and combat) or Dungeon Master, and return them to Player. You cannot change your own role, and a super admin's Support role is read-only."
     },
     {
         id: 'members-invites',

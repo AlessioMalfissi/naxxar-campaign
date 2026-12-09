@@ -2,7 +2,7 @@
     <div class="cdx-sidebar-backdrop" (click)="closeSidebar()"></div>
 }
 <aside class="cdx-sidebar" [class.cdx-sidebar-narrow]="collapsed()">
-    @if (!playerMode()) {
+    @if (canEditEntries()) {
         @if (collapsed()) {
             <button
                 mat-icon-button

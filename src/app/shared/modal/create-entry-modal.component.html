@@ -38,10 +38,14 @@
 
     <div class="cdx-modal-field cdx-modal-visibility">
         <span class="cdx-modal-visibility-label">Visibility</span>
-        <mat-radio-group [formControl]="visibilityControl">
-            <mat-radio-button [value]="visibilities.Dm">DM only</mat-radio-button>
-            <mat-radio-button [value]="visibilities.Revealed">Visible to players</mat-radio-button>
-        </mat-radio-group>
+        @if (canSetDmVisibility) {
+            <mat-radio-group [formControl]="visibilityControl">
+                <mat-radio-button [value]="visibilities.Dm">DM only</mat-radio-button>
+                <mat-radio-button [value]="visibilities.Revealed">Visible to players</mat-radio-button>
+            </mat-radio-group>
+        } @else {
+            <p class="cdx-modal-visibility-note">Visible to players. Only the DM can create DM-only entries.</p>
+        }
     </div>
 
     @if (data.fields.length > 0) {

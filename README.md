@@ -4,7 +4,7 @@ A shared campaign dashboard for tabletop adventures: lore split across six secti
 file and edited in place with a formatting toolbar. Dark theme, green primary, light-gray secondary.
 
 Multiple campaigns share one deployment. Each account sees only the campaigns it belongs to, with a
-`dm` or `player` role deciding what it can change. Built to the specification in
+`dm`, `player` or `player-plus` role deciding what it can change. Built to the specification in
 `naxxar-campaign-dashboard-spec.pdf`, extended for public, invite-only sign-in.
 
 ## Stack
@@ -209,9 +209,12 @@ after seven days and are single-use.
   **All campaigns** view.
 - `dm` accounts can create, edit and delete campaign content, manage members and invites, and use the
   DM preview of the player view. `player` accounts can read everything except `dm`-only entries and
-  blocks, and cannot change campaign content. The API enforces this on every write. A deployment-wide
-  **super admin** (created with `bootstrap superadmin`) gets full DM access to every campaign,
-  including campaigns the account has not joined.
+  blocks, and cannot change campaign content. `player-plus` accounts can additionally create and edit
+  entries that are visible to players, and have full access to combat and inventory (including
+  purses), but cannot see or change `dm`-only entries, delete entries, or manage invites or members.
+  The API enforces this on every write. A
+  deployment-wide **super admin** (created with `bootstrap superadmin`) gets full DM access to every
+  campaign, including campaigns the account has not joined.
 - **Members** is at `/campaigns/:campaignSlug/members`. Only a DM can open invite management and
   change another member's role there. A DM sees only their own email address; a super admin sees
   every address, and players see the roster without email addresses. A super admin who also belongs
@@ -299,8 +302,8 @@ numbered, "Goblin 1", "Goblin 2") and an initiative - a blank initiative rolls a
 carry no HP or AC; only players do. The turn order sorts by initiative, highest first; among equal
 initiatives the higher **nudge** (the small field beside initiative) acts first, so tied monsters can be
 ordered. Names, initiative and nudge are editable in place. Each row has a colour - players and enemies
-default to two different colours, and the swatch beside the name picks another. Players get a read-only
-tracker.
+default to two different colours, and the swatch beside the name picks another. Players and a DM
+previewing the player view get a read-only tracker; Player+ members can run it like a DM.
 
 **Start combat** begins round 1 on the highest initiative; **Next turn** walks down the order and starts a
 new round after the last combatant, and **Previous** steps back. Each combatant carries conditions - the

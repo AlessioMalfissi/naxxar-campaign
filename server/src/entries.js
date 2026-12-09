@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { assertCampaignDm } from './campaign-access.js';
+import { assertCampaignDm, assertCampaignEntryEditor } from './campaign-access.js';
 import { HttpError } from './http-error.js';
 import { buildEntryQuery } from './query.js';
 import { isValidSection } from './sections.js';
@@ -127,15 +127,21 @@ export const createEntriesRouter = (collection) => {
 
     router.post('/', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignEntryEditor(req);
             const campaignId = req.campaign.doc._id;
             const body = req.body ?? {};
+            const isDm = req.campaign.role === 'dm';
 
             if (!isValidSection(body.section)) {
                 throw new HttpError(400, 'A valid section is required.');
             }
             if (typeof body.title !== 'string' || body.title.trim().length < 2) {
                 throw new HttpError(400, 'Title must be at least two characters.');
+            }
+
+            const visibility = normalizeVisibility(body.visibility, isDm ? 'dm' : 'revealed');
+            if (!isDm && visibility === 'dm') {
+                throw new HttpError(403, 'Only the DM can create DM-only entries.');
             }
 
             const title = body.title.trim();
@@ -161,8 +167,13 @@ export const createEntriesRouter = (collection) => {
                 status: typeof body.status === 'string' ? body.status : '',
                 tags: normalizeTags(body.tags),
                 favourite: false,
-                visibility: normalizeVisibility(body.visibility, 'dm'),
-                author: typeof body.author === 'string' && body.author.trim() !== '' ? body.author.trim() : 'DM',
+                visibility,
+                author:
+                    typeof body.author === 'string' && body.author.trim() !== ''
+                        ? body.author.trim()
+                        : isDm
+                          ? 'DM'
+                          : req.auth.user.displayName,
                 updatedAt: now,
                 fields: normalizeFields(body.fields),
                 excerpt: '',
@@ -178,16 +189,40 @@ export const createEntriesRouter = (collection) => {
 
     router.put('/:section/:slug', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignEntryEditor(req);
             const campaignId = req.campaign.doc._id;
+            const isDm = req.campaign.role === 'dm';
             const { section, slug } = req.params;
             const id = buildEntryId(campaignId, section, slug);
             const existing = await collection.findOne({ _id: id });
             if (existing === null) {
                 throw new HttpError(404, 'Entry not found.');
             }
+            if (!isDm && existing.visibility === 'dm') {
+                throw new HttpError(404, 'Entry not found.');
+            }
 
             const payload = req.body ?? {};
+            const visibility = normalizeVisibility(payload.visibility, existing.visibility);
+            if (!isDm && visibility === 'dm') {
+                throw new HttpError(403, 'Only the DM can make an entry DM-only.');
+            }
+
+            let body = typeof payload.body === 'string' ? payload.body : existing.body;
+            if (!isDm) {
+                const visibleExistingBody = stripDmBlocks(existing.body);
+                if (visibleExistingBody !== existing.body) {
+                    // A Player+ receives the entry without its DM-only notes. Keep the stored notes
+                    // when they save unchanged text, and refuse a text edit rather than destroy them.
+                    if (typeof payload.body === 'string' && body !== visibleExistingBody) {
+                        throw new HttpError(403, 'Only the DM can edit entries that contain DM-only notes.');
+                    }
+                    body = existing.body;
+                } else if (stripDmBlocks(body) !== body) {
+                    throw new HttpError(403, 'Only the DM can add DM-only notes.');
+                }
+            }
+
             const entry = {
                 _id: id,
                 campaignId,
@@ -199,7 +234,7 @@ export const createEntriesRouter = (collection) => {
                 status: typeof payload.status === 'string' ? payload.status : existing.status,
                 tags: payload.tags === undefined ? existing.tags : normalizeTags(payload.tags),
                 favourite: typeof payload.favourite === 'boolean' ? payload.favourite : existing.favourite,
-                visibility: normalizeVisibility(payload.visibility, existing.visibility),
+                visibility,
                 author:
                     typeof payload.author === 'string' && payload.author.trim() !== ''
                         ? payload.author
@@ -207,7 +242,7 @@ export const createEntriesRouter = (collection) => {
                 updatedAt: new Date().toISOString(),
                 fields: payload.fields === undefined ? existing.fields : normalizeFields(payload.fields),
                 excerpt: typeof payload.excerpt === 'string' ? payload.excerpt : existing.excerpt,
-                body: typeof payload.body === 'string' ? payload.body : existing.body
+                body
             };
 
             await collection.replaceOne({ _id: id }, entry);

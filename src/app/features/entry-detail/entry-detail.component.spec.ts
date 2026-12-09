@@ -15,6 +15,7 @@ import { buildEntry, buildSummary } from '@testing/entry.fixtures';
 import { selectActiveRole } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
 import {
+    selectCanEditEntries,
     selectEntryLoading,
     selectEntryTitles,
     selectOpenEntry,
@@ -96,6 +97,7 @@ describe('EntryDetailComponent', () => {
         store.overrideSelector(selectShowPreview, false);
         store.overrideSelector(selectIsDirty, false);
         store.overrideSelector(selectPlayerMode, false);
+        store.overrideSelector(selectCanEditEntries, true);
         store.overrideSelector(selectActiveRole, 'dm');
         store.overrideSelector(selectEntryLoading, false);
         store.overrideSelector(selectLastSavedAt, new Date().toISOString());
@@ -389,6 +391,7 @@ describe('EntryDetailComponent', () => {
     it('should render the status as read-only in player mode', () => {
         // Arrange
         store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, false);
         store.refreshState();
 
         // Act
@@ -418,6 +421,54 @@ describe('EntryDetailComponent', () => {
                 }
             })
         );
+    });
+
+    it('should let a Player+ edit a player-visible entry but not delete it', () => {
+        // Arrange
+        store.overrideSelector(selectActiveRole, 'player-plus');
+        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, true);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-entry-status-trigger') !== null).toBe(true);
+        expect(fixture.nativeElement.querySelector('cdx-markdown-toolbar') !== null).toBe(true);
+        expect(fixture.nativeElement.querySelector('.cdx-entry-save') !== null).toBe(true);
+        expect(component['canDeleteEntry']()).toBe(false);
+    });
+
+    it('should not let a Player+ edit a DM-only entry', () => {
+        // Arrange
+        store.overrideSelector(selectOpenEntry, buildEntry({ visibility: EntryVisibility.Dm }));
+        store.overrideSelector(selectActiveRole, 'player-plus');
+        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, true);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-entry-status-trigger') === null).toBe(true);
+        expect(fixture.nativeElement.querySelector('cdx-markdown-toolbar') === null).toBe(true);
+    });
+
+    it('should hide the DM-only visibility option from a Player+ edit', () => {
+        // Arrange
+        store.overrideSelector(selectActiveRole, 'player-plus');
+        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, true);
+        store.refreshState();
+        fixture.detectChanges();
+
+        // Act
+        component['editEntry']();
+
+        // Assert
+        expect(modalService.editEntry).toHaveBeenCalledWith(expect.objectContaining({ canSetDmVisibility: false }));
     });
 
     it('should save the entry with the edited details', () => {
@@ -484,6 +535,7 @@ describe('EntryDetailComponent', () => {
     it('should hide the edit details action in player mode', () => {
         // Arrange
         store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, false);
         store.refreshState();
         fixture.detectChanges();
 
@@ -514,6 +566,7 @@ describe('EntryDetailComponent', () => {
     it('should hide the delete entry action in player mode', () => {
         // Arrange
         store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, false);
         store.refreshState();
         fixture.detectChanges();
 
@@ -581,6 +634,7 @@ describe('EntryDetailComponent', () => {
     it('should hide the toolbar and save row in player mode', () => {
         // Arrange
         store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditEntries, false);
         store.refreshState();
 
         // Act

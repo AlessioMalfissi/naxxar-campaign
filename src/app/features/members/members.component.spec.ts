@@ -33,6 +33,12 @@ const PLAYER: ICampaignMember = {
     role: 'player',
     joinedAt: '2026-02-01T00:00:00.000Z'
 };
+const PLAYER_PLUS: ICampaignMember = {
+    userId: 'user-4',
+    displayName: 'Player Plus',
+    role: 'player-plus',
+    joinedAt: '2026-02-15T00:00:00.000Z'
+};
 const SUPPORT: ICampaignMember = {
     userId: 'user-3',
     displayName: 'Super Admin',
@@ -138,6 +144,32 @@ describe('MembersComponent', () => {
         expect(component['columns']().some((column) => column.key === 'email')).toBe(false);
         expect(component['rows']().length).toBe(2);
         expect(component['rows']()[1].chip).toBe('Player');
+    });
+
+    it('should label Player+ members in the roster', async () => {
+        // Act
+        await create('dm', { members: [DM, PLAYER_PLUS] });
+
+        // Assert
+        expect(component['rows']().find((row) => row.id === PLAYER_PLUS.userId)?.chip).toBe('Player+');
+    });
+
+    it('should let a DM promote a player to Player+', async () => {
+        // Arrange
+        await create('dm');
+        dispatchSpy.mockClear();
+
+        // Act
+        component['changeRole']({ userId: 'user-2', role: 'player' }, 'player-plus');
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CampaignMembersActions.updateMemberRole.request({
+                campaignSlug: 'naxxar',
+                userId: 'user-2',
+                role: 'player-plus'
+            })
+        );
     });
 
     it('should show a super admin as Support and keep them out of the role editor', async () => {

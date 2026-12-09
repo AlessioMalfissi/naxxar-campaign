@@ -32,7 +32,7 @@
         <p class="cdx-combat-error" role="alert">{{ message }}</p>
     }
 
-    @if (!playerMode()) {
+    @if (canEditCampaignContent()) {
         <div class="cdx-combat-controls" data-help="combat-controls">
             @if (inProgress()) {
                 <button mat-button type="button" [disabled]="!canRevert()" (click)="previousTurn()">
@@ -128,11 +128,11 @@
                         data-help="combat-initiative"
                         [value]="combatant.initiative"
                         [attr.aria-label]="combatant.name + ' initiative'"
-                        [disabled]="playerMode()"
+                        [disabled]="!canEditCampaignContent()"
                         (change)="changeInitiative(combatant, $event)"
                     />
 
-                    @if (!playerMode()) {
+                    @if (canEditCampaignContent()) {
                         <input
                             type="number"
                             class="cdx-combat-input cdx-combat-nudge"
@@ -144,7 +144,7 @@
                     }
 
                     <div class="cdx-combat-identity" data-help="combat-identity">
-                        @if (playerMode()) {
+                        @if (!canEditCampaignContent()) {
                             <span class="cdx-combat-name">{{ combatant.name }}</span>
                         } @else {
                             <input
@@ -181,7 +181,7 @@
                                 <mat-chip
                                     class="cdx-combat-condition"
                                     [class.cdx-combat-condition-described]="!!condition.description"
-                                    [removable]="!playerMode()"
+                                    [removable]="canEditCampaignContent()"
                                     [matTooltip]="condition.description ?? ''"
                                     [attr.aria-description]="condition.description ?? null"
                                     (removed)="removeCondition(combatant, condition)"
@@ -189,8 +189,8 @@
                                     <button
                                         type="button"
                                         class="cdx-combat-condition-edit"
-                                        [disabled]="playerMode()"
-                                        [attr.aria-label]="playerMode() ? null : 'Edit ' + condition.name"
+                                        [disabled]="!canEditCampaignContent()"
+                                        [attr.aria-label]="!canEditCampaignContent() ? null : 'Edit ' + condition.name"
                                         (click)="editCondition(combatant, condition)"
                                     >
                                         {{ condition.name }}
@@ -203,7 +203,7 @@
                                             <span class="cdx-combat-condition-rounds">{{ condition.rounds }}r</span>
                                         }
                                     </button>
-                                    @if (!playerMode()) {
+                                    @if (canEditCampaignContent()) {
                                         <button matChipRemove [attr.aria-label]="'Remove ' + condition.name">
                                             <mat-icon>cancel</mat-icon>
                                         </button>
@@ -211,7 +211,7 @@
                                 </mat-chip>
                             }
                         </mat-chip-set>
-                        @if (!playerMode()) {
+                        @if (canEditCampaignContent()) {
                             <button
                                 mat-button
                                 type="button"
@@ -224,15 +224,18 @@
                         }
                     </div>
 
-                    @if (combatant.kind === combatantKind.Enemy && (!playerMode() || hasLegendaryPools(combatant))) {
+                    @if (
+                        combatant.kind === combatantKind.Enemy &&
+                        (canEditCampaignContent() || hasLegendaryPools(combatant))
+                    ) {
                         <div class="cdx-combat-legendary" data-help="combat-legendary">
                             @for (definition of legendaryPools; track definition.field) {
-                                @if (!playerMode() || combatant[definition.field].max > 0) {
+                                @if (canEditCampaignContent() || combatant[definition.field].max > 0) {
                                     <span class="cdx-combat-legendary-pool">
                                         <span class="cdx-combat-legendary-label" [matTooltip]="definition.title">
                                             {{ definition.short }}
                                         </span>
-                                        @if (playerMode()) {
+                                        @if (!canEditCampaignContent()) {
                                             <span
                                                 class="cdx-combat-legendary-count"
                                                 [attr.aria-label]="
@@ -264,7 +267,7 @@
                         </div>
                     }
 
-                    @if (!playerMode()) {
+                    @if (canEditCampaignContent()) {
                         <button
                             mat-button
                             type="button"
@@ -280,7 +283,7 @@
                         </button>
                     }
 
-                    @if (!playerMode()) {
+                    @if (canEditCampaignContent()) {
                         <button
                             mat-icon-button
                             type="button"
@@ -297,7 +300,7 @@
     } @else {
         <p class="cdx-section-empty">
             No one is in the turn order yet.
-            @if (!playerMode()) {
+            @if (canEditCampaignContent()) {
                 Add the party and some enemies to get started.
             }
         </p>

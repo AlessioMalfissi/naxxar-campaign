@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 
-import { assertCampaignDm } from './campaign-access.js';
+import { assertCampaignContentEditor } from './campaign-access.js';
 import { HttpError } from './http-error.js';
 
 export const PARTY_OWNER = 'party';
@@ -46,7 +46,7 @@ export const createInventoryRouter = (collection) => {
 
     router.post('/', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignContentEditor(req);
             const body = req.body ?? {};
             const name = typeof body.name === 'string' ? body.name.trim() : '';
             if (name === '') {
@@ -77,7 +77,7 @@ export const createInventoryRouter = (collection) => {
 
     router.patch('/:id', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignContentEditor(req);
             const { id } = req.params;
             const existing = await collection.findOne({ _id: id, campaignId: req.campaign.doc._id });
             if (existing === null) {
@@ -119,7 +119,7 @@ export const createInventoryRouter = (collection) => {
 
     router.delete('/:id', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignContentEditor(req);
             const { id } = req.params;
             await collection.deleteOne({ _id: id, campaignId: req.campaign.doc._id });
             res.json({ id });

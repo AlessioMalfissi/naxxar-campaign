@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { assertCampaignDm } from './campaign-access.js';
+import { assertCampaignContentEditor } from './campaign-access.js';
 import { HttpError } from './http-error.js';
 
 // The table runs one fight at a time per campaign, so each campaign's tracker is a single document.
@@ -173,7 +173,7 @@ export const createCombatRouter = (collection, { onSaved = () => undefined, queu
 
     router.put('/', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignContentEditor(req);
             const campaignId = req.campaign.doc._id;
             const normalized = normalizeEncounter(req.body ?? {});
             const saved = await queueFor(

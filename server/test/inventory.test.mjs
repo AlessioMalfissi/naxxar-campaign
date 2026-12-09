@@ -2,16 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
 
-import { addCampaign, addUser, buildApp, campaignPath } from './helpers.mjs';
+import { addCampaign, addMember, addUser, buildApp, campaignPath } from './helpers.mjs';
 
 const buildFixture = async () => {
     const context = buildApp();
     const dm = await addUser(context.users, { email: 'dm@example.com' });
     const player = await addUser(context.users, { email: 'player@example.com', displayName: 'Player' });
+    const playerPlus = await addUser(context.users, {
+        email: 'playerplus@example.com',
+        displayName: 'Player Plus'
+    });
     const campaign = await addCampaign(context.campaigns, context.memberships, { dm, players: [player] });
+    await addMember(context.memberships, campaign, playerPlus, 'player-plus');
     const other = await addCampaign(context.campaigns, context.memberships, { slug: 'other', name: 'Other', dm });
 
-    return { ...context, dm, player, campaign, other };
+    return { ...context, dm, player, playerPlus, campaign, other };
 };
 
 const loginAs = async (app, email) => {
@@ -177,4 +182,24 @@ test('a player can read inventory but cannot write it', async () => {
         campaignPath(context.campaign, '/inventory/a5c8f9d0-1111-4a2b-9c3d-000000000001')
     );
     assert.equal(remove.status, 403);
+});
+
+test('a Player+ can create, update and delete inventory items', async () => {
+    const context = await buildFixture();
+    await context.inventory.insertOne(item(context.campaign._id));
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const created = await agent.post(campaignPath(context.campaign, '/inventory')).send({ name: 'Shield' });
+    assert.equal(created.status, 201);
+
+    const updated = await agent
+        .patch(campaignPath(context.campaign, `/inventory/${created.body.id}`))
+        .send({ quantity: 2, owner: 'players:tessaly-oakhand' });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.quantity, 2);
+    assert.equal(updated.body.owner, 'players:tessaly-oakhand');
+
+    const removed = await agent.delete(campaignPath(context.campaign, `/inventory/${created.body.id}`));
+    assert.equal(removed.status, 200);
+    assert.equal(await context.inventory.findOne({ _id: created.body.id }), null);
 });

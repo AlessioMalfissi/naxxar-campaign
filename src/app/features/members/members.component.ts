@@ -175,7 +175,14 @@ export class MembersComponent implements OnInit {
     }
 
     protected roleLabel(role: CampaignRole): string {
-        return role === 'dm' ? 'Dungeon Master' : 'Player';
+        switch (role) {
+            case 'dm':
+                return 'Dungeon Master';
+            case 'player-plus':
+                return 'Player+';
+            default:
+                return 'Player';
+        }
     }
 
     protected inviteStatusLabel(status: InviteStatus): string {

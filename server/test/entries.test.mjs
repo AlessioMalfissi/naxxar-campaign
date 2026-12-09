@@ -3,20 +3,25 @@ import { test } from 'node:test';
 import request from 'supertest';
 
 import { stripDmBlocks } from '../src/entries.js';
-import { addCampaign, addUser, buildApp, campaignPath, login, makeEntry } from './helpers.mjs';
+import { addCampaign, addMember, addUser, buildApp, campaignPath, login, makeEntry } from './helpers.mjs';
 
 const buildFixture = async () => {
     const context = buildApp();
     const dm = await addUser(context.users, { email: 'dm@example.com' });
     const player = await addUser(context.users, { email: 'player@example.com', displayName: 'Player' });
+    const playerPlus = await addUser(context.users, {
+        email: 'playerplus@example.com',
+        displayName: 'Player Plus'
+    });
     const campaign = await addCampaign(context.campaigns, context.memberships, { dm, players: [player] });
+    await addMember(context.memberships, campaign, playerPlus, 'player-plus');
     const other = await addCampaign(context.campaigns, context.memberships, {
         slug: 'other',
         name: 'Other',
         dm
     });
 
-    return { ...context, dm, player, campaign, other };
+    return { ...context, dm, player, playerPlus, campaign, other };
 };
 
 const loginAs = async (app, email) => {
@@ -132,6 +137,110 @@ test('a player gets a 404 for a DM-only entry and cannot read :::dm blocks', asy
     );
     const hidden = await agent.get(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'));
     assert.equal(hidden.status, 404);
+});
+
+test('a Player+ can create and edit player-visible entries', async () => {
+    const context = await buildFixture();
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const created = await agent
+        .post(campaignPath(context.campaign, '/entries'))
+        .send({ section: 'places', title: 'Emberfall Road', status: 'Visited' });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.visibility, 'revealed');
+    assert.equal(created.body.author, 'Player Plus');
+
+    const updated = await agent
+        .put(campaignPath(context.campaign, '/entries/places/emberfall-road'))
+        .send({ body: '# Updated\n', status: 'Explored' });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.body, '# Updated\n');
+    assert.equal(updated.body.status, 'Explored');
+});
+
+test('a Player+ cannot create DM-only entries or make an entry DM-only', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const created = await agent
+        .post(campaignPath(context.campaign, '/entries'))
+        .send({ section: 'npcs', title: 'Hidden NPC', visibility: 'dm' });
+    assert.equal(created.status, 403);
+
+    const updated = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'))
+        .send({ visibility: 'dm' });
+    assert.equal(updated.status, 403);
+    assert.equal(
+        (await context.entries.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` })).visibility,
+        'revealed'
+    );
+});
+
+test('a Player+ cannot see or edit a DM-only entry', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id, { visibility: 'dm' }));
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const list = await agent.get(campaignPath(context.campaign, '/entries'));
+    assert.deepEqual(list.body, []);
+
+    const get = await agent.get(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'));
+    assert.equal(get.status, 404);
+
+    const update = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'))
+        .send({ body: '# Changed\n' });
+    assert.equal(update.status, 404);
+});
+
+test('a Player+ save preserves DM-only notes and cannot edit around them', async () => {
+    const context = await buildFixture();
+    const body = '# Public\n\nEveryone knows this.\n\n:::dm\nA hidden note.\n:::\n\nAfter the block.';
+    await context.entries.insertOne(sampleEntry(context.campaign._id, { body }));
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const read = await agent.get(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'));
+    assert.equal(read.body.body.includes('A hidden note.'), false);
+
+    const metadataOnly = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'))
+        .send({ status: 'Dead', body: read.body.body });
+    assert.equal(metadataOnly.status, 200);
+    assert.equal((await context.entries.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` })).body, body);
+
+    const textEdit = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'))
+        .send({ body: '# Rewritten\n' });
+    assert.equal(textEdit.status, 403);
+    assert.equal((await context.entries.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` })).body, body);
+});
+
+test('a Player+ cannot add DM-only notes to another entry', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const response = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'))
+        .send({ body: '# Public\n\n:::dm\nHidden.\n:::\n' });
+    assert.equal(response.status, 403);
+});
+
+test('a Player+ cannot delete entries or bypass the role on a plain player', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    const playerPlus = await loginAs(context.app, 'playerplus@example.com');
+    const player = await loginAs(context.app, 'player@example.com');
+
+    const playerPlusDelete = await playerPlus.delete(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun'));
+    assert.equal(playerPlusDelete.status, 403);
+
+    const playerCreate = await player
+        .post(campaignPath(context.campaign, '/entries'))
+        .send({ section: 'npcs', title: 'New NPC' });
+    assert.equal(playerCreate.status, 403);
 });
 
 test('the DM still sees :::dm content', async () => {

@@ -115,6 +115,21 @@ test('the DM can promote a player to DM and demote them again', async () => {
     assert.equal(demoted.body.member.role, 'player');
 });
 
+test('the DM can promote a player to Player+ and back', async () => {
+    const { app, campaign, player, memberships } = await buildFixture();
+    const agent = await loginAs(app, 'dm@example.com');
+    const base = campaignPath(campaign, `/members/${player._id}`);
+
+    const promoted = await agent.patch(base).send({ role: 'player-plus' });
+    assert.equal(promoted.status, 200);
+    assert.equal(promoted.body.member.role, 'player-plus');
+    assert.equal((await memberships.findOne({ _id: `${campaign._id}:${player._id}` })).role, 'player-plus');
+
+    const demoted = await agent.patch(base).send({ role: 'player' });
+    assert.equal(demoted.status, 200);
+    assert.equal(demoted.body.member.role, 'player');
+});
+
 test('players cannot change member roles', async () => {
     const { app, campaign, dm } = await buildFixture();
     const agent = await loginAs(app, 'player@example.com');
