@@ -235,9 +235,10 @@ its data lives in `src/app/core/guest/guest-data.ts`; remove the `demo` route an
 ## Where the lore lives
 
 Entries live in MongoDB, one document per entry, shaped like `ICodexEntry` in
-`src/app/core/models/i-codex-entry.ts`, scoped to a campaign. The sample entries used to seed a fresh
-database are kept as markdown files under `server/seed-data/codex/<section>/<slug>.md`, one folder per
-section - `pnpm run server:seed` reads them and upserts them into the `entries` collection for the
+`src/app/core/models/i-codex-entry.ts`, scoped to a campaign. NPC, player, place and organization entries can also carry an image, stored in the
+`entry_images` collection and shown on cards and in the entry detail. The sample entries used to seed a
+fresh database are kept as markdown files under `server/seed-data/codex/<section>/<slug>.md`, one folder
+per section - `pnpm run server:seed` reads them and upserts them into the `entries` collection for the
 campaign you name. They're backend seed data, not an Angular asset, so they live under `server/` and
 are never shipped in the Angular build:
 

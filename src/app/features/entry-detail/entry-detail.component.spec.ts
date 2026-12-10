@@ -7,8 +7,10 @@ import { BehaviorSubject, of } from 'rxjs';
 
 import { CodexSection, EntryVisibility, SaveStatus, ViewMode } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
+import { CodexApiService } from '@core/services/codex-api.service';
 import { MarkdownCommand } from '@core/services/markdown-command.service';
 import { MarkdownExportService } from '@core/services/markdown-export.service';
+import * as entryImageUtil from '@core/utils/entry-image.util';
 import { ICreateEntryResult } from '@shared/modal/i-modal';
 import { ModalService } from '@shared/modal/modal.service';
 import { buildEntry, buildSummary } from '@testing/entry.fixtures';
@@ -53,6 +55,8 @@ describe('EntryDetailComponent', () => {
     let router: { navigate: jest.Mock };
     let modalService: { confirm: jest.Mock; prompt: jest.Mock; editEntry: jest.Mock };
     let exportService: { download: jest.Mock; toMarkdown: jest.Mock };
+    let codexApi: { uploadEntryImage: jest.Mock; removeEntryImage: jest.Mock };
+    let prepareEntryImageMock: jest.SpyInstance;
 
     beforeEach(async () => {
         // Arrange
@@ -66,6 +70,8 @@ describe('EntryDetailComponent', () => {
             editEntry: jest.fn().mockReturnValue(of(null))
         };
         exportService = { download: jest.fn(), toMarkdown: jest.fn() };
+        codexApi = { uploadEntryImage: jest.fn(), removeEntryImage: jest.fn() };
+        prepareEntryImageMock = jest.spyOn(entryImageUtil, 'prepareEntryImage');
 
         await TestBed.configureTestingModule({
             imports: [EntryDetailComponent, NoopAnimationsModule],
@@ -74,7 +80,8 @@ describe('EntryDetailComponent', () => {
                 { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
                 { provide: Router, useValue: router },
                 { provide: ModalService, useValue: modalService },
-                { provide: MarkdownExportService, useValue: exportService }
+                { provide: MarkdownExportService, useValue: exportService },
+                { provide: CodexApiService, useValue: codexApi }
             ]
         })
             .overrideComponent(EntryDetailComponent, {
@@ -758,5 +765,122 @@ describe('EntryDetailComponent', () => {
 
         // Assert
         expect(label).toBe('');
+    });
+
+    it('should render the entry image when one has been uploaded', () => {
+        // Arrange
+        store.overrideSelector(selectOpenEntry, buildEntry({ imageUpdatedAt: '2026-08-26T00:00:00.000Z' }));
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        const image = fixture.nativeElement.querySelector('.cdx-entry-image img') as HTMLImageElement;
+        expect(image).not.toBeNull();
+        expect(image.getAttribute('src')).toBe(
+            '/api/campaigns/naxxar/entries/npcs/vaelith-corrun/image?v=2026-08-26T00%3A00%3A00.000Z'
+        );
+    });
+
+    it('should offer an add image action to an editor in a supported section', () => {
+        // Arrange
+        fixture.detectChanges();
+
+        // Act
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+
+        // Assert
+        expect(buttons.some((button) => (button.textContent ?? '').includes('Add image'))).toBe(true);
+    });
+
+    it('should not offer image actions in a section that has no images', () => {
+        // Arrange
+        store.overrideSelector(selectOpenEntry, buildEntry({ section: CodexSection.Story }));
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+        expect(buttons.some((button) => (button.textContent ?? '').includes('Add image'))).toBe(false);
+    });
+
+    it('should not offer image actions to a reader', () => {
+        // Arrange
+        store.overrideSelector(selectCanEditEntries, false);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
+        expect(buttons.some((button) => (button.textContent ?? '').includes('Add image'))).toBe(false);
+    });
+
+    it('should upload a chosen image and record the new image time', async () => {
+        // Arrange
+        prepareEntryImageMock.mockResolvedValue('data:image/png;base64,AAAA');
+        codexApi.uploadEntryImage.mockReturnValue(
+            of({ id: 'npcs:vaelith-corrun', imageUpdatedAt: '2026-08-26T00:00:00.000Z' })
+        );
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+        const file = new File(['image'], 'portrait.png', { type: 'image/png' });
+        Object.defineProperty(input, 'files', { value: [file] });
+
+        // Act
+        input.dispatchEvent(new Event('change'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // Assert
+        expect(prepareEntryImageMock).toHaveBeenCalledWith(file);
+        expect(codexApi.uploadEntryImage).toHaveBeenCalledWith('npcs:vaelith-corrun', 'data:image/png;base64,AAAA');
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CodexActions.entryImageChanged({
+                id: 'npcs:vaelith-corrun',
+                imageUpdatedAt: '2026-08-26T00:00:00.000Z'
+            })
+        );
+    });
+
+    it('should explain when the chosen file is not a usable image', async () => {
+        // Arrange
+        prepareEntryImageMock.mockRejectedValue(new Error('Choose a PNG, JPEG, WebP or GIF image.'));
+        fixture.detectChanges();
+        const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+        const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+        Object.defineProperty(input, 'files', { value: [file] });
+
+        // Act
+        input.dispatchEvent(new Event('change'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-entry-image-error').textContent).toContain(
+            'Choose a PNG, JPEG, WebP or GIF image.'
+        );
+    });
+
+    it('should remove the entry image and clear its image time', () => {
+        // Arrange
+        store.overrideSelector(selectOpenEntry, buildEntry({ imageUpdatedAt: '2026-08-26T00:00:00.000Z' }));
+        store.refreshState();
+        codexApi.removeEntryImage.mockReturnValue(of({ id: 'npcs:vaelith-corrun', imageUpdatedAt: null }));
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+        // Act
+        component['removeImage']();
+
+        // Assert
+        expect(codexApi.removeEntryImage).toHaveBeenCalledWith('npcs:vaelith-corrun');
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CodexActions.entryImageChanged({ id: 'npcs:vaelith-corrun', imageUpdatedAt: null })
+        );
     });
 });

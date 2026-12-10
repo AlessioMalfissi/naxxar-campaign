@@ -101,7 +101,8 @@ export const toEntrySummary = (raw: Record<string, unknown>): ICodexEntrySummary
     author: String(raw['author'] ?? 'DM'),
     updatedAt: String(raw['updatedAt'] ?? new Date().toISOString()),
     fields: (raw['fields'] ?? {}) as Record<string, string>,
-    excerpt: String(raw['excerpt'] ?? '')
+    excerpt: String(raw['excerpt'] ?? ''),
+    imageUpdatedAt: typeof raw['imageUpdatedAt'] === 'string' ? raw['imageUpdatedAt'] : null
 });
 
 export const toEntry = (raw: Record<string, unknown>): ICodexEntry => ({

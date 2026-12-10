@@ -13,6 +13,7 @@ live in MongoDB:
 | `password_resets`     | Single-use reset tokens, stored hashed, with a one-hour expiry                                      |
 | `email_confirmations` | Single-use signup and email-change tokens, stored hashed, with a 24-hour expiry                     |
 | `entries`             | Codex entries, shaped like `ICodexEntry`, `_id` is `${campaignId}:${section}:${slug}`               |
+| `entry_images`        | One optional image per image-enabled entry, `_id` matches the entry id                              |
 | `inventory`           | Items, shaped like `IInventoryItem`, `_id` stays a UUID                                             |
 | `purses`              | Gold by owner, shaped like `IPurse`, `_id` is `${campaignId}:${owner}`                              |
 | `combat`              | One encounter per campaign, `_id` is `${campaignId}:current`                                        |
@@ -191,22 +192,25 @@ All routes below require a session and a campaign membership. They are mounted u
 `/api/campaigns/:campaignSlug`; `entries`, `inventory`, `purses` and `combat` are scoped to that campaign
 server-side, so a client cannot address another campaign's data by changing an id.
 
-| Method   | Path                                          | Description                                                                                                    |
-| -------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/campaigns/:slug/entries`                | List entry summaries (no `body`), optionally filtered. Players and Player+ never see `visibility: dm` entries. |
-| `GET`    | `/api/campaigns/:slug/entries/:section/:slug` | Fetch one entry including `body`. `404` if missing or DM-only for a player or Player+.                         |
-| `POST`   | `/api/campaigns/:slug/entries`                | DM or Player+. Create an entry; slug is derived from `title`. `409` on a duplicate in the section.             |
-| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug` | DM or Player+. Replace an entry. Player+ cannot touch or create DM-only entries.                               |
-| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug` | DM only. Delete an entry. Idempotent.                                                                          |
-| `GET`    | `/api/campaigns/:slug/inventory`              | List every item, sorted by name.                                                                               |
-| `POST`   | `/api/campaigns/:slug/inventory`              | DM or Player+. Create an item.                                                                                 |
-| `PATCH`  | `/api/campaigns/:slug/inventory/:id`          | DM or Player+. Update item fields. `404` if missing.                                                           |
-| `DELETE` | `/api/campaigns/:slug/inventory/:id`          | DM or Player+. Delete an item. Idempotent.                                                                     |
-| `GET`    | `/api/campaigns/:slug/purses`                 | List every purse that has been set.                                                                            |
-| `PUT`    | `/api/campaigns/:slug/purses/:owner`          | DM or Player+. Create or replace the purse for `owner` with `{ gold }`.                                        |
-| `GET`    | `/api/campaigns/:slug/combat`                 | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`.    |
-| `PUT`    | `/api/campaigns/:slug/combat`                 | DM or Player+. Replace the encounter. Returns it with a new server-set `revision`.                             |
-| `GET`    | `/api/campaigns/:slug/combat/live`            | WebSocket upgrade for live encounter sync (see below).                                                         |
+| Method   | Path                                                | Description                                                                                                    |
+| -------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/campaigns/:slug/entries`                      | List entry summaries (no `body`), optionally filtered. Players and Player+ never see `visibility: dm` entries. |
+| `GET`    | `/api/campaigns/:slug/entries/:section/:slug`       | Fetch one entry including `body`. `404` if missing or DM-only for a player or Player+.                         |
+| `POST`   | `/api/campaigns/:slug/entries`                      | DM or Player+. Create an entry; slug is derived from `title`. `409` on a duplicate in the section.             |
+| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug`       | DM or Player+. Replace an entry. Player+ cannot touch or create DM-only entries.                               |
+| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug`       | DM only. Delete an entry. Idempotent.                                                                          |
+| `GET`    | `/api/campaigns/:slug/entries/:section/:slug/image` | The entry image bytes. Follows entry visibility, so DM-only images return `404` to players.                    |
+| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Replace the image with `{ image }`, a PNG/JPEG/WebP/GIF data URL up to 5 MB.                    |
+| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Remove the image.                                                                               |
+| `GET`    | `/api/campaigns/:slug/inventory`                    | List every item, sorted by name.                                                                               |
+| `POST`   | `/api/campaigns/:slug/inventory`                    | DM or Player+. Create an item.                                                                                 |
+| `PATCH`  | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Update item fields. `404` if missing.                                                           |
+| `DELETE` | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Delete an item. Idempotent.                                                                     |
+| `GET`    | `/api/campaigns/:slug/purses`                       | List every purse that has been set.                                                                            |
+| `PUT`    | `/api/campaigns/:slug/purses/:owner`                | DM or Player+. Create or replace the purse for `owner` with `{ gold }`.                                        |
+| `GET`    | `/api/campaigns/:slug/combat`                       | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`.    |
+| `PUT`    | `/api/campaigns/:slug/combat`                       | DM or Player+. Replace the encounter. Returns it with a new server-set `revision`.                             |
+| `GET`    | `/api/campaigns/:slug/combat/live`                  | WebSocket upgrade for live encounter sync (see below).                                                         |
 
 ### Role matrix
 
@@ -216,6 +220,7 @@ server-side, so a client cannot address another campaign's data by changing an i
 | Read entries, inventory, purses, combat   | yes  | yes           | yes      | yes         |
 | Read `visibility: dm` entries / DM blocks | yes  | no            | no       | yes         |
 | Create/edit player-visible entries        | yes  | yes           | no       | yes         |
+| Upload/remove images on player entries    | yes  | yes           | no       | yes         |
 | Create/edit/delete DM-only entries        | yes  | no            | no       | yes         |
 | Delete entries                            | yes  | no            | no       | yes         |
 | Create/update/delete inventory and purses | yes  | yes           | no       | yes         |

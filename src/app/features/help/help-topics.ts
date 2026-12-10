@@ -55,13 +55,19 @@ const ENTRY_TOPICS: readonly IHelpTopic[] = [
         id: 'entry-actions',
         category: HelpCategory.Actions,
         title: 'Entry actions',
-        body: 'DMs and Player+ members can edit the title, status, tags and fields. DMs can also change visibility or delete the entry. Everyone can export it as a markdown file.'
+        body: 'DMs and Player+ members can edit the title, status, tags, fields and image. DMs can also change visibility or delete the entry. Everyone can export it as a markdown file.'
     },
     {
         id: 'entry-fields',
         category: HelpCategory.Navigation,
         title: 'Entry details',
         body: 'The structured fields for this section. DMs and Player+ members change them from the actions menu under "Edit details".'
+    },
+    {
+        id: 'entry-image',
+        category: HelpCategory.Editing,
+        title: 'Entry image',
+        body: 'NPC, player, place and organization entries can carry an image. DMs and Player+ members add, change or remove it here; it appears as a thumbnail on cards and at the top of the entry. PNG, JPEG, WebP or GIF, up to 5 MB.'
     },
     {
         id: 'entry-toolbar',

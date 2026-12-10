@@ -121,6 +121,7 @@ export const createCampaignRouter = ({
     invites,
     users,
     entries,
+    entryImages,
     inventory,
     purses,
     combat,
@@ -214,7 +215,7 @@ export const createCampaignRouter = ({
 
     router.use('/invites', requireCampaignDm, createCampaignInvitesRouter({ invites, config }));
 
-    router.use('/entries', createEntriesRouter(entries));
+    router.use('/entries', createEntriesRouter(entries, { images: entryImages }));
     router.use('/inventory', createInventoryRouter(inventory));
     router.use('/purses', createPursesRouter(purses));
     router.use('/combat', createCombatRouter(combat, { onSaved: combatLive?.publish }));

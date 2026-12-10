@@ -61,6 +61,28 @@
     }
 }
 
+.cdx-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.cdx-card-thumb {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 8px;
+    background: var(--cdx-surface-1);
+    object-fit: cover;
+}
+
+.cdx-card-heading {
+    flex: 1;
+    min-width: 0;
+}
+
 .cdx-card-title {
     margin: 0 0 4px;
     font-size: 14px;

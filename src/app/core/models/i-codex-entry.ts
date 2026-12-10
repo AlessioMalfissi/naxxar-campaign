@@ -15,6 +15,7 @@ export interface ICodexEntrySummary {
     updatedAt: string;
     fields: Record<string, string>;
     excerpt: string;
+    imageUpdatedAt: string | null;
 }
 
 export interface ICodexEntry extends ICodexEntrySummary {

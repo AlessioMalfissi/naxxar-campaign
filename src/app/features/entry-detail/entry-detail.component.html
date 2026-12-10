@@ -1,69 +1,113 @@
 <div class="cdx-entry" [class.pane-is-loading]="loading()">
     @if (entry(); as openEntry) {
-        <p class="cdx-entry-breadcrumb">{{ sectionLabel() }} / {{ openEntry.title }}</p>
+        <div class="cdx-entry-head">
+            <div class="cdx-entry-head-main">
+                <p class="cdx-entry-breadcrumb">{{ sectionLabel() }} / {{ openEntry.title }}</p>
 
-        <div class="cdx-entry-title-row">
-            <h1 class="cdx-entry-title">{{ openEntry.title }}</h1>
-            @if (canEditEntry()) {
-                <button
-                    mat-icon-button
-                    type="button"
-                    aria-label="Toggle favourite"
-                    [class.cdx-entry-favourite]="openEntry.favourite"
-                    matTooltip="Favourite"
-                    data-help="entry-favourite"
-                    (click)="toggleFavourite()"
-                >
-                    <mat-icon>star</mat-icon>
-                </button>
-            }
-            <span class="cdx-entry-spacer"></span>
-            @if (isDmOnly()) {
-                <span class="cdx-entry-dm-badge">DM only</span>
-            }
-            <button
-                mat-icon-button
-                type="button"
-                aria-label="Entry actions"
-                data-help="entry-actions"
-                [matMenuTriggerFor]="entryMenu"
-            >
-                <mat-icon>more_vert</mat-icon>
-            </button>
-        </div>
-
-        <mat-chip-set class="cdx-entry-chips" aria-label="Entry tags">
-            @if (!canEditEntry()) {
-                <mat-chip class="cdx-entry-chip-status">{{ openEntry.status }}</mat-chip>
-            } @else {
-                <button
-                    type="button"
-                    class="cdx-entry-chip-status cdx-entry-status-trigger"
-                    aria-label="Change status"
-                    matTooltip="Change status"
-                    data-help="entry-status"
-                    [matMenuTriggerFor]="statusMenu"
-                >
-                    {{ openEntry.status }}
-                    <mat-icon class="cdx-entry-status-caret" aria-hidden="true">arrow_drop_down</mat-icon>
-                </button>
-                <mat-menu #statusMenu="matMenu">
-                    @for (status of statusOptions(); track status) {
+                <div class="cdx-entry-title-row">
+                    <h1 class="cdx-entry-title">{{ openEntry.title }}</h1>
+                    @if (canEditEntry()) {
                         <button
-                            mat-menu-item
+                            mat-icon-button
                             type="button"
-                            [class.cdx-entry-status-option-active]="status === openEntry.status"
-                            (click)="onStatusChanged(status)"
+                            aria-label="Toggle favourite"
+                            [class.cdx-entry-favourite]="openEntry.favourite"
+                            matTooltip="Favourite"
+                            data-help="entry-favourite"
+                            (click)="toggleFavourite()"
                         >
-                            {{ status }}
+                            <mat-icon>star</mat-icon>
                         </button>
                     }
-                </mat-menu>
+                    <span class="cdx-entry-spacer"></span>
+                    @if (isDmOnly()) {
+                        <span class="cdx-entry-dm-badge">DM only</span>
+                    }
+                    <button
+                        mat-icon-button
+                        type="button"
+                        aria-label="Entry actions"
+                        data-help="entry-actions"
+                        [matMenuTriggerFor]="entryMenu"
+                    >
+                        <mat-icon>more_vert</mat-icon>
+                    </button>
+                </div>
+
+                <mat-chip-set class="cdx-entry-chips" aria-label="Entry tags">
+                    @if (!canEditEntry()) {
+                        <mat-chip class="cdx-entry-chip-status">{{ openEntry.status }}</mat-chip>
+                    } @else {
+                        <button
+                            type="button"
+                            class="cdx-entry-chip-status cdx-entry-status-trigger"
+                            aria-label="Change status"
+                            matTooltip="Change status"
+                            data-help="entry-status"
+                            [matMenuTriggerFor]="statusMenu"
+                        >
+                            {{ openEntry.status }}
+                            <mat-icon class="cdx-entry-status-caret" aria-hidden="true">arrow_drop_down</mat-icon>
+                        </button>
+                        <mat-menu #statusMenu="matMenu">
+                            @for (status of statusOptions(); track status) {
+                                <button
+                                    mat-menu-item
+                                    type="button"
+                                    [class.cdx-entry-status-option-active]="status === openEntry.status"
+                                    (click)="onStatusChanged(status)"
+                                >
+                                    {{ status }}
+                                </button>
+                            }
+                        </mat-menu>
+                    }
+                    @for (tag of openEntry.tags; let i = $index; track i) {
+                        <mat-chip>{{ tag }}</mat-chip>
+                    }
+                </mat-chip-set>
+            </div>
+
+            @if (imageUrl(); as src) {
+                <figure class="cdx-entry-image" data-help="entry-image">
+                    <img [src]="src" [alt]="openEntry.title" />
+                    @if (canEditImage()) {
+                        <figcaption class="cdx-entry-image-actions">
+                            <button mat-button type="button" [disabled]="imageBusy()" (click)="chooseImage()">
+                                Change
+                            </button>
+                            <button mat-button type="button" [disabled]="imageBusy()" (click)="removeImage()">
+                                Remove
+                            </button>
+                        </figcaption>
+                    }
+                </figure>
+            } @else if (canEditImage()) {
+                <div class="cdx-entry-image-empty" data-help="entry-image">
+                    <button mat-stroked-button type="button" [disabled]="imageBusy()" (click)="chooseImage()">
+                        <mat-icon>add_photo_alternate</mat-icon>
+                        Add image
+                    </button>
+                    <span class="cdx-entry-image-hint">PNG, JPEG, WebP or GIF, up to 5 MB.</span>
+                </div>
             }
-            @for (tag of openEntry.tags; let i = $index; track i) {
-                <mat-chip>{{ tag }}</mat-chip>
-            }
-        </mat-chip-set>
+        </div>
+
+        @if (canEditImage()) {
+            <input
+                #imageInput
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                hidden
+                (change)="onImageSelected($event)"
+            />
+        }
+        @if (imageBusy()) {
+            <p class="cdx-entry-image-status" aria-live="polite">Uploading image…</p>
+        }
+        @if (imageError(); as error) {
+            <p class="cdx-entry-image-error" role="alert">{{ error }}</p>
+        }
 
         @if (fields().length > 0) {
             <dl class="cdx-entry-fields" data-help="entry-fields">

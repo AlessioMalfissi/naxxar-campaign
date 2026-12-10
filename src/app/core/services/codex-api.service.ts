@@ -75,6 +75,34 @@ export class CodexApiService {
             );
     }
 
+    uploadEntryImage(id: string, image: string): Observable<{ id: string; imageUpdatedAt: string }> {
+        const reference = parseEntryId(id);
+        if (reference === null) {
+            return throwError(() => new Error('Invalid entry id.'));
+        }
+
+        return this.http
+            .put<{ imageUpdatedAt: string }>(`${this.entriesUrl()}/${reference.section}/${reference.slug}/image`, {
+                image
+            })
+            .pipe(
+                map((response) => ({ id, imageUpdatedAt: String(response.imageUpdatedAt) })),
+                catchError(this.toFriendlyError("Couldn't upload the image. Retry."))
+            );
+    }
+
+    removeEntryImage(id: string): Observable<{ id: string; imageUpdatedAt: null }> {
+        const reference = parseEntryId(id);
+        if (reference === null) {
+            return throwError(() => new Error('Invalid entry id.'));
+        }
+
+        return this.http.delete<void>(`${this.entriesUrl()}/${reference.section}/${reference.slug}/image`).pipe(
+            map(() => ({ id, imageUpdatedAt: null })),
+            catchError(this.toFriendlyError("Couldn't remove the image. Retry."))
+        );
+    }
+
     deleteEntry(id: string): Observable<string> {
         const reference = parseEntryId(id);
         if (reference === null) {

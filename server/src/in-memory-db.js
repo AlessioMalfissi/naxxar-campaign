@@ -53,6 +53,7 @@ export const createInMemoryDb = async ({
         passwordResets: createInMemoryCollection(),
         emailConfirmations: createInMemoryCollection(),
         entries: createInMemoryCollection(await buildSeedEntries(campaignId)),
+        entryImages: createInMemoryCollection(),
         inventory: createInMemoryCollection(),
         purses: createInMemoryCollection(),
         combat: createInMemoryCollection(),

@@ -84,6 +84,12 @@ export const codexReducer = createReducer<ICodexState>(
         openEntry: state.openEntry?.id === id ? null : state.openEntry
     })),
 
+    on(CodexActions.entryImageChanged, (state, { id, imageUpdatedAt }): ICodexState => ({
+        ...state,
+        entries: state.entries.map((entry) => (entry.id === id ? { ...entry, imageUpdatedAt } : entry)),
+        openEntry: state.openEntry?.id === id ? { ...state.openEntry, imageUpdatedAt } : state.openEntry
+    })),
+
     on(CodexActions.sectionOpened, (state, { section }): ICodexState => ({
         ...state,
         activeSection: section,

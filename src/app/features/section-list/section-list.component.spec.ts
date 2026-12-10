@@ -245,4 +245,48 @@ describe('SectionListComponent', () => {
         // Assert
         expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'naxxar', 'npcs', 'vaelith-corrun']);
     });
+
+    it('should show a small thumbnail in card view when an entry has an image', () => {
+        // Arrange
+        store.overrideSelector(selectSectionEntries, [buildSummary({ imageUpdatedAt: '2026-08-26T00:00:00.000Z' })]);
+        store.refreshState();
+        fixture.detectChanges();
+        component['setView']('cards');
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        const image = fixture.nativeElement.querySelector('.cdx-card-thumb') as HTMLImageElement;
+        expect(image).not.toBeNull();
+        expect(image.getAttribute('src')).toBe(
+            '/api/campaigns/naxxar/entries/npcs/vaelith-corrun/image?v=2026-08-26T00%3A00%3A00.000Z'
+        );
+    });
+
+    it('should leave the card layout unchanged when an entry has no image', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['setView']('cards');
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-card-thumb')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-card-heading')).not.toBeNull();
+    });
+
+    it('should not add image data to table rows', () => {
+        // Arrange
+        store.overrideSelector(selectSectionEntries, [buildSummary({ imageUpdatedAt: '2026-08-26T00:00:00.000Z' })]);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['rows']()[0].cells['image']).toBeUndefined();
+        expect(component['columns']().some((column) => column.key === 'image')).toBe(false);
+    });
 });

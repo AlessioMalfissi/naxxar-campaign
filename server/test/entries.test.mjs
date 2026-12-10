@@ -339,6 +339,116 @@ test('DELETE is idempotent', async () => {
     assert.deepEqual(response.body, { id: 'npcs:missing' });
 });
 
+const imageDataUrl = (content = 'portrait') => `data:image/png;base64,${Buffer.from(content).toString('base64')}`;
+
+test('an entry image can be uploaded, read and removed', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    const agent = await loginAs(context.app, 'dm@example.com');
+    const base = campaignPath(context.campaign, '/entries/npcs/vaelith-corrun');
+
+    const uploaded = await agent.put(`${base}/image`).send({ image: imageDataUrl() });
+    assert.equal(uploaded.status, 200);
+    assert.equal(uploaded.body.id, 'npcs:vaelith-corrun');
+    assert.match(uploaded.body.imageUpdatedAt, /^\d{4}-\d{2}-\d{2}T/);
+
+    const storedEntry = await context.entries.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` });
+    assert.equal(storedEntry.imageUpdatedAt, uploaded.body.imageUpdatedAt);
+    const storedImage = await context.entryImages.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` });
+    assert.equal(storedImage.contentType, 'image/png');
+
+    const image = await agent.get(`${base}/image`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers['content-type'], 'image/png');
+    assert.deepEqual(image.body, Buffer.from('portrait'));
+
+    const removed = await agent.delete(`${base}/image`);
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.imageUpdatedAt, null);
+    assert.equal(await context.entryImages.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` }), null);
+    assert.equal(
+        (await context.entries.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` })).imageUpdatedAt,
+        null
+    );
+    assert.equal((await agent.get(`${base}/image`)).status, 404);
+});
+
+test('a Player+ can upload an entry image but only to player-visible entries', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    await context.entries.insertOne(
+        sampleEntry(context.campaign._id, {
+            _id: `${context.campaign._id}:npcs:hidden`,
+            slug: 'hidden',
+            title: 'Hidden',
+            visibility: 'dm'
+        })
+    );
+    const playerPlus = await loginAs(context.app, 'playerplus@example.com');
+    const player = await loginAs(context.app, 'player@example.com');
+
+    const revealed = await playerPlus
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun/image'))
+        .send({ image: imageDataUrl() });
+    assert.equal(revealed.status, 200);
+
+    const hidden = await playerPlus
+        .put(campaignPath(context.campaign, '/entries/npcs/hidden/image'))
+        .send({ image: imageDataUrl() });
+    assert.equal(hidden.status, 404);
+
+    const plainPlayer = await player
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun/image'))
+        .send({ image: imageDataUrl() });
+    assert.equal(plainPlayer.status, 403);
+});
+
+test('entry images are limited to supported sections and image types', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    await context.entries.insertOne(
+        makeEntry(context.campaign._id, 'story', 'session-one', { title: 'Session one', visibility: 'revealed' })
+    );
+    const agent = await loginAs(context.app, 'dm@example.com');
+
+    const unsupportedSection = await agent
+        .put(campaignPath(context.campaign, '/entries/story/session-one/image'))
+        .send({ image: imageDataUrl() });
+    assert.equal(unsupportedSection.status, 400);
+
+    const svg = await agent
+        .put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun/image'))
+        .send({ image: `data:image/svg+xml;base64,${Buffer.from('<svg/>').toString('base64')}` });
+    assert.equal(svg.status, 400);
+
+    const missing = await agent.put(campaignPath(context.campaign, '/entries/npcs/vaelith-corrun/image')).send({});
+    assert.equal(missing.status, 400);
+});
+
+test('a player cannot read the image of a DM-only entry', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id, { visibility: 'dm' }));
+    const dm = await loginAs(context.app, 'dm@example.com');
+    const player = await loginAs(context.app, 'player@example.com');
+    const base = campaignPath(context.campaign, '/entries/npcs/vaelith-corrun');
+
+    assert.equal((await dm.put(`${base}/image`).send({ image: imageDataUrl() })).status, 200);
+    assert.equal((await player.get(`${base}/image`)).status, 404);
+});
+
+test('deleting an entry also deletes its image', async () => {
+    const context = await buildFixture();
+    await context.entries.insertOne(sampleEntry(context.campaign._id));
+    const agent = await loginAs(context.app, 'dm@example.com');
+    const base = campaignPath(context.campaign, '/entries/npcs/vaelith-corrun');
+
+    await agent.put(`${base}/image`).send({ image: imageDataUrl() });
+    assert.notEqual(await context.entryImages.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` }), null);
+
+    await agent.delete(base);
+    assert.equal(await context.entryImages.findOne({ _id: `${context.campaign._id}:npcs:vaelith-corrun` }), null);
+});
+
 test('entry routes require a session', async () => {
     const context = await buildFixture();
     const response = await request(context.app).get(campaignPath(context.campaign, '/entries'));
