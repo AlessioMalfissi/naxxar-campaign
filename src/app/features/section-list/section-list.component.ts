@@ -11,6 +11,7 @@ import { map } from 'rxjs';
 import { CodexSection, findSectionDefinition, ICodexEntrySummary, SectionFieldKind } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { formatEuropeanDate } from '@core/utils/date-format.util';
+import { entryImageUrl } from '@core/utils/entry-image.util';
 import { formatReferenceValue } from '@core/utils/entry-id.util';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
@@ -138,6 +139,14 @@ export class SectionListComponent {
 
     protected openSummary(entry: ICodexEntrySummary): void {
         this.openEntry(entry.id);
+    }
+
+    protected imageUrlFor(entry: ICodexEntrySummary): string | null {
+        if (!findSectionDefinition(entry.section).supportsImage) {
+            return null;
+        }
+
+        return entryImageUrl(this.campaignContext.baseUrl(), entry);
     }
 
     private formatFieldValue(

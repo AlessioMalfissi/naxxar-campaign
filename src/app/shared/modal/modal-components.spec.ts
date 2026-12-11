@@ -424,3 +424,39 @@ describe('CreateEntryModalComponent in edit mode', () => {
         });
     });
 });
+
+describe('CreateEntryModalComponent for a Player+', () => {
+    let fixture: ComponentFixture<CreateEntryModalComponent>;
+    let component: CreateEntryModalComponent;
+    let dialogRef: { close: jest.Mock };
+
+    const PLAYER_PLUS_DATA: ICreateEntryModalData = {
+        title: 'New entry in NPCs',
+        statuses: ['Alive', 'Dead'],
+        fields: [],
+        confirmLabel: 'Create entry',
+        canSetDmVisibility: false
+    };
+
+    beforeEach(async () => {
+        // Arrange
+        dialogRef = { close: jest.fn() };
+        await TestBed.configureTestingModule({
+            imports: [CreateEntryModalComponent, NoopAnimationsModule],
+            providers: [
+                { provide: DIALOG_DATA, useValue: PLAYER_PLUS_DATA },
+                { provide: DialogRef, useValue: dialogRef }
+            ]
+        }).compileComponents();
+        fixture = TestBed.createComponent(CreateEntryModalComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
+
+    it('should default to player-visible and hide the DM-only choice', () => {
+        // Assert
+        expect(component['visibilityControl'].value).toBe(EntryVisibility.Revealed);
+        expect(fixture.nativeElement.querySelector('mat-radio-group') === null).toBe(true);
+        expect(fixture.nativeElement.textContent).toContain('Only the DM can create DM-only entries.');
+    });
+});

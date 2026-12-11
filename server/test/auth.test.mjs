@@ -23,6 +23,7 @@ test('createApp refuses to start without a config or password service', () => {
         invites: null,
         passwordResets: null,
         entries: null,
+        entryImages: null,
         inventory: null,
         purses: null,
         combat: null

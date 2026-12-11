@@ -9,7 +9,7 @@ import { of } from 'rxjs';
 
 import { ItemRarity, ItemStatus, PARTY_OWNER_ID } from '@core/models';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectPlayerEntries, selectPlayerMode } from '@store/codex/codex.selectors';
+import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
 import * as InventoryActions from '@store/inventory/inventory.actions';
 import { selectInventoryItems, selectInventoryLoading } from '@store/inventory/inventory.selectors';
 import * as PursesActions from '@store/purses/purses.actions';
@@ -47,10 +47,11 @@ describe('InventoryComponent', () => {
         store.overrideSelector(selectInventoryLoading, false);
         store.overrideSelector(selectPlayerEntries, [PLAYER]);
         store.overrideSelector(selectGoldByOwner, { [PARTY_OWNER_ID]: 120 });
-        store.overrideSelector(selectPlayerMode, false);
+        store.overrideSelector(selectCanEditCampaignContent, true);
 
         fixture = TestBed.createComponent(InventoryComponent);
         component = fixture.componentInstance;
+        store.refreshState();
     });
 
     it('should request the inventory and purses on init', () => {
@@ -590,9 +591,9 @@ describe('InventoryComponent', () => {
         expect(dispatchSpy).not.toHaveBeenCalled();
     });
 
-    it('should hide the add-item form in player mode', () => {
+    it('should hide the add-item form when the viewer cannot edit campaign content', () => {
         // Arrange
-        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditCampaignContent, false);
         store.refreshState();
 
         // Act
@@ -602,9 +603,9 @@ describe('InventoryComponent', () => {
         expect(fixture.nativeElement.querySelector('.cdx-inventory-form')).toBeNull();
     });
 
-    it('should hide the delete button for items in player mode', () => {
+    it('should hide the delete button when the viewer cannot edit campaign content', () => {
         // Arrange
-        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditCampaignContent, false);
         store.refreshState();
 
         // Act
@@ -614,9 +615,9 @@ describe('InventoryComponent', () => {
         expect(fixture.nativeElement.querySelector('[aria-label="Delete item"]')).toBeNull();
     });
 
-    it('should disable quantity, gold and flag controls in player mode', () => {
+    it('should disable quantity, gold and flag controls when the viewer cannot edit campaign content', () => {
         // Arrange
-        store.overrideSelector(selectPlayerMode, true);
+        store.overrideSelector(selectCanEditCampaignContent, false);
         store.refreshState();
 
         // Act
@@ -635,7 +636,15 @@ describe('InventoryComponent', () => {
         expect(goldInput.disabled).toBe(true);
     });
 
-    it('should show the add-item form and delete button outside player mode', () => {
+    it('debug selector', () => {
+        store.overrideSelector(selectCanEditCampaignContent, true);
+        store.refreshState();
+        fixture.detectChanges();
+        console.log('signal value', component['canEditCampaignContent']());
+        expect(component['canEditCampaignContent']()).toBe(true);
+    });
+
+    it('should show the add-item form and delete button when the viewer can edit campaign content', () => {
         // Act
         fixture.detectChanges();
 

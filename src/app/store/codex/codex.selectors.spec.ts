@@ -2,6 +2,8 @@ import { ApiCallStatus, CodexSection, EntryVisibility } from '@core/models';
 import { buildEntry, buildSummary } from '@testing/entry.fixtures';
 import {
     selectActiveSection,
+    selectCanEditCampaignContent,
+    selectCanEditEntries,
     selectEntryLoading,
     selectEntryTitles,
     selectError,
@@ -96,9 +98,27 @@ describe('codexSelectors', () => {
         const state = buildState({ dmPreview: false });
 
         expect(selectPlayerMode.projector(state, 'player')).toBe(true);
+        expect(selectPlayerMode.projector(state, 'player-plus')).toBe(true);
         expect(selectPlayerMode.projector({ ...state, dmPreview: true }, 'dm')).toBe(true);
         expect(selectPlayerMode.projector(state, 'dm')).toBe(false);
         expect(selectPlayerMode.projector(state, null)).toBe(false);
+    });
+
+    it('should allow campaign content editing for DMs and Player+ accounts but not while previewing', () => {
+        const state = buildState({ dmPreview: false });
+
+        expect(selectCanEditCampaignContent.projector(state, 'dm')).toBe(true);
+        expect(selectCanEditCampaignContent.projector(state, 'player-plus')).toBe(true);
+        expect(selectCanEditCampaignContent.projector(state, 'player')).toBe(false);
+        expect(selectCanEditCampaignContent.projector({ ...state, dmPreview: true }, 'dm')).toBe(false);
+        expect(selectCanEditCampaignContent.projector(state, null)).toBe(false);
+    });
+
+    it('should use the same permission for entry editing and the wider Player+ content permissions', () => {
+        const state = buildState({ dmPreview: false });
+
+        expect(selectCanEditEntries).toBe(selectCanEditCampaignContent);
+        expect(selectCanEditEntries.projector(state, 'player-plus')).toBe(true);
     });
 
     it('should hide DM-only entries in player mode', () => {

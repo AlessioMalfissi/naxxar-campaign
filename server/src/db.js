@@ -39,6 +39,9 @@ export const connectToMongo = async ({ uri, dbName }) => {
     await entries.createIndex({ campaignId: 1, section: 1, status: 1 });
     await entries.createIndex({ campaignId: 1, tags: 1 });
 
+    const entryImages = db.collection('entry_images');
+    await entryImages.createIndex({ campaignId: 1 });
+
     const inventory = db.collection('inventory');
     await inventory.createIndex({ campaignId: 1, name: 1 });
 
@@ -56,6 +59,7 @@ export const connectToMongo = async ({ uri, dbName }) => {
         passwordResets,
         emailConfirmations,
         entries,
+        entryImages,
         inventory,
         purses,
         combat

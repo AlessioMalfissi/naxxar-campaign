@@ -17,7 +17,8 @@ const buildSummary = (id: string, title: string): ICodexEntrySummary => ({
     author: 'DM',
     updatedAt: '2026-08-25T09:00:00.000Z',
     fields: {},
-    excerpt: ''
+    excerpt: '',
+    imageUpdatedAt: null
 });
 
 const buildEntry = (id: string, title: string): ICodexEntry => ({ ...buildSummary(id, title), body: '# Body' });
@@ -253,6 +254,25 @@ describe('codexReducer', () => {
         // Assert
         expect(state.entries[0].favourite).toBe(true);
         expect(state.openEntry?.favourite).toBe(true);
+    });
+
+    it('should update the image time on the list and the open entry', () => {
+        // Arrange
+        const entry = buildEntry('npcs:vaelith-corrun', 'Vaelith Corrun');
+        const opened = codexReducer(
+            { ...INITIAL_CODEX_STATE, entries: [buildSummary(entry.id, entry.title)] },
+            CodexActions.loadEntry.success({ entry })
+        );
+
+        // Act
+        const state = codexReducer(
+            opened,
+            CodexActions.entryImageChanged({ id: entry.id, imageUpdatedAt: '2026-08-26T00:00:00.000Z' })
+        );
+
+        // Assert
+        expect(state.entries[0].imageUpdatedAt).toBe('2026-08-26T00:00:00.000Z');
+        expect(state.openEntry?.imageUpdatedAt).toBe('2026-08-26T00:00:00.000Z');
     });
 
     it('should store the requested filters', () => {

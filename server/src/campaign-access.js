@@ -70,3 +70,24 @@ export const assertCampaignDm = (req) => {
         throw new HttpError(403, 'Only the DM can change campaign content.');
     }
 };
+
+// A Player+ may change the party-facing content - ordinary entries, inventory, purses and combat -
+// but not DM-only content, entry deletion, member management or invites.
+export const assertCampaignContentEditor = (req) => {
+    if (req.campaign === undefined || req.campaign === null) {
+        throw new HttpError(404, 'Campaign not found.');
+    }
+    if (req.campaign.role !== 'dm' && req.campaign.role !== 'player-plus') {
+        throw new HttpError(403, 'Only the DM or a Player+ can change campaign content.');
+    }
+};
+
+// Entry routes report a more specific message because Player+ editing is limited to player-visible entries.
+export const assertCampaignEntryEditor = (req) => {
+    if (req.campaign === undefined || req.campaign === null) {
+        throw new HttpError(404, 'Campaign not found.');
+    }
+    if (req.campaign.role !== 'dm' && req.campaign.role !== 'player-plus') {
+        throw new HttpError(403, 'Only the DM or a Player+ can change entries.');
+    }
+};

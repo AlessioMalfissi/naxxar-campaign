@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { assertCampaignDm } from './campaign-access.js';
+import { assertCampaignContentEditor } from './campaign-access.js';
 import { HttpError } from './http-error.js';
 
 const normalizeGold = (value) => {
@@ -24,7 +24,7 @@ export const createPursesRouter = (collection) => {
 
     router.put('/:owner', async (req, res, next) => {
         try {
-            assertCampaignDm(req);
+            assertCampaignContentEditor(req);
             const { owner } = req.params;
             const gold = normalizeGold((req.body ?? {}).gold);
             if (gold === null) {

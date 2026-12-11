@@ -196,6 +196,69 @@ describe('CodexApiService', () => {
         expect(error!.message).toBe('That name is already taken in this section.');
     });
 
+    it('should PUT an entry image and return the new version stamp', () => {
+        // Arrange
+        let result: { id: string; imageUpdatedAt: string } | null = null;
+
+        // Act
+        service
+            .uploadEntryImage('npcs:vaelith-corrun', 'data:image/png;base64,AAAA')
+            .subscribe((response) => (result = response));
+        const request = httpMock.expectOne('/api/campaigns/naxxar/entries/npcs/vaelith-corrun/image');
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual({ image: 'data:image/png;base64,AAAA' });
+        request.flush({ imageUpdatedAt: '2026-08-26T00:00:00.000Z' });
+
+        // Assert
+        expect(result).toEqual({ id: 'npcs:vaelith-corrun', imageUpdatedAt: '2026-08-26T00:00:00.000Z' });
+    });
+
+    it('should DELETE an entry image', () => {
+        // Arrange
+        let result: { id: string; imageUpdatedAt: null } | null = null;
+
+        // Act
+        service.removeEntryImage('npcs:vaelith-corrun').subscribe((response) => (result = response));
+        const request = httpMock.expectOne('/api/campaigns/naxxar/entries/npcs/vaelith-corrun/image');
+        expect(request.request.method).toBe('DELETE');
+        request.flush(null);
+
+        // Assert
+        expect(result).toEqual({ id: 'npcs:vaelith-corrun', imageUpdatedAt: null });
+    });
+
+    it('should surface the image upload error from the server', () => {
+        // Arrange
+        let error: Error | null = null;
+
+        // Act
+        service.uploadEntryImage('npcs:vaelith-corrun', 'not-an-image').subscribe({
+            error: (thrown: Error) => (error = thrown)
+        });
+        httpMock
+            .expectOne('/api/campaigns/naxxar/entries/npcs/vaelith-corrun/image')
+            .flush(
+                { error: 'The image must be a PNG, JPEG, WebP or GIF file.' },
+                { status: 400, statusText: 'Bad Request' }
+            );
+
+        // Assert
+        expect(error!.message).toBe('The image must be a PNG, JPEG, WebP or GIF file.');
+    });
+
+    it('should fail fast for a malformed entry id when uploading an image', () => {
+        // Arrange
+        let error: Error | null = null;
+
+        // Act
+        service.uploadEntryImage('not-a-valid-id', 'data:image/png;base64,AAAA').subscribe({
+            error: (thrown: Error) => (error = thrown)
+        });
+
+        // Assert
+        expect(error!.message).toBe('Invalid entry id.');
+    });
+
     it('should DELETE the entry by section and slug', () => {
         // Arrange
         let deletedId = '';

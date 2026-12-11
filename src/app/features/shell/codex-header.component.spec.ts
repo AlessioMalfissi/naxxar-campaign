@@ -236,6 +236,19 @@ describe('CodexHeaderComponent', () => {
         expect(badge.textContent).toContain('Player view');
     });
 
+    it('should show a Player+ badge for Player+ accounts', () => {
+        // Arrange
+        store.overrideSelector(selectActiveRole, 'player-plus');
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        const badge: HTMLElement = fixture.nativeElement.querySelector('.cdx-header-badge');
+        expect(badge.textContent).toContain('Player+ view');
+    });
+
     it('should show a super admin badge when the account is a super admin', () => {
         // Arrange
         store.overrideSelector(selectUser, {

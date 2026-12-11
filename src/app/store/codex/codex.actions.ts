@@ -28,6 +28,11 @@ export const createEntry = createApiAction<
 
 export const deleteEntry = createApiAction<{ id: string }, { id: string }>(SOURCE, 'delete entry');
 
+export const entryImageChanged = createAction(
+    `[${SOURCE}] entry image changed`,
+    props<{ id: string; imageUpdatedAt: string | null }>()
+);
+
 export const sectionOpened = createAction(`[${SOURCE}] section opened`, props<{ section: CodexSection }>());
 
 export const entryClosed = createAction(`[${SOURCE}] entry closed`);

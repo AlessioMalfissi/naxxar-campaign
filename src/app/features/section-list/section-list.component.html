@@ -63,8 +63,15 @@
                     (click)="openSummary(entry)"
                     (keydown.enter)="openSummary(entry)"
                 >
-                    <h2 class="cdx-card-title">{{ entry.title }}</h2>
-                    <span class="cdx-card-status">{{ entry.status }}</span>
+                    <div class="cdx-card-head">
+                        <div class="cdx-card-heading">
+                            <h2 class="cdx-card-title">{{ entry.title }}</h2>
+                            <span class="cdx-card-status">{{ entry.status }}</span>
+                        </div>
+                        @if (imageUrlFor(entry); as src) {
+                            <img class="cdx-card-thumb" [src]="src" [alt]="entry.title" loading="lazy" />
+                        }
+                    </div>
                     <p class="cdx-card-excerpt">{{ entry.excerpt }}</p>
                     <div class="cdx-card-tags">
                         @for (tag of entry.tags; let i = $index; track i) {

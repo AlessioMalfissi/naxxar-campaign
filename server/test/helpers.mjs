@@ -50,6 +50,7 @@ export const buildApp = ({ collections: overrides = {}, services = {}, config = 
         passwordResets: createFakeCollection([]),
         emailConfirmations: createFakeCollection([]),
         entries: createFakeCollection([]),
+        entryImages: createFakeCollection([]),
         inventory: createFakeCollection([]),
         purses: createFakeCollection([]),
         combat: createFakeCollection([]),

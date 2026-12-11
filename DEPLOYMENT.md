@@ -418,6 +418,7 @@ Run these checks immediately after the first deploy and after every significant 
 ### 9.3 Campaign checks
 
 - [ ] A player can read content but cannot edit it.
+- [ ] A Player+ can create and edit player-visible entries, inventory, purses, and combat, but cannot open or change DM-only entries, delete entries, or manage members or invites.
 - [ ] A DM can create, edit, and delete entries, inventory, purses, and combat.
 - [ ] A super admin can access every campaign (if configured).
 - [ ] Live combat updates arrive in a second browser tab over WebSocket.

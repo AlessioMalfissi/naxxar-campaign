@@ -245,6 +245,7 @@ export const GUEST_ENTRIES: readonly ICodexEntry[] = [
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-25T09:12:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             race: 'Half-elf',
             role: 'Broker of debts',
@@ -284,6 +285,7 @@ Vaelith already sold the party's names to [[organizations:ashen-choir]] in sessi
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-21T20:40:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             race: 'Human',
             role: 'Voice of the Ashen choir',
@@ -315,6 +317,7 @@ She does not raise her voice. She has never needed to. The choir sings and the c
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-18T11:05:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             race: 'Half-orc',
             role: 'Fence and fixer',
@@ -343,6 +346,7 @@ Ran the pawn stall at the low end of Emberfall road until session 13. Has not be
         visibility: EntryVisibility.Revealed,
         author: 'Ben',
         updatedAt: '2026-08-24T19:44:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             player: 'Ben',
             character: 'Tessaly Oakhand',
@@ -374,6 +378,7 @@ Trained by the choir before it turned. She still sings their hymns when she thin
         visibility: EntryVisibility.Revealed,
         author: 'Marta',
         updatedAt: '2026-08-25T08:02:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             player: 'Marta',
             character: 'Serrik Vane',
@@ -404,6 +409,7 @@ Grew up running writs for the ledger. Left owing more than money.
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-22T15:30:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             type: 'Settlement',
             parent: 'places:emberfall-road',
@@ -437,6 +443,7 @@ Built on the cooled crust of the first burning. Nine districts, one debt, and a 
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-17T13:10:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             type: 'Region',
             parent: '',
@@ -460,6 +467,7 @@ The only paved approach to Ashfall. Toll posts every nine miles, each one owned 
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-23T10:55:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             type: 'Merchant house',
             headquarters: 'places:ashfall-city',
@@ -487,6 +495,7 @@ Lends against property, reputation, and - in three recorded cases - memory. Hold
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-24T21:15:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             type: 'Cult',
             headquarters: 'places:ashfall-city',
@@ -514,6 +523,7 @@ They sing the city's debts into forgetting. What they take is not paid back and 
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-08-18T22:30:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             session: '13',
             inWorldDate: '14th of Cinderfall',
@@ -541,6 +551,7 @@ The pawn stall burned at second bell. [[npcs:grum-the-broker]] did not come out,
         visibility: EntryVisibility.Dm,
         author: 'DM',
         updatedAt: '2026-08-25T09:40:00.000Z',
+        imageUpdatedAt: null,
         fields: {
             session: '14',
             inWorldDate: '15th of Cinderfall',
@@ -572,6 +583,7 @@ If they hand the volume to Vaelith he burns his own name out of it first. That i
         visibility: EntryVisibility.Revealed,
         author: 'DM',
         updatedAt: '2026-10-19T00:00:00.000Z',
+        imageUpdatedAt: null,
         fields: {},
         excerpt: 'A short rest lasts one hour.',
         body: `# Short rests take one hour
@@ -593,7 +605,8 @@ const toSummary = (entry: ICodexEntry): ICodexEntrySummary => ({
     author: entry.author,
     updatedAt: entry.updatedAt,
     fields: entry.fields,
-    excerpt: entry.excerpt
+    excerpt: entry.excerpt,
+    imageUpdatedAt: entry.imageUpdatedAt ?? null
 });
 
 // Guests are players, so DM-only entries never leave the mocked API.

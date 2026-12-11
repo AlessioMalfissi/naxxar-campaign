@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import request from 'supertest';
 
 import { encounterId, MAX_COMBATANTS } from '../src/combat.js';
-import { addCampaign, addUser, buildApp, campaignPath } from './helpers.mjs';
+import { addCampaign, addMember, addUser, buildApp, campaignPath } from './helpers.mjs';
 
 const goblin = (overrides = {}) => ({
     id: 'goblin-1',
@@ -27,10 +27,15 @@ const buildFixture = async () => {
     const context = buildApp();
     const dm = await addUser(context.users, { email: 'dm@example.com' });
     const player = await addUser(context.users, { email: 'player@example.com', displayName: 'Player' });
+    const playerPlus = await addUser(context.users, {
+        email: 'playerplus@example.com',
+        displayName: 'Player Plus'
+    });
     const campaign = await addCampaign(context.campaigns, context.memberships, { dm, players: [player] });
+    await addMember(context.memberships, campaign, playerPlus, 'player-plus');
     const other = await addCampaign(context.campaigns, context.memberships, { slug: 'other', name: 'Other', dm });
 
-    return { ...context, dm, player, campaign, other };
+    return { ...context, dm, player, playerPlus, campaign, other };
 };
 
 const loginAs = async (app, email) => {
@@ -288,6 +293,23 @@ test('players can read combat but not write it', async () => {
         (await agent.put(campaignPath(context.campaign, '/combat')).send({ round: 0, combatants: [] })).status,
         403
     );
+});
+
+test('a Player+ can write combat', async () => {
+    const context = await buildFixture();
+    const agent = await loginAs(context.app, 'playerplus@example.com');
+
+    const response = await agent
+        .put(campaignPath(context.campaign, '/combat'))
+        .send({ round: 1, turnId: 'goblin-1', combatants: [goblin()] });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, {
+        revision: 1,
+        round: 1,
+        turnId: 'goblin-1',
+        combatants: [goblin()]
+    });
 });
 
 test('combat requires a session', async () => {

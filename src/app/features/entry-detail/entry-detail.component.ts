@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    ElementRef,
+    inject,
+    signal,
+    viewChild
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -18,17 +27,20 @@ import {
     SectionFieldKind,
     ViewMode
 } from '@core/models';
+import { CodexApiService } from '@core/services/codex-api.service';
 import { MarkdownExportService } from '@core/services/markdown-export.service';
 import { MarkdownCommand } from '@core/services/markdown-command.service';
 import { MarkdownRendererService } from '@core/services/markdown-renderer.service';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { formatEuropeanDate, formatEuropeanDateTime } from '@core/utils/date-format.util';
+import { entryImageUrl, prepareEntryImage } from '@core/utils/entry-image.util';
 import { buildEntryId, formatReferenceValue, parseEntryId } from '@core/utils/entry-id.util';
 import { ICreateEntryResult } from '@shared/modal/i-modal';
 import { ModalService } from '@shared/modal/modal.service';
 import { selectActiveRole } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
 import {
+    selectCanEditEntries,
     selectEntryLoading,
     selectEntryTitles,
     selectOpenEntry,
@@ -74,6 +86,7 @@ export class EntryDetailComponent {
     private readonly router = inject(Router);
     private readonly renderer = inject(MarkdownRendererService);
     private readonly campaignContext = inject(CampaignContextService);
+    private readonly codexApi = inject(CodexApiService);
     private readonly exportService = inject(MarkdownExportService);
     private readonly modalService = inject(ModalService);
     private readonly destroyRef = inject(DestroyRef);
@@ -92,7 +105,31 @@ export class EntryDetailComponent {
     protected readonly isDirty = toSignal(this.store.select(selectIsDirty), { initialValue: false });
     protected readonly playerMode = toSignal(this.store.select(selectPlayerMode), { initialValue: false });
     protected readonly role = toSignal(this.store.select(selectActiveRole), { initialValue: null });
-    protected readonly isPlayer = computed(() => this.role() === 'player');
+    protected readonly canEditEntries = toSignal(this.store.select(selectCanEditEntries), { initialValue: false });
+    protected readonly canEditEntry = computed(() => {
+        const entry = this.entry();
+        if (entry === null || !this.canEditEntries()) {
+            return false;
+        }
+
+        return this.role() === 'dm' || entry.visibility !== EntryVisibility.Dm;
+    });
+    protected readonly canDeleteEntry = computed(() => this.canEditEntry() && this.role() === 'dm');
+    protected readonly supportsImage = computed(() => {
+        const entry = this.entry();
+        return entry !== null && findSectionDefinition(entry.section).supportsImage;
+    });
+    protected readonly canEditImage = computed(() => this.canEditEntry() && this.supportsImage());
+    protected readonly imageUrl = computed(() => {
+        const entry = this.entry();
+        if (entry === null || !this.supportsImage()) {
+            return null;
+        }
+
+        return entryImageUrl(this.campaignContext.baseUrl(), entry);
+    });
+    protected readonly imageBusy = signal(false);
+    protected readonly imageError = signal<string | null>(null);
     protected readonly loading = toSignal(this.store.select(selectEntryLoading), { initialValue: false });
     protected readonly lastSavedAt = toSignal(this.store.select(selectLastSavedAt), { initialValue: null });
     protected readonly lastSavedBy = toSignal(this.store.select(selectLastSavedBy), { initialValue: null });
@@ -105,6 +142,7 @@ export class EntryDetailComponent {
 
     private readonly titles = toSignal(this.store.select(selectEntryTitles), { initialValue: EMPTY_TITLES });
     private readonly editor = viewChild(MarkdownEditorComponent);
+    private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
     protected readonly sectionLabel = computed<string>(() => {
         const entry = this.entry();
@@ -226,6 +264,7 @@ export class EntryDetailComponent {
                 statuses: definition.statuses,
                 fields: definition.fields,
                 confirmLabel: 'Save changes',
+                canSetDmVisibility: this.role() === 'dm',
                 values: {
                     title: entry.title,
                     status: entry.status,
@@ -271,6 +310,69 @@ export class EntryDetailComponent {
         }
 
         this.exportService.download({ ...entry, body: this.draftBody() } as ICodexEntry);
+    }
+
+    protected chooseImage(): void {
+        this.imageInput()?.nativeElement.click();
+    }
+
+    protected onImageSelected(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0] ?? null;
+        input.value = '';
+
+        const entry = this.entry();
+        if (file === null || entry === null || !this.canEditImage()) {
+            return;
+        }
+
+        this.imageBusy.set(true);
+        this.imageError.set(null);
+        prepareEntryImage(file)
+            .then((image) => {
+                this.codexApi
+                    .uploadEntryImage(entry.id, image)
+                    .pipe(takeUntilDestroyed(this.destroyRef))
+                    .subscribe({
+                        next: ({ id, imageUpdatedAt }) => {
+                            this.store.dispatch(CodexActions.entryImageChanged({ id, imageUpdatedAt }));
+                            this.imageBusy.set(false);
+                        },
+                        error: (error: Error) => {
+                            this.imageError.set(error.message);
+                            this.imageBusy.set(false);
+                        }
+                    });
+            })
+            .catch((error: unknown) => {
+                this.imageError.set(
+                    error instanceof Error ? error.message : "Couldn't read that image. Try another file."
+                );
+                this.imageBusy.set(false);
+            });
+    }
+
+    protected removeImage(): void {
+        const entry = this.entry();
+        if (entry === null || !this.canEditImage()) {
+            return;
+        }
+
+        this.imageBusy.set(true);
+        this.imageError.set(null);
+        this.codexApi
+            .removeEntryImage(entry.id)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: ({ id, imageUpdatedAt }) => {
+                    this.store.dispatch(CodexActions.entryImageChanged({ id, imageUpdatedAt }));
+                    this.imageBusy.set(false);
+                },
+                error: (error: Error) => {
+                    this.imageError.set(error.message);
+                    this.imageBusy.set(false);
+                }
+            });
     }
 
     protected deleteEntry(): void {

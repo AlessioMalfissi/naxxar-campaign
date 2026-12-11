@@ -18,6 +18,7 @@ export const createApp = (
         passwordResets,
         emailConfirmations,
         entries,
+        entryImages,
         inventory,
         purses,
         combat
@@ -37,7 +38,8 @@ export const createApp = (
         app.set('trust proxy', config.trustProxy);
     }
 
-    app.use(express.json());
+    // Entry images travel as data URLs inside JSON, so the body limit is larger than the default.
+    app.use(express.json({ limit: '8mb' }));
     app.use(originCheck(config.appOrigin));
     app.use(loadSession({ sessions, users }));
 
@@ -100,6 +102,7 @@ export const createApp = (
             invites,
             users,
             entries,
+            entryImages,
             inventory,
             purses,
             combat,
@@ -122,12 +125,14 @@ export const createApp = (
 
     // Express only recognizes this as error-handling middleware because it declares 4 params.
     app.use((error, req, res, next) => {
-        const status = error instanceof HttpError ? error.status : 500;
+        const status = error instanceof HttpError ? error.status : error?.type === 'entity.too.large' ? 413 : 500;
         if (status === 500) {
             console.error(error);
         }
 
-        res.status(status).json({ error: status === 500 ? 'Something went wrong.' : error.message });
+        const message =
+            status === 500 ? 'Something went wrong.' : status === 413 ? 'That request is too large.' : error.message;
+        res.status(status).json({ error: message });
     });
 
     return app;

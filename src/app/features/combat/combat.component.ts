@@ -33,7 +33,7 @@ import {
     rollD20
 } from '@core/utils/combat.util';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectPlayerEntries, selectPlayerMode } from '@store/codex/codex.selectors';
+import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
 import * as CombatActions from '@store/combat/combat.actions';
 import {
     selectActiveTurnId,
@@ -86,7 +86,9 @@ export class CombatComponent implements OnInit {
     protected readonly error = toSignal(this.store.select(selectCombatError), { initialValue: null });
     protected readonly live = toSignal(this.store.select(selectCombatLive), { initialValue: false });
     protected readonly players = toSignal(this.store.select(selectPlayerEntries), { initialValue: [] });
-    protected readonly playerMode = toSignal(this.store.select(selectPlayerMode), { initialValue: false });
+    protected readonly canEditCampaignContent = toSignal(this.store.select(selectCanEditCampaignContent), {
+        initialValue: false
+    });
 
     protected readonly enemyForm = new FormGroup({
         name: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),

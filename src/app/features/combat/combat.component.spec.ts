@@ -8,7 +8,7 @@ import { of } from 'rxjs';
 import { COMBAT_CONDITIONS, CombatantKind, DEFAULT_COMBATANT_COLORS, ICombatant } from '@core/models';
 import { EMPTY_ENCOUNTER } from '@core/utils/combat.util';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectPlayerEntries, selectPlayerMode } from '@store/codex/codex.selectors';
+import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
 import * as CombatActions from '@store/combat/combat.actions';
 import {
     selectActiveTurnId,
@@ -58,8 +58,8 @@ describe('CombatComponent', () => {
         store.refreshState();
     };
 
-    const setPlayerMode = (playerMode: boolean): void => {
-        store.overrideSelector(selectPlayerMode, playerMode);
+    const setReadOnly = (readOnly: boolean): void => {
+        store.overrideSelector(selectCanEditCampaignContent, !readOnly);
         store.refreshState();
     };
 
@@ -91,10 +91,11 @@ describe('CombatComponent', () => {
         store.overrideSelector(selectCombatError, null);
         store.overrideSelector(selectCombatLive, false);
         store.overrideSelector(selectPlayerEntries, [TESSALY, SERRIK]);
-        store.overrideSelector(selectPlayerMode, false);
+        store.overrideSelector(selectCanEditCampaignContent, true);
 
         fixture = TestBed.createComponent(CombatComponent);
         component = fixture.componentInstance;
+        store.refreshState();
     });
 
     it('should request the encounter on init', () => {
@@ -539,7 +540,7 @@ describe('CombatComponent', () => {
         fixture.detectChanges();
 
         // Act
-        setPlayerMode(true);
+        setReadOnly(true);
         fixture.detectChanges();
         const row = fixture.nativeElement.querySelector('.cdx-combat-row') as HTMLElement;
 
@@ -634,7 +635,7 @@ describe('CombatComponent', () => {
     it('should not allow editing conditions in player view', () => {
         // Arrange
         setTurnOrder([buildCombatant({ conditions: [{ name: 'Prone', rounds: null }] })]);
-        setPlayerMode(true);
+        setReadOnly(true);
 
         // Act
         fixture.detectChanges();
@@ -842,7 +843,7 @@ describe('CombatComponent', () => {
         fixture.detectChanges();
 
         // Act
-        setPlayerMode(true);
+        setReadOnly(true);
         fixture.detectChanges();
 
         // Assert
@@ -887,7 +888,7 @@ describe('CombatComponent', () => {
         fixture.detectChanges();
 
         // Act
-        setPlayerMode(true);
+        setReadOnly(true);
         fixture.detectChanges();
         const rows = fixture.nativeElement.querySelectorAll('.cdx-combat-row') as NodeListOf<HTMLElement>;
 
@@ -1015,7 +1016,7 @@ describe('CombatComponent', () => {
         ]);
 
         // Act
-        setPlayerMode(true);
+        setReadOnly(true);
         fixture.detectChanges();
         const row = fixture.nativeElement.querySelector('.cdx-combat-row') as HTMLElement;
         const pools = row.querySelectorAll('.cdx-combat-legendary-pool') as NodeListOf<HTMLElement>;

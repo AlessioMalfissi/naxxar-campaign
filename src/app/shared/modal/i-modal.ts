@@ -35,6 +35,8 @@ export interface ICreateEntryModalData {
     fields: ICreateEntryFieldConfig[];
     confirmLabel: string;
     values?: ICreateEntryResult;
+    // Player+ accounts may only work with entries visible to players, so the DM-only option is hidden.
+    canSetDmVisibility?: boolean;
 }
 
 export interface IConditionModalData {

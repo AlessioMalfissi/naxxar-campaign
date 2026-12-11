@@ -121,6 +121,7 @@ export const createCampaignRouter = ({
     invites,
     users,
     entries,
+    entryImages,
     inventory,
     purses,
     combat,
@@ -174,8 +175,8 @@ export const createCampaignRouter = ({
             const userId = req.params.userId;
             const role = (req.body ?? {}).role;
 
-            if (role !== 'dm' && role !== 'player') {
-                throw new HttpError(400, 'Role must be either "dm" or "player".');
+            if (role !== 'dm' && role !== 'player' && role !== 'player-plus') {
+                throw new HttpError(400, 'Role must be "dm", "player" or "player-plus".');
             }
             if (userId === req.auth.user._id) {
                 throw new HttpError(400, 'You cannot change your own campaign role.');
@@ -214,7 +215,7 @@ export const createCampaignRouter = ({
 
     router.use('/invites', requireCampaignDm, createCampaignInvitesRouter({ invites, config }));
 
-    router.use('/entries', createEntriesRouter(entries));
+    router.use('/entries', createEntriesRouter(entries, { images: entryImages }));
     router.use('/inventory', createInventoryRouter(inventory));
     router.use('/purses', createPursesRouter(purses));
     router.use('/combat', createCombatRouter(combat, { onSaved: combatLive?.publish }));

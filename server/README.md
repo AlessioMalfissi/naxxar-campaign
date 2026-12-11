@@ -13,6 +13,7 @@ live in MongoDB:
 | `password_resets`     | Single-use reset tokens, stored hashed, with a one-hour expiry                                      |
 | `email_confirmations` | Single-use signup and email-change tokens, stored hashed, with a 24-hour expiry                     |
 | `entries`             | Codex entries, shaped like `ICodexEntry`, `_id` is `${campaignId}:${section}:${slug}`               |
+| `entry_images`        | One optional image per image-enabled entry, `_id` matches the entry id                              |
 | `inventory`           | Items, shaped like `IInventoryItem`, `_id` stays a UUID                                             |
 | `purses`              | Gold by owner, shaped like `IPurse`, `_id` is `${campaignId}:${owner}`                              |
 | `combat`              | One encounter per campaign, `_id` is `${campaignId}:current`                                        |
@@ -172,13 +173,14 @@ shared campaign; promote another member first. Shared campaigns are kept, while 
 | `POST`  | `/api/campaigns`                               | Body `{ name }`. Creates a campaign and makes the caller its `dm`. Name is 2-80 characters; slug is generated.                           |
 | `GET`   | `/api/campaigns/:campaignSlug`                 | `{ campaign }` for a member. `404` for a non-member, so campaign existence is not disclosed.                                             |
 | `GET`   | `/api/campaigns/:campaignSlug/members`         | Roster. Each user sees their own email; super admins see every email. Super admins carry `isSuperAdmin: true` and display as Support.    |
-| `PATCH` | `/api/campaigns/:campaignSlug/members/:userId` | DM only. Body `{ role: "dm" or "player" }`. Cannot change your own role or a super admin.                                                |
+| `PATCH` | `/api/campaigns/:campaignSlug/members/:userId` | DM only. Body `{ role: "dm", "player" or "player-plus" }`. Cannot change your own role or a super admin.                                 |
 | `GET`   | `/api/campaigns/:campaignSlug/invites`         | DM only. `{ invites: [{ createdAt, expiresAt, usedAt, status }] }`, newest first.                                                        |
 | `POST`  | `/api/campaigns/:campaignSlug/invites`         | DM only. Creates a seven-day, single-use invite. Returns `{ invite: { url, expiresAt } }` once - the URL is never listed again.          |
 
 Every campaign route runs an access check first. A missing campaign and a campaign the user has not
 joined both return `404 Campaign not found.`; a member whose role is too low gets
-`403 Only the DM can change campaign content.` An account with `isSuperAdmin: true` bypasses the
+`403 Only the DM or a Player+ can change campaign content.` Entry routes instead report
+`403 Only the DM or a Player+ can change entries.` An account with `isSuperAdmin: true` bypasses the
 membership lookup and resolves to an effective `dm` role in every campaign.
 
 Invites and password-reset tokens are stored hashed. Losing the database does not leak usable tokens,
@@ -190,42 +192,51 @@ All routes below require a session and a campaign membership. They are mounted u
 `/api/campaigns/:campaignSlug`; `entries`, `inventory`, `purses` and `combat` are scoped to that campaign
 server-side, so a client cannot address another campaign's data by changing an id.
 
-| Method   | Path                                          | Description                                                                                                 |
-| -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/campaigns/:slug/entries`                | List entry summaries (no `body`), optionally filtered. Players never see `visibility: dm` entries.          |
-| `GET`    | `/api/campaigns/:slug/entries/:section/:slug` | Fetch one entry including `body`. `404` if missing or DM-only for a player.                                 |
-| `POST`   | `/api/campaigns/:slug/entries`                | DM only. Create an entry; slug is derived from `title`. `409` on a duplicate in the section.                |
-| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug` | DM only. Replace an entry.                                                                                  |
-| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug` | DM only. Delete an entry. Idempotent.                                                                       |
-| `GET`    | `/api/campaigns/:slug/inventory`              | List every item, sorted by name.                                                                            |
-| `POST`   | `/api/campaigns/:slug/inventory`              | DM only. Create an item.                                                                                    |
-| `PATCH`  | `/api/campaigns/:slug/inventory/:id`          | DM only. Update item fields. `404` if missing.                                                              |
-| `DELETE` | `/api/campaigns/:slug/inventory/:id`          | DM only. Delete an item. Idempotent.                                                                        |
-| `GET`    | `/api/campaigns/:slug/purses`                 | List every purse that has been set.                                                                         |
-| `PUT`    | `/api/campaigns/:slug/purses/:owner`          | DM only. Create or replace the purse for `owner` with `{ gold }`.                                           |
-| `GET`    | `/api/campaigns/:slug/combat`                 | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`. |
-| `PUT`    | `/api/campaigns/:slug/combat`                 | DM only. Replace the encounter. Returns it with a new server-set `revision`.                                |
-| `GET`    | `/api/campaigns/:slug/combat/live`            | WebSocket upgrade for live encounter sync (see below).                                                      |
+| Method   | Path                                                | Description                                                                                                    |
+| -------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/campaigns/:slug/entries`                      | List entry summaries (no `body`), optionally filtered. Players and Player+ never see `visibility: dm` entries. |
+| `GET`    | `/api/campaigns/:slug/entries/:section/:slug`       | Fetch one entry including `body`. `404` if missing or DM-only for a player or Player+.                         |
+| `POST`   | `/api/campaigns/:slug/entries`                      | DM or Player+. Create an entry; slug is derived from `title`. `409` on a duplicate in the section.             |
+| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug`       | DM or Player+. Replace an entry. Player+ cannot touch or create DM-only entries.                               |
+| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug`       | DM only. Delete an entry. Idempotent.                                                                          |
+| `GET`    | `/api/campaigns/:slug/entries/:section/:slug/image` | The entry image bytes. Follows entry visibility, so DM-only images return `404` to players.                    |
+| `PUT`    | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Replace the image with `{ image }`, a PNG/JPEG/WebP/GIF data URL up to 5 MB.                    |
+| `DELETE` | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Remove the image.                                                                               |
+| `GET`    | `/api/campaigns/:slug/inventory`                    | List every item, sorted by name.                                                                               |
+| `POST`   | `/api/campaigns/:slug/inventory`                    | DM or Player+. Create an item.                                                                                 |
+| `PATCH`  | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Update item fields. `404` if missing.                                                           |
+| `DELETE` | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Delete an item. Idempotent.                                                                     |
+| `GET`    | `/api/campaigns/:slug/purses`                       | List every purse that has been set.                                                                            |
+| `PUT`    | `/api/campaigns/:slug/purses/:owner`                | DM or Player+. Create or replace the purse for `owner` with `{ gold }`.                                        |
+| `GET`    | `/api/campaigns/:slug/combat`                       | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`.    |
+| `PUT`    | `/api/campaigns/:slug/combat`                       | DM or Player+. Replace the encounter. Returns it with a new server-set `revision`.                             |
+| `GET`    | `/api/campaigns/:slug/combat/live`                  | WebSocket upgrade for live encounter sync (see below).                                                         |
 
 ### Role matrix
 
-| Capability                                | `dm` | `player` | super admin |
-| ----------------------------------------- | ---- | -------- | ----------- |
-| List/open joined campaigns                | yes  | yes      | all         |
-| Read entries, inventory, purses, combat   | yes  | yes      | yes         |
-| Read `visibility: dm` entries / DM blocks | yes  | no       | yes         |
-| Create/edit/delete entries                | yes  | no       | yes         |
-| Create/update/delete inventory and purses | yes  | no       | yes         |
-| Start/update/end combat                   | yes  | no       | yes         |
-| Open the live combat socket               | yes  | yes      | yes         |
-| See member email addresses                | own  | own      | all         |
-| Change another member's role              | yes  | no       | yes         |
-| Create/list campaign invites              | yes  | no       | yes         |
-| Create a new campaign                     | yes  | yes      | yes         |
-| Use the DM preview of the player view     | yes  | n/a      | yes         |
+| Capability                                | `dm` | `player-plus` | `player` | super admin |
+| ----------------------------------------- | ---- | ------------- | -------- | ----------- |
+| List/open joined campaigns                | yes  | yes           | yes      | all         |
+| Read entries, inventory, purses, combat   | yes  | yes           | yes      | yes         |
+| Read `visibility: dm` entries / DM blocks | yes  | no            | no       | yes         |
+| Create/edit player-visible entries        | yes  | yes           | no       | yes         |
+| Upload/remove images on player entries    | yes  | yes           | no       | yes         |
+| Create/edit/delete DM-only entries        | yes  | no            | no       | yes         |
+| Delete entries                            | yes  | no            | no       | yes         |
+| Create/update/delete inventory and purses | yes  | yes           | no       | yes         |
+| Start/update/end combat                   | yes  | yes           | no       | yes         |
+| Open the live combat socket               | yes  | yes           | yes      | yes         |
+| See member email addresses                | own  | own           | own      | all         |
+| Change another member's role              | yes  | no            | no       | yes         |
+| Create/list campaign invites              | yes  | no            | no       | yes         |
+| Create a new campaign                     | yes  | yes           | yes      | yes         |
+| Use the DM preview of the player view     | yes  | n/a           | n/a      | yes         |
 
 Players are read-only by role, not by hiding buttons: every write above is rejected by the API with
-`403`.
+`403`. Player+ gets the same read visibility as a player, plus entry creation/editing and full access
+to inventory, purses and combat. It is still rejected for DM-only entries, entry deletion, invites and
+member management. When a Player+ saves an entry that contains `:::dm` notes, the stored notes are
+preserved; changing the surrounding text or adding new DM-only notes requires the DM.
 
 `isSuperAdmin` is a flag on the user document, set only by `bootstrap superadmin` - no public route can
 grant it. Super admins do not appear in a campaign roster unless they also join it, but every campaign
@@ -250,8 +261,8 @@ curl "http://localhost:8000/api/campaigns/naxxar/entries?section=npcs&status=Ali
   --cookie "naxxar_session=<token>"
 ```
 
-The `visibility` query param is ignored for players: the server always adds `{ visibility: { $ne: 'dm' } }`
-so a hand-written request cannot reveal a DM entry.
+The `visibility` query param is ignored for players and Player+: the server always adds
+`{ visibility: { $ne: 'dm' } }` so a hand-written request cannot reveal a DM entry.
 
 ### Creating an entry
 

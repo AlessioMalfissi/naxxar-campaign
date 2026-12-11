@@ -1,4 +1,4 @@
-export type CampaignRole = 'dm' | 'player';
+export type CampaignRole = 'dm' | 'player' | 'player-plus';
 
 export interface ICampaignSummary {
     id: string;

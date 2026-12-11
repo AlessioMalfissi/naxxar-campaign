@@ -15,6 +15,7 @@ export interface ISectionDefinition {
     statuses: string[];
     fields: ISectionField[];
     listColumns: string[];
+    supportsImage: boolean;
 }
 
 export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
@@ -31,7 +32,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'disposition', label: 'Disposition', kind: 'text' },
             { key: 'firstAppearance', label: 'First appearance', kind: 'reference' }
         ],
-        listColumns: ['race', 'role']
+        listColumns: ['race', 'role'],
+        supportsImage: true
     },
     {
         section: CodexSection.Players,
@@ -47,7 +49,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'background', label: 'Background', kind: 'text' },
             { key: 'ties', label: 'Ties', kind: 'reference' }
         ],
-        listColumns: ['player', 'class']
+        listColumns: ['player', 'class'],
+        supportsImage: true
     },
     {
         section: CodexSection.Places,
@@ -60,7 +63,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'ruledBy', label: 'Ruled by', kind: 'reference' },
             { key: 'notableNpcs', label: 'Notable NPCs', kind: 'reference' }
         ],
-        listColumns: ['type', 'ruledBy']
+        listColumns: ['type', 'ruledBy'],
+        supportsImage: true
     },
     {
         section: CodexSection.Organizations,
@@ -74,7 +78,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'members', label: 'Members', kind: 'text' },
             { key: 'standing', label: 'Party standing', kind: 'text' }
         ],
-        listColumns: ['type', 'leader']
+        listColumns: ['type', 'leader'],
+        supportsImage: true
     },
     {
         section: CodexSection.Story,
@@ -87,7 +92,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'realDate', label: 'Real date', kind: 'date' },
             { key: 'attending', label: 'Attending', kind: 'text' }
         ],
-        listColumns: ['session', 'realDate']
+        listColumns: ['session', 'realDate'],
+        supportsImage: false
     },
     {
         section: CodexSection.HouseRules,
@@ -95,7 +101,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
         icon: 'gavel',
         statuses: ['In force', 'Retired'],
         fields: [],
-        listColumns: []
+        listColumns: [],
+        supportsImage: false
     }
 ];
 

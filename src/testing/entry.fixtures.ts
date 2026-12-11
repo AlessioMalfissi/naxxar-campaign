@@ -14,6 +14,7 @@ export const buildSummary = (overrides: Partial<ICodexEntrySummary> = {}): ICode
     updatedAt: '2026-08-25T09:00:00.000Z',
     fields: { race: 'Half-elf', role: 'Broker' },
     excerpt: 'Broker of debts in the Silver ledger.',
+    imageUpdatedAt: null,
     ...overrides
 });
 

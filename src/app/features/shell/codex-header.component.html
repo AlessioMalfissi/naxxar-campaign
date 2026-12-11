@@ -32,6 +32,13 @@
 
     @if (role() === 'player') {
         <span class="cdx-header-badge">Player view</span>
+    } @else if (role() === 'player-plus') {
+        <span
+            class="cdx-header-badge"
+            matTooltip="You can create and edit player-visible entries, inventory, purses and combat"
+        >
+            Player+ view
+        </span>
     } @else if (dmPreview()) {
         <button
             type="button"

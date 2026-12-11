@@ -58,7 +58,8 @@ export class ModalService {
                     statuses: data.statuses ?? [],
                     fields: data.fields ?? [],
                     confirmLabel: data.confirmLabel ?? 'Create entry',
-                    values: data.values
+                    values: data.values,
+                    canSetDmVisibility: data.canSetDmVisibility ?? true
                 }
             }
         );
@@ -75,7 +76,8 @@ export class ModalService {
                     statuses: data.statuses ?? [],
                     fields: data.fields ?? [],
                     confirmLabel: data.confirmLabel ?? 'Save changes',
-                    values: data.values
+                    values: data.values,
+                    canSetDmVisibility: data.canSetDmVisibility ?? true
                 }
             }
         );
