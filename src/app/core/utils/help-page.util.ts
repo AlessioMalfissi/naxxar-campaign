@@ -23,5 +23,9 @@ export const resolveHelpPage = (url: string): HelpPage | null => {
         return HelpPage.Members;
     }
 
+    if (segments[2] === 'maps') {
+        return HelpPage.Maps;
+    }
+
     return segments.length === 3 ? HelpPage.Section : HelpPage.Entry;
 };

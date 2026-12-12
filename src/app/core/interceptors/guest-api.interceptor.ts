@@ -11,6 +11,7 @@ import {
     GUEST_ENCOUNTER,
     GUEST_INVENTORY,
     GUEST_MEMBERS,
+    GUEST_MAPS,
     GUEST_PURSES,
     GUEST_READ_ONLY_MESSAGE,
     GUEST_USER,
@@ -85,6 +86,10 @@ export const guestApiInterceptor: HttpInterceptorFn = (request, next) => {
 
     if (path === `${DEMO_CAMPAIGN_PATH}/inventory`) {
         return of(ok(request, GUEST_INVENTORY));
+    }
+
+    if (path === `${DEMO_CAMPAIGN_PATH}/maps`) {
+        return of(ok(request, GUEST_MAPS));
     }
 
     if (path === `${DEMO_CAMPAIGN_PATH}/purses`) {

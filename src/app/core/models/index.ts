@@ -11,6 +11,7 @@ export * from './save-status.enum';
 export * from './view-mode.enum';
 export * from './i-auth';
 export * from './i-campaign';
+export * from './i-campaign-map';
 export * from './i-campaign-member';
 export * from './i-codex-entry';
 export * from './i-combat-live-event';

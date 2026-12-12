@@ -48,6 +48,11 @@ export const connectToMongo = async ({ uri, dbName }) => {
     const purses = db.collection('purses');
     const combat = db.collection('combat');
 
+    const maps = db.collection('maps');
+    await maps.createIndex({ campaignId: 1, name: 1 });
+    const mapImages = db.collection('map_images');
+    await mapImages.createIndex({ campaignId: 1 });
+
     return {
         client,
         databaseName: db.databaseName,
@@ -62,6 +67,8 @@ export const connectToMongo = async ({ uri, dbName }) => {
         entryImages,
         inventory,
         purses,
-        combat
+        combat,
+        maps,
+        mapImages
     };
 };

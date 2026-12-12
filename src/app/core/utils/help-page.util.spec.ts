@@ -26,13 +26,18 @@ describe('helpPageUtil', () => {
 
     it('should resolve the fixed campaign pages ahead of the section pattern', () => {
         // Arrange
-        const urls = ['/campaigns/naxxar/inventory', '/campaigns/naxxar/combat', '/campaigns/naxxar/members'];
+        const urls = [
+            '/campaigns/naxxar/inventory',
+            '/campaigns/naxxar/combat',
+            '/campaigns/naxxar/members',
+            '/campaigns/naxxar/maps'
+        ];
 
         // Act
         const pages = urls.map((url) => resolveHelpPage(url));
 
         // Assert
-        expect(pages).toEqual([HelpPage.Inventory, HelpPage.Combat, HelpPage.Members]);
+        expect(pages).toEqual([HelpPage.Inventory, HelpPage.Combat, HelpPage.Members, HelpPage.Maps]);
     });
 
     it('should ignore the query string and fragment', () => {

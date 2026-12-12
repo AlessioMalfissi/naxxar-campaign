@@ -21,7 +21,9 @@ export const createApp = (
         entryImages,
         inventory,
         purses,
-        combat
+        combat,
+        maps,
+        mapImages
     },
     { config, passwords, google = null, mailer = null, combatLive = null, rateLimiters = passThroughRateLimiters } = {}
 ) => {
@@ -39,7 +41,7 @@ export const createApp = (
     }
 
     // Entry images travel as data URLs inside JSON, so the body limit is larger than the default.
-    app.use(express.json({ limit: '8mb' }));
+    app.use(express.json({ limit: '16mb' }));
     app.use(originCheck(config.appOrigin));
     app.use(loadSession({ sessions, users }));
 
@@ -71,6 +73,8 @@ export const createApp = (
             inventory,
             purses,
             combat,
+            maps,
+            mapImages,
             config,
             rateLimiters
         })
@@ -106,6 +110,8 @@ export const createApp = (
             inventory,
             purses,
             combat,
+            maps,
+            mapImages,
             config,
             combatLive
         })

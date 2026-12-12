@@ -75,6 +75,10 @@ export const APP_ROUTES: Routes = [
                     import('@features/members/members.component').then((module) => module.MembersComponent)
             },
             {
+                path: 'maps',
+                loadComponent: () => import('@features/maps/maps.component').then((module) => module.MapsComponent)
+            },
+            {
                 path: ':section',
                 loadComponent: () =>
                     import('@features/section-list/section-list.component').then(

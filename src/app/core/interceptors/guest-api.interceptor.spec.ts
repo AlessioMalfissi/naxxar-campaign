@@ -115,7 +115,8 @@ describe('guestApiInterceptor', () => {
         ['/api/campaigns/demo/members', { members: expect.any(Array) }],
         ['/api/campaigns/demo/inventory', expect.any(Array)],
         ['/api/campaigns/demo/purses', expect.any(Array)],
-        ['/api/campaigns/demo/combat', expect.objectContaining({ revision: 4 })]
+        ['/api/campaigns/demo/combat', expect.objectContaining({ revision: 4 })],
+        ['/api/campaigns/demo/maps', expect.any(Array)]
     ])('should serve mocked data for %s', async (url, expected) => {
         // Act
         const result = await run('GET', url);

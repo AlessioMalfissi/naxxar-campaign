@@ -57,6 +57,8 @@ export const createInMemoryDb = async ({
         inventory: createInMemoryCollection(),
         purses: createInMemoryCollection(),
         combat: createInMemoryCollection(),
+        maps: createInMemoryCollection(),
+        mapImages: createInMemoryCollection(),
         devUser: { email: devDmEmail, password: devDmPassword, campaignSlug: slug }
     };
 };

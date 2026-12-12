@@ -54,6 +54,8 @@ export const buildApp = ({ collections: overrides = {}, services = {}, config = 
         inventory: createFakeCollection([]),
         purses: createFakeCollection([]),
         combat: createFakeCollection([]),
+        maps: createFakeCollection([]),
+        mapImages: createFakeCollection([]),
         ...overrides
     };
 

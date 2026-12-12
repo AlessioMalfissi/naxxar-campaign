@@ -6,6 +6,7 @@ import { createEntriesRouter } from './entries.js';
 import { createInventoryRouter } from './inventory.js';
 import { createCampaignInvitesRouter } from './invites.js';
 import { HttpError } from './http-error.js';
+import { createMapsRouter } from './maps.js';
 import { createPursesRouter } from './purses.js';
 import { loadCampaignAccess, requireCampaignDm } from './campaign-access.js';
 import { slugify } from './slugify.js';
@@ -125,6 +126,8 @@ export const createCampaignRouter = ({
     inventory,
     purses,
     combat,
+    maps,
+    mapImages,
     config,
     combatLive = null
 }) => {
@@ -219,6 +222,7 @@ export const createCampaignRouter = ({
     router.use('/inventory', createInventoryRouter(inventory));
     router.use('/purses', createPursesRouter(purses));
     router.use('/combat', createCombatRouter(combat, { onSaved: combatLive?.publish }));
+    router.use('/maps', createMapsRouter(maps, { images: mapImages, entries }));
 
     return router;
 };

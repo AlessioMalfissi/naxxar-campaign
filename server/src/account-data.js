@@ -107,7 +107,9 @@ export const deleteAccountData = async (
         entries,
         inventory,
         purses,
-        combat
+        combat,
+        maps,
+        mapImages
     }
 ) => {
     const { soloCampaignIds, blockedCampaignNames } = await findDeletionPlan(user, {
@@ -129,6 +131,8 @@ export const deleteAccountData = async (
             inventory.deleteMany({ campaignId }),
             purses.deleteMany({ campaignId }),
             combat.deleteMany({ campaignId }),
+            maps.deleteMany({ campaignId }),
+            mapImages.deleteMany({ campaignId }),
             invites.deleteMany({ campaignId }),
             memberships.deleteMany({ campaignId })
         ]);

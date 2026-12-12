@@ -11,8 +11,11 @@ import {
     IConfirmModalData,
     ICreateEntryModalData,
     ICreateEntryResult,
+    IMapDetailsModalData,
+    IMapDetailsResult,
     IPromptModalData
 } from './i-modal';
+import { MapDetailsModalComponent } from './map-details-modal.component';
 import { PromptModalComponent } from './prompt-modal.component';
 
 @Injectable({ providedIn: 'root' })
@@ -109,6 +112,22 @@ export class ModalService {
                     suggestions: data.suggestions ?? [],
                     confirmLabel: data.confirmLabel ?? 'Save condition',
                     condition: data.condition
+                }
+            }
+        );
+
+        return reference.closed.pipe(map((result) => result ?? null));
+    }
+
+    mapDetails(data: Partial<IMapDetailsModalData>): Observable<IMapDetailsResult | null> {
+        const reference = this.dialog.open<IMapDetailsResult | null, IMapDetailsModalData, MapDetailsModalComponent>(
+            MapDetailsModalComponent,
+            {
+                data: {
+                    title: data.title ?? 'New map',
+                    confirmLabel: data.confirmLabel ?? 'Create map',
+                    name: data.name ?? '',
+                    description: data.description ?? ''
                 }
             }
         );

@@ -1,0 +1,21 @@
+<div class="cdx-modal">
+    <h2 class="cdx-modal-title">{{ data.title }}</h2>
+    <mat-form-field appearance="outline" class="cdx-modal-field">
+        <mat-label>Map name</mat-label>
+        <input matInput [formControl]="name" placeholder="Ashfall and the Emberfall road" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="cdx-modal-field">
+        <mat-label>Short description</mat-label>
+        <textarea
+            matInput
+            rows="3"
+            [formControl]="description"
+            placeholder="What this map covers, in a sentence."
+        ></textarea>
+        <mat-hint align="end">{{ description.value.length }}/280</mat-hint>
+    </mat-form-field>
+    <div class="cdx-modal-actions">
+        <button mat-button type="button" (click)="cancel()">Cancel</button>
+        <button mat-flat-button type="button" (click)="confirm()">{{ data.confirmLabel }}</button>
+    </div>
+</div>

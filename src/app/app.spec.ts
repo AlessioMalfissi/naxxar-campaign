@@ -88,6 +88,7 @@ describe('APP_ROUTES', () => {
         const inventory = await findRoute(children, 'inventory')?.loadComponent?.();
         const combat = await findRoute(children, 'combat')?.loadComponent?.();
         const members = await findRoute(children, 'members')?.loadComponent?.();
+        const maps = await findRoute(children, 'maps')?.loadComponent?.();
 
         // Assert
         expect(shell?.name).toBe('CampaignShellComponent');
@@ -96,6 +97,7 @@ describe('APP_ROUTES', () => {
         expect(inventory?.name).toBe('InventoryComponent');
         expect(combat?.name).toBe('CombatComponent');
         expect(members?.name).toBe('MembersComponent');
+        expect(maps?.name).toBe('MapsComponent');
     });
 });
 
