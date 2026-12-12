@@ -17,6 +17,8 @@ live in MongoDB:
 | `inventory`           | Items, shaped like `IInventoryItem`, `_id` stays a UUID                                             |
 | `purses`              | Gold by owner, shaped like `IPurse`, `_id` is `${campaignId}:${owner}`                              |
 | `combat`              | One encounter per campaign, `_id` is `${campaignId}:current`                                        |
+| `maps`                | Campaign maps: name, description, pins and image timestamps, `_id` stays a UUID                     |
+| `map_images`          | The full map image plus its card thumbnail, `_id` matches the map id                                |
 
 The interfaces are in `../src/app/core/models/`.
 
@@ -202,6 +204,18 @@ server-side, so a client cannot address another campaign's data by changing an i
 | `GET`    | `/api/campaigns/:slug/entries/:section/:slug/image` | The entry image bytes. Follows entry visibility, so DM-only images return `404` to players.                    |
 | `PUT`    | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Replace the image with `{ image }`, a PNG/JPEG/WebP/GIF data URL up to 5 MB.                    |
 | `DELETE` | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Remove the image.                                                                               |
+| `GET`    | `/api/campaigns/:slug/maps`                         | List maps, sorted by name, with description, pins and image timestamps.                                        |
+| `POST`   | `/api/campaigns/:slug/maps`                         | DM or Player+. Create a map from `{ name, description? }`.                                                     |
+| `GET`    | `/api/campaigns/:slug/maps/:id`                     | Fetch one map. `404` if missing or cross-campaign.                                                             |
+| `PATCH`  | `/api/campaigns/:slug/maps/:id`                     | DM or Player+. Update `name` and/or `description`.                                                             |
+| `DELETE` | `/api/campaigns/:slug/maps/:id`                     | DM or Player+. Delete the map and its image. Idempotent.                                                       |
+| `GET`    | `/api/campaigns/:slug/maps/:id/image`               | The full map image bytes (`private, no-store`).                                                                |
+| `PUT`    | `/api/campaigns/:slug/maps/:id/image`               | DM or Player+. Upload `{ image, thumbnail? }`: PNG/JPEG/WebP/GIF up to 12 MB, thumbnail up to 512 KB.          |
+| `DELETE` | `/api/campaigns/:slug/maps/:id/image`               | DM or Player+. Remove the image, keeping the pins.                                                             |
+| `GET`    | `/api/campaigns/:slug/maps/:id/thumbnail`           | The card thumbnail; falls back to the full image when no thumbnail was supplied.                               |
+| `POST`   | `/api/campaigns/:slug/maps/:id/pins`                | DM or Player+. Add a pin with `{ x, y, label, entryId?, color? }`.                                             |
+| `PATCH`  | `/api/campaigns/:slug/maps/:id/pins/:pinId`         | DM or Player+. Update pin fields.                                                                              |
+| `DELETE` | `/api/campaigns/:slug/maps/:id/pins/:pinId`         | DM or Player+. Delete a pin. Idempotent.                                                                       |
 | `GET`    | `/api/campaigns/:slug/inventory`                    | List every item, sorted by name.                                                                               |
 | `POST`   | `/api/campaigns/:slug/inventory`                    | DM or Player+. Create an item.                                                                                 |
 | `PATCH`  | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Update item fields. `404` if missing.                                                           |
@@ -214,23 +228,24 @@ server-side, so a client cannot address another campaign's data by changing an i
 
 ### Role matrix
 
-| Capability                                | `dm` | `player-plus` | `player` | super admin |
-| ----------------------------------------- | ---- | ------------- | -------- | ----------- |
-| List/open joined campaigns                | yes  | yes           | yes      | all         |
-| Read entries, inventory, purses, combat   | yes  | yes           | yes      | yes         |
-| Read `visibility: dm` entries / DM blocks | yes  | no            | no       | yes         |
-| Create/edit player-visible entries        | yes  | yes           | no       | yes         |
-| Upload/remove images on player entries    | yes  | yes           | no       | yes         |
-| Create/edit/delete DM-only entries        | yes  | no            | no       | yes         |
-| Delete entries                            | yes  | no            | no       | yes         |
-| Create/update/delete inventory and purses | yes  | yes           | no       | yes         |
-| Start/update/end combat                   | yes  | yes           | no       | yes         |
-| Open the live combat socket               | yes  | yes           | yes      | yes         |
-| See member email addresses                | own  | own           | own      | all         |
-| Change another member's role              | yes  | no            | no       | yes         |
-| Create/list campaign invites              | yes  | no            | no       | yes         |
-| Create a new campaign                     | yes  | yes           | yes      | yes         |
-| Use the DM preview of the player view     | yes  | n/a           | n/a      | yes         |
+| Capability                                    | `dm` | `player-plus` | `player` | super admin |
+| --------------------------------------------- | ---- | ------------- | -------- | ----------- |
+| List/open joined campaigns                    | yes  | yes           | yes      | all         |
+| Read entries, inventory, purses, combat, maps | yes  | yes           | yes      | yes         |
+| Read `visibility: dm` entries / DM blocks     | yes  | no            | no       | yes         |
+| Create/edit player-visible entries            | yes  | yes           | no       | yes         |
+| Upload/remove images on player entries        | yes  | yes           | no       | yes         |
+| Create/edit/delete DM-only entries            | yes  | no            | no       | yes         |
+| Delete entries                                | yes  | no            | no       | yes         |
+| Create/update/delete inventory and purses     | yes  | yes           | no       | yes         |
+| Create/update/delete maps and pins            | yes  | yes           | no       | yes         |
+| Start/update/end combat                       | yes  | yes           | no       | yes         |
+| Open the live combat socket                   | yes  | yes           | yes      | yes         |
+| See member email addresses                    | own  | own           | own      | all         |
+| Change another member's role                  | yes  | no            | no       | yes         |
+| Create/list campaign invites                  | yes  | no            | no       | yes         |
+| Create a new campaign                         | yes  | yes           | yes      | yes         |
+| Use the DM preview of the player view         | yes  | n/a           | n/a      | yes         |
 
 Players are read-only by role, not by hiding buttons: every write above is rejected by the API with
 `403`. Player+ gets the same read visibility as a player, plus entry creation/editing and full access
@@ -414,6 +429,8 @@ server/
 │   ├── index.js            entry point: config, services, database, server, WebSocket
 │   ├── in-memory-collection.js  collection API shared by the dev fallback and tests
 │   ├── in-memory-db.js     seeded dev database and dev DM account
+│   ├── maps.js             campaign maps, images, thumbnails and pins
+│   ├── image-data-url.js   shared PNG/JPEG/WebP/GIF data-URL parser
 │   ├── inventory.js        campaign inventory router
 │   ├── invites.js          public invite routes and DM invite management
 │   ├── mailer.js           SMTP transport, or console reset links in development

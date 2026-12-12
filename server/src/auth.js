@@ -89,6 +89,8 @@ export const createAuthRouter = ({
     inventory,
     purses,
     combat,
+    maps,
+    mapImages,
     config,
     rateLimiters
 }) => {
@@ -234,7 +236,9 @@ export const createAuthRouter = ({
                 entries,
                 inventory,
                 purses,
-                combat
+                combat,
+                maps,
+                mapImages
             });
             clearSessionCookie(res, { secure: config.cookieSecure });
             res.json({ ok: true });
