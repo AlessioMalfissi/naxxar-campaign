@@ -254,7 +254,7 @@ const MAPS_TOPICS: readonly IHelpTopic[] = [
         id: 'maps-canvas',
         category: HelpCategory.Editing,
         title: 'Place or edit a pin',
-        body: 'Choose Place pin, search for a codex entry to link, pick a colour, then click the map where the pin belongs. The pencil beside a pin reopens the same form to change its label, link or colour.'
+        body: 'Choose Place pin, search for a codex entry to link, pick a colour, then click the map where the pin belongs. Leave the label empty to name the pin after the linked entry. The pencil beside a pin reopens the same form to change its label, link or colour.'
     },
     {
         id: 'maps-pins',

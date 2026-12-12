@@ -260,7 +260,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
                 pin: {
                     x: point.x,
                     y: point.y,
-                    label: this.pinLabel.value.trim() === '' ? DEFAULT_PIN_LABEL : this.pinLabel.value.trim(),
+                    label: this.resolvePinLabel(),
                     entryId: this.pinEntryId.value === '' ? null : this.pinEntryId.value,
                     color: this.pinColor.value
                 }
@@ -326,7 +326,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
                 mapId: map.id,
                 pinId: pin.id,
                 changes: {
-                    label: this.pinLabel.value.trim() === '' ? DEFAULT_PIN_LABEL : this.pinLabel.value.trim(),
+                    label: this.resolvePinLabel(),
                     entryId: this.pinEntryId.value === '' ? null : this.pinEntryId.value,
                     color: this.pinColor.value
                 }
@@ -345,6 +345,17 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
     protected choosePinColor(color: string): void {
         this.pinColor.setValue(color);
+    }
+
+    /** A blank label takes the linked entry's title, so placing a pin needs only the entry. */
+    protected resolvePinLabel(): string {
+        const typed = this.pinLabel.value.trim();
+        if (typed !== '') {
+            return typed;
+        }
+
+        const entryId = this.pinEntryId.value;
+        return this.entries().find((entry) => entry.id === entryId)?.title ?? DEFAULT_PIN_LABEL;
     }
 
     /** The overflow menu reuses the hidden toolbar input so mobile keeps a single file picker. */

@@ -222,6 +222,31 @@ describe('MapViewerComponent', () => {
         expect(component['placingPin']()).toBe(false);
     });
 
+    it('should name a new pin after its linked entry when the label is empty', async () => {
+        // Arrange
+        await configure();
+        store.overrideSelector(selectVisibleEntries, [
+            buildSummary({ id: 'places:ashfall-city', title: 'Ashfall City' })
+        ]);
+        store.refreshState();
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        (fixture.nativeElement.querySelector('[aria-label="Place pin"]') as HTMLElement).click();
+        fixture.detectChanges();
+
+        // Act
+        component['pinEntryId'].setValue('places:ashfall-city');
+        viewport.dispatchEvent(new MouseEvent('click', { clientX: 250, clientY: 100 }));
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            MapsActions.addPin.request({
+                mapId: 'map-1',
+                pin: { x: 50, y: 25, label: 'Ashfall City', entryId: 'places:ashfall-city', color: '#97C459' }
+            })
+        );
+    });
+
     it('should not open a linked entry while placing a pin', async () => {
         // Arrange
         await configure();
@@ -278,6 +303,36 @@ describe('MapViewerComponent', () => {
         expect(component['pinEntryId'].value).toBe('places:ashfall-city');
         expect(component['pinColor'].value).toBe('#97C459');
         expect(component['formOpen']()).toBe(true);
+    });
+
+    it('should name an edited pin after its entry when the label is cleared', async () => {
+        // Arrange
+        await configure();
+        store.overrideSelector(selectVisibleEntries, [
+            buildSummary({ id: 'places:ashfall-city', title: 'Ashfall City' })
+        ]);
+        store.refreshState();
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        (fixture.nativeElement.querySelector('[aria-label="Edit pin"]') as HTMLElement).click();
+        fixture.detectChanges();
+
+        // Act
+        component['pinLabel'].setValue('   ');
+        (fixture.nativeElement.querySelectorAll('.cdx-viewer-pin-form-actions button')[0] as HTMLElement).click();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            MapsActions.updatePin.request({
+                mapId: 'map-1',
+                pinId: 'pin-1',
+                changes: {
+                    label: 'Ashfall City',
+                    entryId: 'places:ashfall-city',
+                    color: '#97C459'
+                }
+            })
+        );
     });
 
     it('should filter the entry picker by title or tag and keep the selection', async () => {
