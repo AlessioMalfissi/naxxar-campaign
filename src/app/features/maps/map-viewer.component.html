@@ -1,0 +1,268 @@
+<div class="cdx-viewer">
+    <header class="cdx-viewer-toolbar" data-help="maps-toolbar">
+        <div class="cdx-viewer-heading">
+            <mat-icon>map</mat-icon>
+            <span class="cdx-viewer-title">{{ map()?.name ?? 'Map' }}</span>
+            @if (map()?.description; as description) {
+                <span class="cdx-viewer-description">{{ description }}</span>
+            }
+        </div>
+
+        <div class="cdx-viewer-actions">
+            <button mat-icon-button type="button" aria-label="Zoom out" matTooltip="Zoom out (−)" (click)="zoomBy(0.8)">
+                <mat-icon>remove</mat-icon>
+            </button>
+            <span class="cdx-viewer-zoom" data-help="maps-zoom" aria-live="polite">{{ zoomPercent() }}%</span>
+            <button mat-icon-button type="button" aria-label="Zoom in" matTooltip="Zoom in (+)" (click)="zoomBy(1.25)">
+                <mat-icon>add</mat-icon>
+            </button>
+            <button
+                mat-icon-button
+                type="button"
+                aria-label="Fit to screen"
+                matTooltip="Fit to screen (0)"
+                (click)="fitToScreen()"
+            >
+                <mat-icon>fit_screen</mat-icon>
+            </button>
+            <button
+                mat-icon-button
+                type="button"
+                aria-label="Toggle pin list"
+                matTooltip="Pins"
+                [class.cdx-viewer-toggle-active]="pinsOpen()"
+                (click)="pinsOpen.set(!pinsOpen())"
+            >
+                <mat-icon>push_pin</mat-icon>
+            </button>
+
+            @if (canEdit()) {
+                <span class="cdx-viewer-divider" aria-hidden="true"></span>
+                <label class="cdx-viewer-upload" matTooltip="Upload or replace the map image" data-help="maps-image">
+                    <input
+                        type="file"
+                        class="cdx-viewer-file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        (change)="onImageSelected($event)"
+                    />
+                    <mat-icon>upload</mat-icon>
+                    <span class="cdx-viewer-upload-label">Image</span>
+                </label>
+                @if (hasImage()) {
+                    <button
+                        mat-icon-button
+                        type="button"
+                        aria-label="Remove image"
+                        matTooltip="Remove image"
+                        (click)="removeImage()"
+                    >
+                        <mat-icon>hide_image</mat-icon>
+                    </button>
+                    <button
+                        mat-icon-button
+                        type="button"
+                        aria-label="Place pin"
+                        matTooltip="Place pin"
+                        [class.cdx-viewer-toggle-active]="placingPin()"
+                        (click)="togglePinPlacement()"
+                    >
+                        <mat-icon>place</mat-icon>
+                    </button>
+                }
+                <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Edit map"
+                    matTooltip="Edit name and description"
+                    (click)="editDetails()"
+                >
+                    <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Delete map"
+                    matTooltip="Delete map"
+                    (click)="deleteMap()"
+                >
+                    <mat-icon>delete</mat-icon>
+                </button>
+            }
+
+            <span class="cdx-viewer-divider" aria-hidden="true"></span>
+            <button mat-icon-button type="button" aria-label="Close map" matTooltip="Close" (click)="close()">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+    </header>
+
+    @if (imageError(); as message) {
+        <p class="cdx-viewer-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="cdx-viewer-body">
+        <div
+            #viewport
+            class="cdx-viewer-viewport"
+            [class.cdx-viewer-grabbing]="dragging()"
+            [class.cdx-viewer-placing]="placingPin()"
+            (pointerdown)="onPointerDown($event)"
+            (pointermove)="onPointerMove($event)"
+            (pointerup)="onPointerUp($event)"
+            (pointercancel)="onPointerUp($event)"
+            (click)="onViewportClick($event)"
+        >
+            @if (map(); as currentMap) {
+                @if (hasImage()) {
+                    <div class="cdx-viewer-stage" [style.transform]="stageTransform()" data-help="maps-canvas">
+                        <img
+                            #image
+                            class="cdx-viewer-image"
+                            [src]="imageSrc(currentMap)"
+                            [alt]="currentMap.name"
+                            draggable="false"
+                            (load)="onImageLoad()"
+                            (error)="onImageError()"
+                        />
+                        @for (pin of currentMap.pins; track pin.id) {
+                            <button
+                                type="button"
+                                class="cdx-viewer-pin"
+                                [style.left.%]="pin.x"
+                                [style.top.%]="pin.y"
+                                [style.--pin-color]="pin.color"
+                                [attr.aria-label]="pin.label"
+                                (pointerdown)="$event.stopPropagation()"
+                                (click)="onPinClick(pin, $event)"
+                            >
+                                <span class="cdx-viewer-pin-dot" aria-hidden="true"></span>
+                                <span class="cdx-viewer-pin-label">{{ pin.label }}</span>
+                            </button>
+                        }
+                    </div>
+                } @else {
+                    <div class="cdx-viewer-empty">
+                        <mat-icon>map</mat-icon>
+                        <p>No image for this map yet.</p>
+                        @if (canEdit()) {
+                            <label class="cdx-viewer-empty-upload">
+                                <input
+                                    type="file"
+                                    class="cdx-viewer-file"
+                                    accept="image/png,image/jpeg,image/webp,image/gif"
+                                    (change)="onImageSelected($event)"
+                                />
+                                <mat-icon>upload</mat-icon>
+                                Upload a PNG, JPEG, WebP or GIF up to 10 MB
+                            </label>
+                        }
+                    </div>
+                }
+            } @else {
+                <div class="cdx-viewer-empty">
+                    <mat-icon>map</mat-icon>
+                    <p>This map was deleted.</p>
+                </div>
+            }
+
+            @if (formOpen()) {
+                <div
+                    class="cdx-viewer-pin-form"
+                    (pointerdown)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation()"
+                >
+                    <p class="cdx-viewer-pin-hint">
+                        @if (editingPin()) {
+                            Update the pin, then save.
+                        } @else {
+                            Click the map where the pin belongs.
+                        }
+                    </p>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Search entries</mat-label>
+                        <input matInput [formControl]="pinEntrySearch" placeholder="Title or tag" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Link to entry</mat-label>
+                        <mat-select [formControl]="pinEntryId">
+                            <mat-option [value]="''">No link</mat-option>
+                            @for (entry of filteredEntries(); track entry.id) {
+                                <mat-option [value]="entry.id">{{ entry.title }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Pin label</mat-label>
+                        <input matInput [formControl]="pinLabel" placeholder="The Weighhouse" />
+                    </mat-form-field>
+                    <div class="cdx-viewer-colors">
+                        <span class="cdx-viewer-colors-label">Colour</span>
+                        @for (color of pinColorPresets; track color) {
+                            <button
+                                type="button"
+                                class="cdx-viewer-swatch"
+                                [class.cdx-viewer-swatch-active]="isPinColor(color)"
+                                [style.background]="color"
+                                [attr.aria-label]="'Use colour ' + color"
+                                (click)="choosePinColor(color)"
+                            ></button>
+                        }
+                        <input
+                            type="color"
+                            class="cdx-viewer-color-input"
+                            [formControl]="pinColor"
+                            aria-label="Custom pin colour"
+                        />
+                    </div>
+                    <div class="cdx-viewer-pin-form-actions">
+                        @if (editingPin()) {
+                            <button mat-flat-button type="button" (click)="savePin()">Save pin</button>
+                        }
+                        <button mat-button type="button" (click)="resetPinForm()">Cancel</button>
+                    </div>
+                </div>
+            }
+
+            <p class="cdx-viewer-hint">Drag to pan · scroll or +/− to zoom · 0 to fit</p>
+        </div>
+
+        @if (pinsOpen()) {
+            <aside class="cdx-viewer-pins" data-help="maps-pins">
+                <h2 class="cdx-viewer-pins-title">Pins</h2>
+                @if ((map()?.pins?.length ?? 0) === 0) {
+                    <p class="cdx-viewer-pins-empty">No pins yet.</p>
+                }
+                @for (pin of map()?.pins ?? []; track pin.id) {
+                    <div class="cdx-viewer-pin-row">
+                        <button type="button" class="cdx-viewer-pin-link" (click)="onPinClick(pin, $event)">
+                            <span class="cdx-viewer-pin-row-label">{{ pin.label }}</span>
+                            @if (pin.entryId !== null) {
+                                <span class="cdx-viewer-pin-entry">{{ pin.entryId }}</span>
+                            }
+                        </button>
+                        @if (canEdit()) {
+                            <button
+                                mat-icon-button
+                                type="button"
+                                class="cdx-viewer-pin-edit"
+                                aria-label="Edit pin"
+                                (click)="startEditPin(pin)"
+                            >
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            <button
+                                mat-icon-button
+                                type="button"
+                                class="cdx-viewer-pin-delete"
+                                aria-label="Delete pin"
+                                (click)="removePin(pin)"
+                            >
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        }
+                    </div>
+                }
+            </aside>
+        }
+    </div>
+</div>

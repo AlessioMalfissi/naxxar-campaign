@@ -3,5 +3,6 @@ export enum HelpPage {
     Entry = 'entry',
     Inventory = 'inventory',
     Combat = 'combat',
-    Members = 'members'
+    Members = 'members',
+    Maps = 'maps'
 }

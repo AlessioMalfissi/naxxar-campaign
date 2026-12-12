@@ -2,6 +2,7 @@ import {
     CodexSection,
     CombatantKind,
     EntryVisibility,
+    ICampaignMap,
     ICampaignMember,
     ICampaignSummary,
     ICodexEntry,
@@ -145,6 +146,68 @@ export const GUEST_INVENTORY: readonly IInventoryItem[] = [
         imp: true,
         impTag: 'Story item - do not sell',
         updatedAt: '2026-08-18T22:30:00.000Z'
+    }
+];
+
+const GUEST_MAP_ARTWORK = `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">' +
+        '<rect width="1200" height="800" fill="#2a2720"/>' +
+        '<g stroke="#6b6555" stroke-width="2" fill="none">' +
+        '<path d="M0 620 L240 540 L420 600 L660 420 L900 470 L1200 300"/>' +
+        '<path d="M180 0 L260 200 L230 380 L340 560"/>' +
+        '<path d="M760 0 L700 180 L760 320 L700 470"/>' +
+        '</g>' +
+        '<g fill="#8a8271" font-family="sans-serif" font-size="22">' +
+        '<text x="330" y="520">Ashfall</text>' +
+        '<text x="700" y="240">Emberfall road</text>' +
+        '</g></svg>'
+)}`;
+
+export const GUEST_MAPS: readonly ICampaignMap[] = [
+    {
+        id: 'guest-map-ashfall',
+        name: 'Ashfall and the Emberfall road',
+        description: 'The city, the ash road and the safehouses the party has used so far.',
+        imageUpdatedAt: null,
+        thumbnailUpdatedAt: null,
+        // Demo mode cannot serve map image endpoints, so the artwork travels with the fixture.
+        imageDataUrl: GUEST_MAP_ARTWORK,
+        thumbnailDataUrl: GUEST_MAP_ARTWORK,
+        updatedAt: '2026-08-25T09:12:00.000Z',
+        pins: [
+            {
+                id: 'guest-pin-weighhouse',
+                x: 42,
+                y: 54,
+                label: 'The Weighhouse',
+                entryId: 'places:ashfall-city',
+                color: '#97C459'
+            },
+            {
+                id: 'guest-pin-choirstep',
+                x: 74,
+                y: 28,
+                label: 'The Choirstep',
+                entryId: 'organizations:ashen-choir',
+                color: '#B4B2A9'
+            },
+            {
+                id: 'guest-pin-vault',
+                x: 18,
+                y: 78,
+                label: 'Vaelith’s safehouse',
+                entryId: 'npcs:vaelith-corrun',
+                color: '#97C459'
+            },
+            {
+                id: 'guest-pin-pawn-stall',
+                x: 58,
+                y: 84,
+                label: 'Grum’s pawn stall',
+                entryId: 'npcs:grum-the-broker',
+                color: null
+            }
+        ]
     }
 ];
 

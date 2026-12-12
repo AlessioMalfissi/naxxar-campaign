@@ -80,7 +80,7 @@ describe('CodexSidebarComponent', () => {
         const activeItem = fixture.nativeElement.querySelector('.cdx-sidebar-item-active') as HTMLElement;
 
         // Assert
-        expect(items.length).toBe(9);
+        expect(items.length).toBe(10);
         expect((activeItem.textContent ?? '').includes('3')).toBe(true);
     });
 
@@ -163,7 +163,7 @@ describe('CodexSidebarComponent', () => {
         expect(activeInventoryItems.length).toBe(1);
     });
 
-    it('should render the combat link below inventory', () => {
+    it('should render inventory, combat and members in the party group', () => {
         // Arrange
         const partyLinks = fixture.nativeElement.querySelectorAll(
             '[aria-label="Party"] .cdx-sidebar-item'
@@ -178,6 +178,41 @@ describe('CodexSidebarComponent', () => {
         expect(labels[1].includes('Combat')).toBe(true);
         expect(labels[1].includes('Round')).toBe(false);
         expect(labels[2].includes('Members')).toBe(true);
+    });
+
+    it('should render maps as its own group between the sections and the party', () => {
+        // Arrange
+        const navs = [...(fixture.nativeElement.querySelectorAll('nav') as NodeListOf<HTMLElement>)];
+        const labels = navs.map((nav) => nav.getAttribute('aria-label'));
+
+        // Act
+        const mapsIndex = labels.indexOf('Maps');
+        const partyIndex = labels.indexOf('Party');
+        const mapsLink = fixture.nativeElement.querySelector('[aria-label="Maps"] .cdx-sidebar-item') as HTMLElement;
+
+        // Assert
+        expect(mapsIndex).toBeGreaterThan(-1);
+        expect(partyIndex).toBe(mapsIndex + 1);
+        expect((mapsLink.textContent ?? '').includes('Maps')).toBe(true);
+    });
+
+    it('should mark only the maps link active on the maps route', async () => {
+        // Arrange
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/maps');
+        fixture.detectChanges();
+        const activeItems = fixture.nativeElement.querySelectorAll(
+            '.cdx-sidebar-item-active'
+        ) as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(component['isMapsActive']()).toBe(true);
+        expect(component['isInventoryActive']()).toBe(false);
+        expect(component['isSectionActive'](CodexSection.Npcs)).toBe(false);
+        expect(activeItems.length).toBe(1);
+        expect((activeItems[0].textContent ?? '').includes('Maps')).toBe(true);
     });
 
     it('should show the current round on the combat link while a fight is running', () => {

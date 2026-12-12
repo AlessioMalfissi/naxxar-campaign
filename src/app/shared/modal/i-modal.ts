@@ -15,6 +15,18 @@ export interface IPromptModalData {
     confirmLabel: string;
 }
 
+export interface IMapDetailsModalData {
+    title: string;
+    confirmLabel: string;
+    name: string;
+    description: string;
+}
+
+export interface IMapDetailsResult {
+    name: string;
+    description: string;
+}
+
 export interface ICreateEntryFieldConfig {
     key: string;
     label: string;

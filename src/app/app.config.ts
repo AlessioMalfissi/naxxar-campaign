@@ -29,6 +29,9 @@ import { EDITOR_FEATURE_KEY } from '@store/editor/editor.state';
 import { InventoryEffects } from '@store/inventory/inventory.effects';
 import { inventoryReducer } from '@store/inventory/inventory.reducer';
 import { INVENTORY_FEATURE_KEY } from '@store/inventory/inventory.state';
+import { MapsEffects } from '@store/maps/maps.effects';
+import { mapsReducer } from '@store/maps/maps.reducer';
+import { MAPS_FEATURE_KEY } from '@store/maps/maps.state';
 import { PursesEffects } from '@store/purses/purses.effects';
 import { pursesReducer } from '@store/purses/purses.reducer';
 import { PURSES_FEATURE_KEY } from '@store/purses/purses.state';
@@ -52,6 +55,7 @@ export const APP_CONFIG: ApplicationConfig = {
             [COMBAT_FEATURE_KEY]: combatReducer,
             [EDITOR_FEATURE_KEY]: editorReducer,
             [INVENTORY_FEATURE_KEY]: inventoryReducer,
+            [MAPS_FEATURE_KEY]: mapsReducer,
             [PURSES_FEATURE_KEY]: pursesReducer
         }),
         provideEffects([
@@ -61,6 +65,7 @@ export const APP_CONFIG: ApplicationConfig = {
             CombatEffects,
             EditorEffects,
             InventoryEffects,
+            MapsEffects,
             PursesEffects
         ]),
         // Restore a demo tab before the first guard or config request runs, so a refresh never

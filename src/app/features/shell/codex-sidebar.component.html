@@ -48,6 +48,25 @@
 
         <div class="cdx-sidebar-divider"></div>
 
+        <nav class="cdx-sidebar-nav" aria-label="Maps">
+            @if (!collapsed()) {
+                <p class="cdx-sidebar-caption">Maps</p>
+            }
+            <a
+                class="cdx-sidebar-item"
+                [class.cdx-sidebar-item-active]="isMapsActive()"
+                [routerLink]="['/campaigns', campaignSlug, 'maps']"
+                [matTooltip]="collapsed() ? 'Maps' : ''"
+            >
+                <mat-icon>map</mat-icon>
+                @if (!collapsed()) {
+                    <span class="cdx-sidebar-label">Maps</span>
+                }
+            </a>
+        </nav>
+
+        <div class="cdx-sidebar-divider"></div>
+
         <nav class="cdx-sidebar-nav" aria-label="Party" data-help="party-nav">
             @if (!collapsed()) {
                 <p class="cdx-sidebar-caption">Party</p>

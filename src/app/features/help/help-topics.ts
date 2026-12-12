@@ -8,7 +8,8 @@ export const HELP_PAGE_LABELS: Readonly<Record<HelpPage, string>> = {
     [HelpPage.Entry]: 'Entry',
     [HelpPage.Inventory]: 'Inventory',
     [HelpPage.Combat]: 'Combat',
-    [HelpPage.Members]: 'Members'
+    [HelpPage.Members]: 'Members',
+    [HelpPage.Maps]: 'Maps'
 };
 
 const SECTION_TOPICS: readonly IHelpTopic[] = [
@@ -218,6 +219,51 @@ const MEMBERS_TOPICS: readonly IHelpTopic[] = [
     }
 ];
 
+const MAPS_TOPICS: readonly IHelpTopic[] = [
+    {
+        id: 'maps-grid',
+        category: HelpCategory.Navigation,
+        title: 'Map cards',
+        body: 'Every map in the campaign is a card with a thumbnail, a short description and the date it last changed. Select a card to open the full map.'
+    },
+    {
+        id: 'maps-add',
+        category: HelpCategory.Actions,
+        title: 'Add or edit a map',
+        body: 'DMs and Player+ members see an Add map card. Name the map, give it a one-line description, then upload the image from the viewer. The pencil and bin on a card rename, re-describe or delete it.'
+    },
+    {
+        id: 'maps-toolbar',
+        category: HelpCategory.Navigation,
+        title: 'Map toolbar',
+        body: 'The bar above the map holds the zoom and fit controls, the pin-list toggle, image upload and the map actions. DMs and Player+ members can upload, edit or delete; everyone can zoom, pan and close the map.'
+    },
+    {
+        id: 'maps-image',
+        category: HelpCategory.Editing,
+        title: 'Map image',
+        body: 'Upload a PNG, JPEG, WebP or GIF up to 10 MB. Large images are scaled down and a small thumbnail is generated for the grid; removing the image keeps the pins.'
+    },
+    {
+        id: 'maps-zoom',
+        category: HelpCategory.Navigation,
+        title: 'Zoom and pan',
+        body: 'Drag the map to pan. Use the + and − buttons, the mouse wheel or the keyboard to zoom, and the fit button (or 0) to return to the whole map.'
+    },
+    {
+        id: 'maps-canvas',
+        category: HelpCategory.Editing,
+        title: 'Place or edit a pin',
+        body: 'Choose Place pin, search for a codex entry to link, pick a colour, then click the map where the pin belongs. The pencil beside a pin reopens the same form to change its label, link or colour.'
+    },
+    {
+        id: 'maps-pins',
+        category: HelpCategory.Navigation,
+        title: 'Pins',
+        body: 'Every pin on the open map. Click a linked pin to open its codex entry. DMs and Player+ members can edit a pin’s label, linked entry and colour, or delete it from this list.'
+    }
+];
+
 const SHELL_TOPICS: readonly IHelpTopic[] = [
     {
         id: 'search',
@@ -274,7 +320,8 @@ const PAGE_TOPICS: Readonly<Record<HelpPage, readonly IHelpTopic[]>> = {
     [HelpPage.Entry]: ENTRY_TOPICS,
     [HelpPage.Inventory]: INVENTORY_TOPICS,
     [HelpPage.Combat]: COMBAT_TOPICS,
-    [HelpPage.Members]: MEMBERS_TOPICS
+    [HelpPage.Members]: MEMBERS_TOPICS,
+    [HelpPage.Maps]: MAPS_TOPICS
 };
 
 // Page topics come first so the tour starts with what's specific to the current page.

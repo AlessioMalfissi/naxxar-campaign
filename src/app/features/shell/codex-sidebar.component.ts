@@ -92,12 +92,17 @@ export class CodexSidebarComponent {
         return this.isCampaignPageActive('members');
     }
 
+    protected isMapsActive(): boolean {
+        return this.isCampaignPageActive('maps');
+    }
+
     protected isSectionActive(section: CodexSection): boolean {
         return (
             section === this.activeSection() &&
             !this.isInventoryActive() &&
             !this.isCombatActive() &&
-            !this.isMembersActive()
+            !this.isMembersActive() &&
+            !this.isMapsActive()
         );
     }
 

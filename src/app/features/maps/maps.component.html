@@ -1,0 +1,80 @@
+<div class="cdx-maps" [class.pane-is-loading]="loading()">
+    <div class="cdx-section-head">
+        <h1 class="cdx-section-title">Maps</h1>
+        <span class="cdx-section-count">{{ maps().length }} maps</span>
+        <span class="cdx-section-spacer"></span>
+    </div>
+
+    @if (error(); as message) {
+        <p class="cdx-maps-error" role="alert">{{ message }}</p>
+    }
+
+    @if (maps().length === 0 && !canEdit()) {
+        <p class="cdx-maps-empty">No maps yet. The Dungeon Master has not added any.</p>
+    } @else {
+        <div class="cdx-map-grid" data-help="maps-grid">
+            @for (map of maps(); track map.id) {
+                <article
+                    class="cdx-map-card"
+                    tabindex="0"
+                    [attr.aria-label]="'Open ' + map.name"
+                    (click)="openMap(map)"
+                    (keydown.enter)="openMap(map)"
+                >
+                    <div class="cdx-map-card-thumb">
+                        @if (hasImage(map) && !failedThumbnails().has(map.id)) {
+                            <img
+                                [src]="thumbnailUrl(map)"
+                                [alt]="map.name"
+                                loading="lazy"
+                                (error)="onThumbnailError(map.id)"
+                            />
+                        } @else {
+                            <mat-icon>map</mat-icon>
+                        }
+                    </div>
+
+                    <div class="cdx-map-card-body">
+                        <h2 class="cdx-map-card-title">{{ map.name }}</h2>
+                        <p class="cdx-map-card-description">{{ map.description || 'No description yet.' }}</p>
+                        <p class="cdx-map-card-meta">
+                            {{ map.pins.length }} {{ map.pins.length === 1 ? 'pin' : 'pins' }} · Updated
+                            {{ updatedOn(map) }}
+                        </p>
+                    </div>
+
+                    @if (canEdit()) {
+                        <div class="cdx-map-card-actions">
+                            <button
+                                mat-icon-button
+                                type="button"
+                                aria-label="Edit map details"
+                                matTooltip="Edit details"
+                                (click)="editMap(map, $event)"
+                            >
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            <button
+                                mat-icon-button
+                                type="button"
+                                aria-label="Delete map"
+                                matTooltip="Delete map"
+                                (click)="deleteMap(map, $event)"
+                            >
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        </div>
+                    }
+                </article>
+            }
+
+            @if (canEdit()) {
+                <button type="button" class="cdx-map-card cdx-map-card-add" data-help="maps-add" (click)="createMap()">
+                    <mat-icon>add</mat-icon>
+                    <span class="cdx-map-card-add-label">Add map</span>
+                    <span class="cdx-map-card-add-hint">Name it, then upload the image</span>
+                </button>
+            }
+        </div>
+    }
+</div>
