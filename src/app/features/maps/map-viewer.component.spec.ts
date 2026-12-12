@@ -409,6 +409,36 @@ describe('MapViewerComponent', () => {
         expect(dispatchSpy).toHaveBeenCalledWith(MapsActions.removeMapImage.request({ id: 'map-1' }));
     });
 
+    it('should open the toolbar file picker from the overflow menu action', async () => {
+        // Arrange
+        await configure();
+        const input = fixture.nativeElement.querySelector('.cdx-viewer-upload input[type="file"]') as HTMLInputElement;
+        const clickSpy = jest.spyOn(input, 'click');
+
+        // Act
+        component['openImagePicker']();
+
+        // Assert
+        expect(clickSpy).toHaveBeenCalled();
+    });
+
+    it('should start with the pin list closed on narrow screens', async () => {
+        // Arrange
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = jest.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+
+        try {
+            // Act
+            await configure();
+
+            // Assert
+            expect(component['pinsOpen']()).toBe(false);
+            expect(fixture.nativeElement.querySelector('.cdx-viewer-pins')).toBeNull();
+        } finally {
+            window.matchMedia = originalMatchMedia;
+        }
+    });
+
     it('should hide editing controls from players', async () => {
         // Act
         await configure(false);

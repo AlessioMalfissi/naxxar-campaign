@@ -37,9 +37,14 @@
             </button>
 
             @if (canEdit()) {
-                <span class="cdx-viewer-divider" aria-hidden="true"></span>
-                <label class="cdx-viewer-upload" matTooltip="Upload or replace the map image" data-help="maps-image">
+                <span class="cdx-viewer-divider cdx-viewer-wide-only" aria-hidden="true"></span>
+                <label
+                    class="cdx-viewer-upload cdx-viewer-wide-only"
+                    matTooltip="Upload or replace the map image"
+                    data-help="maps-image"
+                >
                     <input
+                        #toolbarImageInput
                         type="file"
                         class="cdx-viewer-file"
                         accept="image/png,image/jpeg,image/webp,image/gif"
@@ -52,6 +57,7 @@
                     <button
                         mat-icon-button
                         type="button"
+                        class="cdx-viewer-wide-only"
                         aria-label="Remove image"
                         matTooltip="Remove image"
                         (click)="removeImage()"
@@ -72,6 +78,7 @@
                 <button
                     mat-icon-button
                     type="button"
+                    class="cdx-viewer-wide-only"
                     aria-label="Edit map"
                     matTooltip="Edit name and description"
                     (click)="editDetails()"
@@ -81,12 +88,43 @@
                 <button
                     mat-icon-button
                     type="button"
+                    class="cdx-viewer-wide-only"
                     aria-label="Delete map"
                     matTooltip="Delete map"
                     (click)="deleteMap()"
                 >
                     <mat-icon>delete</mat-icon>
                 </button>
+                <button
+                    mat-icon-button
+                    type="button"
+                    class="cdx-viewer-more"
+                    aria-label="More map actions"
+                    matTooltip="More map actions"
+                    [matMenuTriggerFor]="editorMenu"
+                >
+                    <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #editorMenu="matMenu" xPosition="before">
+                    <button mat-menu-item type="button" (click)="openImagePicker()">
+                        <mat-icon>upload</mat-icon>
+                        <span>{{ hasImage() ? 'Replace image' : 'Upload image' }}</span>
+                    </button>
+                    @if (hasImage()) {
+                        <button mat-menu-item type="button" (click)="removeImage()">
+                            <mat-icon>hide_image</mat-icon>
+                            <span>Remove image</span>
+                        </button>
+                    }
+                    <button mat-menu-item type="button" (click)="editDetails()">
+                        <mat-icon>edit</mat-icon>
+                        <span>Edit details</span>
+                    </button>
+                    <button mat-menu-item type="button" (click)="deleteMap()">
+                        <mat-icon>delete</mat-icon>
+                        <span>Delete map</span>
+                    </button>
+                </mat-menu>
             }
 
             <span class="cdx-viewer-divider" aria-hidden="true"></span>

@@ -35,8 +35,10 @@
 }
 
 .cdx-viewer-title {
+    overflow: hidden;
     font-size: 15px;
     font-weight: 500;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
@@ -71,6 +73,11 @@
 
 .cdx-viewer-toggle-active {
     color: var(--cdx-primary);
+}
+
+// Only the small-screen overflow menu exposes the editing actions; large screens keep them inline.
+.cdx-viewer-more {
+    display: none;
 }
 
 .cdx-viewer-upload {
@@ -351,16 +358,116 @@
 }
 
 @media (max-width: 720px) {
-    .cdx-viewer-pins {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 1;
-        box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
+    .cdx-viewer-toolbar {
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 6px 8px;
+    }
+
+    .cdx-viewer-heading {
+        gap: 4px;
+    }
+
+    .cdx-viewer-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .cdx-viewer-description {
+        display: none;
+    }
+
+    .cdx-viewer-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0;
+    }
+
+    .cdx-viewer-actions .mat-mdc-icon-button,
+    .cdx-viewer-pins .mat-mdc-icon-button {
+        --mdc-icon-button-state-layer-size: 40px;
+
+        width: 40px;
+        height: 40px;
+        padding: 8px;
+
+        .mat-mdc-button-touch-target {
+            display: none;
+        }
+    }
+
+    .cdx-viewer-actions .mat-icon,
+    .cdx-viewer-pins .mat-icon {
+        width: 22px;
+        height: 22px;
+        font-size: 22px;
+        line-height: 22px;
+    }
+
+    .cdx-viewer-zoom {
+        min-width: 46px;
+        font-size: 11px;
+    }
+
+    .cdx-viewer-divider {
+        height: 20px;
+        margin: 0 2px;
+    }
+
+    .cdx-viewer-wide-only {
+        display: none;
+    }
+
+    .cdx-viewer-more {
+        display: inline-flex;
+    }
+
+    .cdx-viewer-pin-form {
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        z-index: 4;
+        width: auto;
+        max-height: calc(100% - 16px);
+        overflow-y: auto;
+    }
+
+    .cdx-viewer-hint {
+        display: none;
+    }
+
+    // The pin list becomes a bottom sheet so the map stays visible above it.
+    .cdx-viewer-pins {
+        position: absolute;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 3;
+        width: auto;
+        max-height: 45%;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--cdx-border);
+        border-left: 0;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -8px 24px rgb(0 0 0 / 35%);
+    }
+}
+
+@media (max-width: 560px) {
+    .cdx-viewer-toolbar {
+        row-gap: 2px;
+    }
+
+    // Give the map title its own row so the controls never squeeze it out.
+    .cdx-viewer-heading,
+    .cdx-viewer-actions {
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .cdx-viewer-zoom {
         display: none;
     }
 }

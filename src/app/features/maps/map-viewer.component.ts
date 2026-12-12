@@ -18,6 +18,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
@@ -40,8 +41,14 @@ export interface IMapViewerData {
 const ZOOM_STEP = 1.25;
 const WHEEL_STEP = 1.15;
 const DEFAULT_PIN_LABEL = 'New pin';
+const NARROW_VIEWPORT = '(max-width: 720px)';
 export const DEFAULT_PIN_COLOR = '#97C459';
 export const PIN_COLOR_PRESETS = ['#97C459', '#B4B2A9', '#E0A458', '#D96C6C', '#7FA6D9', '#C99BE8'] as const;
+
+const isNarrowViewport = (): boolean =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(NARROW_VIEWPORT).matches;
 
 @Component({
     selector: 'cdx-map-viewer',
@@ -52,6 +59,7 @@ export const PIN_COLOR_PRESETS = ['#97C459', '#B4B2A9', '#E0A458', '#D96C6C', '#
         MatFormFieldModule,
         MatIconModule,
         MatInputModule,
+        MatMenuModule,
         MatSelectModule,
         MatTooltipModule
     ],
@@ -71,6 +79,7 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
     private readonly viewportRef = viewChild.required<ElementRef<HTMLElement>>('viewport');
     private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('image');
+    private readonly toolbarImageInput = viewChild<ElementRef<HTMLInputElement>>('toolbarImageInput');
 
     protected readonly maps = toSignal(this.store.select(selectMaps), { initialValue: [] });
     protected readonly map = computed(() => this.maps().find((candidate) => candidate.id === this.data.mapId) ?? null);
@@ -79,7 +88,8 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
     protected readonly transform = signal<IMapTransform>({ zoom: 1, x: 0, y: 0 });
     protected readonly dragging = signal(false);
-    protected readonly pinsOpen = signal(true);
+    // On phones the pin list would cover the map, so it starts collapsed behind the toolbar toggle.
+    protected readonly pinsOpen = signal(!isNarrowViewport());
     protected readonly placingPin = signal(false);
     // Non-null while an existing pin is being edited; placement and editing share one form.
     protected readonly editingPin = signal<ICampaignMapPin | null>(null);
@@ -289,10 +299,13 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
         this.pinEntrySearch.setValue('');
         this.pinColor.setValue(DEFAULT_PIN_COLOR);
         this.placingPin.set(true);
-        this.pinsOpen.set(true);
     }
 
     protected startEditPin(pin: ICampaignMapPin): void {
+        if (isNarrowViewport()) {
+            this.pinsOpen.set(false);
+        }
+
         this.placingPin.set(false);
         this.editingPin.set(pin);
         this.pinLabel.setValue(pin.label);
@@ -332,6 +345,11 @@ export class MapViewerComponent implements AfterViewInit, OnDestroy {
 
     protected choosePinColor(color: string): void {
         this.pinColor.setValue(color);
+    }
+
+    /** The overflow menu reuses the hidden toolbar input so mobile keeps a single file picker. */
+    protected openImagePicker(): void {
+        this.toolbarImageInput()?.nativeElement.click();
     }
 
     /** Filters the link picker by title or tag while always keeping the current selection visible. */

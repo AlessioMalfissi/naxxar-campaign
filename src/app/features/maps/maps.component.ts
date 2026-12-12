@@ -63,10 +63,10 @@ export class MapsComponent implements OnInit {
     protected openMap(map: ICampaignMap): void {
         this.dialog.open<unknown, IMapViewerData>(MapViewerComponent, {
             data: { mapId: map.id },
-            width: '100vw',
-            height: '100vh',
-            maxWidth: '100vw',
-            maxHeight: '100vh',
+            width: '100%',
+            height: '100%',
+            maxWidth: '100%',
+            maxHeight: '100%',
             panelClass: 'cdx-map-viewer-panel',
             ariaLabel: map.name
         });
