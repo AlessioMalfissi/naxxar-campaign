@@ -33,7 +33,7 @@ import {
     rollD20
 } from '@core/utils/combat.util';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
+import { selectActivePlayerEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as CombatActions from '@store/combat/combat.actions';
 import {
     selectActiveTurnId,
@@ -85,7 +85,7 @@ export class CombatComponent implements OnInit {
     protected readonly loading = toSignal(this.store.select(selectCombatLoading), { initialValue: false });
     protected readonly error = toSignal(this.store.select(selectCombatError), { initialValue: null });
     protected readonly live = toSignal(this.store.select(selectCombatLive), { initialValue: false });
-    protected readonly players = toSignal(this.store.select(selectPlayerEntries), { initialValue: [] });
+    protected readonly players = toSignal(this.store.select(selectActivePlayerEntries), { initialValue: [] });
     protected readonly canEditCampaignContent = toSignal(this.store.select(selectCanEditCampaignContent), {
         initialValue: false
     });

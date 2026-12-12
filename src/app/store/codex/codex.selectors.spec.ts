@@ -1,6 +1,7 @@
 import { ApiCallStatus, CodexSection, EntryVisibility } from '@core/models';
 import { buildEntry, buildSummary } from '@testing/entry.fixtures';
 import {
+    selectActivePlayerEntries,
     selectActiveSection,
     selectCanEditCampaignContent,
     selectCanEditEntries,
@@ -247,6 +248,32 @@ describe('codexSelectors', () => {
         // Assert
         expect(players.length).toBe(1);
         expect(players[0].id).toBe('players:tessaly-oakhand');
+    });
+
+    it('should exclude retired players from the active player list', () => {
+        // Arrange
+        const active = buildSummary({
+            id: 'players:tessaly-oakhand',
+            section: CodexSection.Players,
+            slug: 'tessaly-oakhand',
+            title: 'Tessaly Oakhand',
+            status: 'Active'
+        });
+        const retired = buildSummary({
+            id: 'players:old-hero',
+            section: CodexSection.Players,
+            slug: 'old-hero',
+            title: 'Old Hero',
+            status: 'Retired'
+        });
+
+        // Act
+        const players = selectActivePlayerEntries.projector(
+            selectPlayerEntries.projector([active, retired, OTHER_SECTION])
+        );
+
+        // Assert
+        expect(players.map((player) => player.id)).toEqual(['players:tessaly-oakhand']);
     });
 
     it('should list the sorted unique tags of the active section', () => {

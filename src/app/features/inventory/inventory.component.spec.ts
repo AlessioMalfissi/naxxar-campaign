@@ -9,7 +9,7 @@ import { of } from 'rxjs';
 
 import { ItemRarity, ItemStatus, PARTY_OWNER_ID } from '@core/models';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
+import { selectActivePlayerEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as InventoryActions from '@store/inventory/inventory.actions';
 import { selectInventoryItems, selectInventoryLoading } from '@store/inventory/inventory.selectors';
 import * as PursesActions from '@store/purses/purses.actions';
@@ -45,7 +45,7 @@ describe('InventoryComponent', () => {
             buildInventoryItem({ id: 'player-item', name: 'Rope', owner: PLAYER.id })
         ]);
         store.overrideSelector(selectInventoryLoading, false);
-        store.overrideSelector(selectPlayerEntries, [PLAYER]);
+        store.overrideSelector(selectActivePlayerEntries, [PLAYER]);
         store.overrideSelector(selectGoldByOwner, { [PARTY_OWNER_ID]: 120 });
         store.overrideSelector(selectCanEditCampaignContent, true);
 

@@ -100,6 +100,12 @@ export const selectPlayerEntries = createSelector(selectVisibleEntries, (entries
     entries.filter((entry) => entry.section === CodexSection.Players)
 );
 
+// Retired characters are kept in the codex for reference but no longer take part in combat or hold
+// party inventory, so the active-player lists exclude them.
+export const selectActivePlayerEntries = createSelector(selectPlayerEntries, (entries) =>
+    entries.filter((entry) => entry.status !== 'Retired')
+);
+
 export const selectSectionCounts = createSelector(selectVisibleEntries, (entries) =>
     entries.reduce<Record<string, number>>(
         (counts, entry) => ({ ...counts, [entry.section]: (counts[entry.section] ?? 0) + 1 }),

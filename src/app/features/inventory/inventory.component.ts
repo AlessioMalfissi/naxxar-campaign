@@ -13,7 +13,7 @@ import { filter } from 'rxjs';
 
 import { IInventoryItem, ItemRarity, ItemStatus, PARTY_OWNER_ID } from '@core/models';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectCanEditCampaignContent, selectPlayerEntries } from '@store/codex/codex.selectors';
+import { selectActivePlayerEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as InventoryActions from '@store/inventory/inventory.actions';
 import { selectInventoryItems, selectInventoryLoading } from '@store/inventory/inventory.selectors';
 import * as PursesActions from '@store/purses/purses.actions';
@@ -69,7 +69,7 @@ export class InventoryComponent implements OnInit {
     protected readonly ownerFilterAll = OWNER_FILTER_ALL;
     protected readonly items = toSignal(this.store.select(selectInventoryItems), { initialValue: [] });
     protected readonly loading = toSignal(this.store.select(selectInventoryLoading), { initialValue: false });
-    protected readonly players = toSignal(this.store.select(selectPlayerEntries), { initialValue: [] });
+    protected readonly players = toSignal(this.store.select(selectActivePlayerEntries), { initialValue: [] });
     protected readonly goldByOwner = toSignal(this.store.select(selectGoldByOwner), {
         initialValue: EMPTY_GOLD_BY_OWNER
     });
