@@ -11,7 +11,7 @@ import * as AuthActions from './auth.actions';
 const isInternalUrl = (value: unknown): value is string =>
     typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
 
-const campaignUrl = (slug: string): string => `/campaigns/${encodeURIComponent(slug)}/npcs`;
+const campaignUrl = (slug: string): string => `/campaigns/${encodeURIComponent(slug)}`;
 
 @Injectable()
 export class AuthEffects {

@@ -1,4 +1,12 @@
-import { ApiCallStatus, CodexSection, ICodexEntry, ICodexEntrySummary } from '@core/models';
+import {
+    ApiCallStatus,
+    CodexSection,
+    DEFAULT_SECTION_DEFINITIONS,
+    ICodexEntry,
+    ICodexEntrySummary,
+    ISectionDefinition,
+    SectionId
+} from '@core/models';
 
 export const CODEX_FEATURE_KEY = 'codex';
 
@@ -13,7 +21,7 @@ export interface ICodexState {
     indexStatus: ApiCallStatus;
     openEntry: ICodexEntry | null;
     openEntryStatus: ApiCallStatus;
-    activeSection: CodexSection;
+    activeSection: SectionId;
     recentIds: string[];
     filters: ICodexFilters;
     sidebarCollapsed: boolean;
@@ -21,7 +29,27 @@ export interface ICodexState {
     dmPreview: boolean;
     helpOpen: boolean;
     error: string | null;
+    // The campaign's merged section configuration. Defaults to the built-in list until the API
+    // responds, so the shell has something to render on first paint.
+    sections: ISectionDefinition[];
+    sectionsStatus: ApiCallStatus;
+    sectionsError: string | null;
+    sectionsUpdatedAt: string | null;
+    // Active player summaries backing combat and inventory. Loaded independently of the Players
+    // section, which a campaign may hide.
+    party: ICodexEntrySummary[];
+    partyStatus: ApiCallStatus;
 }
+
+const defaultSections = (): ISectionDefinition[] =>
+    DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+        ...section,
+        statuses: [...section.statuses],
+        fields: section.fields.map((field) => ({ ...field })),
+        listColumns: [...section.listColumns],
+        hidden: false,
+        custom: false
+    }));
 
 export const INITIAL_CODEX_STATE: ICodexState = {
     entries: [],
@@ -34,5 +62,11 @@ export const INITIAL_CODEX_STATE: ICodexState = {
     sidebarCollapsed: false,
     dmPreview: false,
     helpOpen: false,
-    error: null
+    error: null,
+    sections: defaultSections(),
+    sectionsStatus: ApiCallStatus.Idle,
+    sectionsError: null,
+    sectionsUpdatedAt: null,
+    party: [],
+    partyStatus: ApiCallStatus.Idle
 };

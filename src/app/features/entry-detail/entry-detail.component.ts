@@ -3,6 +3,7 @@ import {
     Component,
     computed,
     DestroyRef,
+    effect,
     ElementRef,
     inject,
     signal,
@@ -21,10 +22,12 @@ import { filter, map } from 'rxjs';
 import {
     CodexSection,
     EntryVisibility,
-    findSectionDefinition,
+    findSectionIn,
     ICodexEntry,
+    ISectionDefinition,
     SaveStatus,
     SectionFieldKind,
+    SectionId,
     ViewMode
 } from '@core/models';
 import { CodexApiService } from '@core/services/codex-api.service';
@@ -46,7 +49,10 @@ import {
     selectOpenEntry,
     selectPlayerMode,
     selectReferencedEntries,
-    selectReferencingEntries
+    selectReferencingEntries,
+    selectSections,
+    selectSectionsResolved,
+    selectVisibleSections
 } from '@store/codex/codex.selectors';
 import * as EditorActions from '@store/editor/editor.actions';
 import {
@@ -115,10 +121,17 @@ export class EntryDetailComponent {
         return this.role() === 'dm' || entry.visibility !== EntryVisibility.Dm;
     });
     protected readonly canDeleteEntry = computed(() => this.canEditEntry() && this.role() === 'dm');
-    protected readonly supportsImage = computed(() => {
-        const entry = this.entry();
-        return entry !== null && findSectionDefinition(entry.section).supportsImage;
-    });
+    protected readonly sections = toSignal(this.store.select(selectSections), { initialValue: [] });
+    protected readonly sectionsResolved = toSignal(this.store.select(selectSectionsResolved), { initialValue: false });
+    protected readonly visibleSections = toSignal(this.store.select(selectVisibleSections), { initialValue: [] });
+    protected readonly section = signal<SectionId>(CodexSection.Npcs);
+    // The loaded entry is authoritative once it arrives; the route section is the fallback while the
+    // request is in flight.
+    protected readonly definition = computed<ISectionDefinition | null>(() =>
+        findSectionIn(this.sections(), this.entry()?.section ?? this.section())
+    );
+    protected readonly isHidden = computed(() => this.definition()?.hidden === true);
+    protected readonly supportsImage = computed(() => this.definition()?.supportsImage === true);
     protected readonly canEditImage = computed(() => this.canEditEntry() && this.supportsImage());
     protected readonly imageUrl = computed(() => {
         const entry = this.entry();
@@ -144,24 +157,19 @@ export class EntryDetailComponent {
     private readonly editor = viewChild(MarkdownEditorComponent);
     private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
-    protected readonly sectionLabel = computed<string>(() => {
-        const entry = this.entry();
-        return entry === null ? '' : findSectionDefinition(entry.section).label;
-    });
+    protected readonly sectionLabel = computed<string>(() => this.definition()?.label ?? '');
 
-    protected readonly statusOptions = computed<string[]>(() => {
-        const entry = this.entry();
-        return entry === null ? [] : findSectionDefinition(entry.section).statuses;
-    });
+    protected readonly statusOptions = computed<string[]>(() => this.definition()?.statuses ?? []);
 
     protected readonly fields = computed(() => {
         const entry = this.entry();
-        if (entry === null) {
+        const definition = this.definition();
+        if (entry === null || definition === null) {
             return [];
         }
 
-        return findSectionDefinition(entry.section)
-            .fields.map((field) => ({
+        return definition.fields
+            .map((field) => ({
                 label: field.label,
                 value: this.displayFieldValue(field.kind, entry.fields[field.key] ?? '')
             }))
@@ -172,7 +180,10 @@ export class EntryDetailComponent {
         this.renderer.render(this.draftBody(), {
             titles: this.titles(),
             showDmBlocks: !this.playerMode(),
-            campaignSlug: this.campaignContext.slug()
+            campaignSlug: this.campaignContext.slug(),
+            visibleSectionIds: this.playerMode()
+                ? this.visibleSections().map((section) => section.section)
+                : null
         })
     );
 
@@ -182,14 +193,30 @@ export class EntryDetailComponent {
         this.route.paramMap
             .pipe(
                 map((params) => {
-                    const section = params.get('section') as CodexSection | null;
+                    const section = params.get('section') as SectionId | null;
                     const slug = params.get('slug');
-                    return section === null || slug === null ? null : buildEntryId(section, slug);
+                    return section === null || slug === null ? null : { section, id: buildEntryId(section, slug) };
                 }),
-                filter((id): id is string => id !== null),
+                filter((value): value is { section: SectionId; id: string } => value !== null),
                 takeUntilDestroyed(this.destroyRef)
             )
-            .subscribe((id) => this.store.dispatch(CodexActions.loadEntry.request({ id })));
+            .subscribe(({ section, id }) => {
+                this.section.set(section);
+                this.store.dispatch(CodexActions.loadEntry.request({ id }));
+            });
+
+        // The server refuses hidden sections to non-DMs. Redirect before a failed load leaves the
+        // user on an empty reading pane.
+        effect(() => {
+            if (!this.sectionsResolved()) {
+                return;
+            }
+
+            const definition = this.definition();
+            if (definition === null || (definition.hidden === true && this.role() !== 'dm')) {
+                this.goHome();
+            }
+        });
     }
 
     protected onBodyChanged(body: string): void {
@@ -256,7 +283,10 @@ export class EntryDetailComponent {
             return;
         }
 
-        const definition = findSectionDefinition(entry.section);
+        const definition = this.definition();
+        if (definition === null) {
+            return;
+        }
 
         this.modalService
             .editEntry({
@@ -403,6 +433,15 @@ export class EntryDetailComponent {
 
     protected isDmOnly(): boolean {
         return this.entry()?.visibility === EntryVisibility.Dm;
+    }
+
+    private goHome(): void {
+        const campaignSlug = this.campaignContext.slug();
+        if (campaignSlug === null) {
+            return;
+        }
+
+        void this.router.navigate(['/campaigns', campaignSlug]);
     }
 
     protected savedLabel(): string {

@@ -53,3 +53,19 @@ export const campaignMemberGuard: CanActivateFn = (route) => {
         })
     );
 };
+
+// Section settings are a DM-only page. Non-DMs are sent back to the campaign root without seeing
+// the settings UI at all.
+export const campaignDmGuard: CanActivateFn = (route) => {
+    const store = inject(Store);
+    const router = inject(Router);
+
+    return awaitSessionChecked(store).pipe(
+        switchMap(() => store.select(selectCampaigns).pipe(take(1))),
+        map((campaigns) => {
+            const slug = route.paramMap.get('campaignSlug');
+            const campaign = slug === null ? undefined : campaigns.find((item) => item.slug === slug);
+            return campaign?.role === 'dm' ? true : router.parseUrl('/campaigns');
+        })
+    );
+};

@@ -42,7 +42,7 @@ export class CampaignListComponent implements OnInit {
     }
 
     protected open(campaign: ICampaignSummary): void {
-        void this.router.navigate(['/campaigns', campaign.slug, 'npcs']);
+        void this.router.navigate(['/campaigns', campaign.slug]);
     }
 
     protected create(): void {

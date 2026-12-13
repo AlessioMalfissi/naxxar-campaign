@@ -28,6 +28,6 @@ export class GuestEntryComponent implements OnInit {
 
     ngOnInit(): void {
         this.guestMode.enter();
-        void this.router.navigateByUrl(`/campaigns/${GUEST_CAMPAIGN_SLUG}/npcs`, { replaceUrl: true });
+        void this.router.navigateByUrl(`/campaigns/${GUEST_CAMPAIGN_SLUG}`, { replaceUrl: true });
     }
 }

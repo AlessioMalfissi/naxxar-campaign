@@ -1,0 +1,244 @@
+<div class="cdx-settings">
+    <header class="cdx-settings-head">
+        <div>
+            <p class="cdx-settings-breadcrumb">Campaign settings</p>
+            <h1 class="cdx-settings-title" data-help="sections-settings">Sections</h1>
+            <p class="cdx-settings-subtitle">
+                Choose which sections appear, how they are ordered, and add your own. Built-in sections keep
+                their fields; you can hide them but not change them.
+            </p>
+        </div>
+        <button mat-flat-button type="button" class="cdx-settings-add" data-help="sections-add" (click)="startCreate()">
+            <mat-icon>add</mat-icon>
+            Add section
+        </button>
+    </header>
+
+    @if (error(); as message) {
+        <p class="cdx-settings-error" role="alert">{{ message }}</p>
+    }
+
+    @if (!canManage()) {
+        <p class="cdx-settings-error" role="alert">Only the Dungeon Master can change sections.</p>
+    }
+
+    @if (editing()) {
+        <section class="cdx-settings-editor" aria-label="Section editor">
+            <h2>{{ isEditingCustom() ? 'Edit section' : 'New section' }}</h2>
+
+            <label class="cdx-settings-label">
+                <span>Name</span>
+                <input
+                    type="text"
+                    maxlength="40"
+                    [value]="draftLabel()"
+                    (input)="draftLabel.set($any($event.target).value)"
+                    placeholder="Factions"
+                />
+            </label>
+
+            <div class="cdx-settings-icon-field">
+                <span class="cdx-settings-label-text">Icon</span>
+                <div class="cdx-settings-icon-current">
+                    <mat-icon>{{ draftIcon() }}</mat-icon>
+                    <code>{{ draftIcon() }}</code>
+                </div>
+                <input
+                    type="search"
+                    class="cdx-settings-icon-search"
+                    [value]="iconSearch()"
+                    (input)="iconSearch.set($any($event.target).value)"
+                    placeholder="Search icons"
+                    aria-label="Search icons"
+                />
+                <div class="cdx-settings-icon-grid" role="listbox" aria-label="Material icons">
+                    @for (option of filteredIcons(); track option.name) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            role="option"
+                            [attr.aria-selected]="draftIcon() === option.name"
+                            [class.cdx-settings-icon-active]="draftIcon() === option.name"
+                            [matTooltip]="option.label"
+                            (click)="selectIcon(option.name)"
+                        >
+                            <mat-icon>{{ option.name }}</mat-icon>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="cdx-settings-group">
+                <span class="cdx-settings-label-text">Statuses</span>
+                <div class="cdx-settings-chips">
+                    @for (status of draftStatuses(); track status) {
+                        <span class="cdx-settings-chip">
+                            {{ status }}
+                            <button mat-icon-button type="button" [attr.aria-label]="'Remove ' + status" (click)="removeStatus(status)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        </span>
+                    }
+                </div>
+                <div class="cdx-settings-inline">
+                    <input
+                        type="text"
+                        maxlength="40"
+                        [value]="statusInput()"
+                        (input)="statusInput.set($any($event.target).value)"
+                        (keydown.enter)="addStatus(); $event.preventDefault()"
+                        placeholder="Add a status"
+                    />
+                    <button mat-stroked-button type="button" (click)="addStatus()">Add</button>
+                </div>
+            </div>
+
+            <div class="cdx-settings-group">
+                <div class="cdx-settings-group-head">
+                    <span class="cdx-settings-label-text">Fields</span>
+                    <button mat-stroked-button type="button" (click)="addField()">
+                        <mat-icon>add</mat-icon>
+                        Add field
+                    </button>
+                </div>
+                @for (field of draftFields(); track $index; let index = $index) {
+                    <div class="cdx-settings-field-row">
+                        <input
+                            type="text"
+                            maxlength="40"
+                            [value]="field.label"
+                            (input)="updateFieldLabel(index, $any($event.target).value)"
+                            placeholder="Label"
+                            aria-label="Field label"
+                        />
+                        <input
+                            type="text"
+                            maxlength="40"
+                            [value]="field.key"
+                            (input)="updateFieldKey(index, $any($event.target).value)"
+                            placeholder="key"
+                            aria-label="Field key"
+                        />
+                        <select
+                            [value]="field.kind"
+                            (change)="updateFieldKind(index, $any($event.target).value)"
+                            aria-label="Field kind"
+                        >
+                            @for (kind of fieldKinds; track kind) {
+                                <option [value]="kind">{{ kind }}</option>
+                            }
+                        </select>
+                        <label class="cdx-settings-check">
+                            <input
+                                type="checkbox"
+                                [checked]="isColumnSelected(field.key)"
+                                [disabled]="field.key === ''"
+                                (change)="toggleColumn(field.key)"
+                            />
+                            Column
+                        </label>
+                        <button
+                            mat-icon-button
+                            type="button"
+                            aria-label="Remove field"
+                            (click)="removeField(index)"
+                        >
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </div>
+                }
+            </div>
+
+            <label class="cdx-settings-check">
+                <input
+                    type="checkbox"
+                    [checked]="draftSupportsImage()"
+                    (change)="draftSupportsImage.set($any($event.target).checked)"
+                />
+                Entries can have an image
+            </label>
+
+            <label class="cdx-settings-check">
+                <input
+                    type="checkbox"
+                    [checked]="draftHidden()"
+                    (change)="draftHidden.set($any($event.target).checked)"
+                />
+                Hidden from players
+            </label>
+
+            <div class="cdx-settings-editor-actions">
+                <button mat-stroked-button type="button" (click)="cancelEdit()">Cancel</button>
+                <button mat-flat-button type="button" (click)="save()">Save section</button>
+            </div>
+        </section>
+    }
+
+    <ul class="cdx-settings-list" cdkDropList (cdkDropListDropped)="drop($event)" aria-label="Sections">
+        @for (section of sections(); track section.section; let index = $index) {
+            <li class="cdx-settings-row" cdkDrag [class.cdx-settings-row-hidden]="section.hidden === true">
+                <button mat-icon-button type="button" cdkDragHandle aria-label="Reorder section" class="cdx-settings-drag">
+                    <mat-icon>drag_indicator</mat-icon>
+                </button>
+                <mat-icon class="cdx-settings-row-icon">{{ section.icon }}</mat-icon>
+                <div class="cdx-settings-row-main">
+                    <span class="cdx-settings-row-label">{{ section.label }}</span>
+                    <span class="cdx-settings-badge">{{ section.custom ? 'Custom' : 'Built-in' }}</span>
+                    @if (section.hidden === true) {
+                        <span class="cdx-settings-badge cdx-settings-badge-hidden">Hidden</span>
+                    }
+                </div>
+                <span class="cdx-settings-row-count">{{ countFor(section) }} entries</span>
+
+                <label class="cdx-settings-visible">
+                    <mat-slide-toggle
+                        [checked]="section.hidden !== true"
+                        (change)="toggleHidden(section)"
+                        [attr.aria-label]="'Show ' + section.label"
+                    />
+                    <span>Visible</span>
+                </label>
+
+                <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Move up"
+                    [disabled]="index === 0"
+                    (click)="move(index, -1)"
+                >
+                    <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="Move down"
+                    [disabled]="index === sections().length - 1"
+                    (click)="move(index, 1)"
+                >
+                    <mat-icon>arrow_downward</mat-icon>
+                </button>
+
+                @if (section.custom) {
+                    <button mat-icon-button type="button" [attr.aria-label]="'Edit ' + section.label" (click)="startEdit(section)">
+                        <mat-icon>edit</mat-icon>
+                    </button>
+                    <button
+                        mat-icon-button
+                        type="button"
+                        class="cdx-settings-delete"
+                        data-help="sections-delete"
+                        [attr.aria-label]="'Delete ' + section.label"
+                        (click)="deleteSection(section)"
+                    >
+                        <mat-icon>delete</mat-icon>
+                    </button>
+                }
+            </li>
+        }
+    </ul>
+
+    <button mat-stroked-button type="button" class="cdx-settings-back" (click)="openCampaign()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to the codex
+    </button>
+</div>

@@ -121,7 +121,7 @@ describe('CampaignListComponent', () => {
         component['open'](OTHER);
 
         // Assert
-        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'other', 'npcs']);
+        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'other']);
     });
 
     it('should create a campaign from the trimmed name', async () => {

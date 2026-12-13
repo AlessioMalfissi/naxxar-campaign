@@ -274,7 +274,7 @@ export class InviteAcceptComponent implements OnInit {
     protected openCampaign(): void {
         const preview = this.preview();
         if (preview !== null) {
-            void this.router.navigate(['/campaigns', preview.campaignSlug, 'npcs']);
+            void this.router.navigate(['/campaigns', preview.campaignSlug]);
         }
     }
 

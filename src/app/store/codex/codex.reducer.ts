@@ -1,6 +1,6 @@
 import { createReducer, on } from '@ngrx/store';
 
-import { ApiCallStatus } from '@core/models';
+import { ApiCallStatus, ISectionDefinition } from '@core/models';
 import * as AuthActions from '@store/auth/auth.actions';
 import * as CodexActions from './codex.actions';
 import { ICodexState, INITIAL_CODEX_STATE } from './codex.state';
@@ -9,6 +9,25 @@ const RECENT_LIMIT = 8;
 
 const withRecent = (recentIds: string[], id: string): string[] =>
     [id, ...recentIds.filter((item) => item !== id)].slice(0, RECENT_LIMIT);
+
+const withSections = (
+    state: ICodexState,
+    sections: ISectionDefinition[],
+    updatedAt: string | null
+): ICodexState => {
+    const activeSection = sections.some((section) => section.section === state.activeSection)
+        ? state.activeSection
+        : (sections[0]?.section ?? state.activeSection);
+
+    return {
+        ...state,
+        sections,
+        sectionsUpdatedAt: updatedAt,
+        sectionsStatus: ApiCallStatus.Success,
+        sectionsError: null,
+        activeSection
+    };
+};
 
 // The shell is destroyed when the campaign changes, but the store is not: drop the previous
 // campaign's entries and filters while keeping the user's sidebar/help preferences.
@@ -94,6 +113,104 @@ export const codexReducer = createReducer<ICodexState>(
         ...state,
         activeSection: section,
         filters: INITIAL_CODEX_STATE.filters
+    })),
+
+    on(CodexActions.loadSections.request, (state): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Pending,
+        sectionsError: null
+    })),
+
+    on(CodexActions.loadSections.success, (state, { sections, updatedAt }): ICodexState =>
+        withSections(state, sections, updatedAt)
+    ),
+
+    on(CodexActions.loadSections.failure, (state, { error }): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Failed,
+        sectionsError: error
+    })),
+
+    on(CodexActions.createSection.request, (state): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Pending,
+        sectionsError: null
+    })),
+
+    on(CodexActions.createSection.success, (state, { sections, updatedAt }): ICodexState =>
+        withSections(state, sections, updatedAt)
+    ),
+
+    on(CodexActions.createSection.failure, (state, { error }): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Failed,
+        sectionsError: error
+    })),
+
+    on(CodexActions.updateSection.request, (state): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Pending,
+        sectionsError: null
+    })),
+
+    on(CodexActions.updateSection.success, (state, { sections, updatedAt }): ICodexState =>
+        withSections(state, sections, updatedAt)
+    ),
+
+    on(CodexActions.updateSection.failure, (state, { error }): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Failed,
+        sectionsError: error
+    })),
+
+    on(CodexActions.deleteSection.request, (state): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Pending,
+        sectionsError: null
+    })),
+
+    on(CodexActions.deleteSection.success, (state, { sectionId, sections, updatedAt }): ICodexState => ({
+        ...withSections(state, sections, updatedAt),
+        entries: state.entries.filter((entry) => entry.section !== sectionId),
+        recentIds: state.recentIds.filter((id) => !id.startsWith(`${sectionId}:`))
+    })),
+
+    on(CodexActions.deleteSection.failure, (state, { error }): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Failed,
+        sectionsError: error
+    })),
+
+    on(CodexActions.reorderSections.request, (state): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Pending,
+        sectionsError: null
+    })),
+
+    on(CodexActions.reorderSections.success, (state, { sections, updatedAt }): ICodexState =>
+        withSections(state, sections, updatedAt)
+    ),
+
+    on(CodexActions.reorderSections.failure, (state, { error }): ICodexState => ({
+        ...state,
+        sectionsStatus: ApiCallStatus.Failed,
+        sectionsError: error
+    })),
+
+    on(CodexActions.loadParty.request, (state): ICodexState => ({
+        ...state,
+        partyStatus: ApiCallStatus.Pending
+    })),
+
+    on(CodexActions.loadParty.success, (state, { party }): ICodexState => ({
+        ...state,
+        party,
+        partyStatus: ApiCallStatus.Success
+    })),
+
+    on(CodexActions.loadParty.failure, (state): ICodexState => ({
+        ...state,
+        partyStatus: ApiCallStatus.Failed
     })),
 
     on(CodexActions.entryClosed, (state): ICodexState => ({

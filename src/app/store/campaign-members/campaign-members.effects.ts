@@ -9,7 +9,7 @@ import { CampaignMembersApiService } from '@core/services/campaign-members-api.s
 import * as AuthActions from '@store/auth/auth.actions';
 import * as CampaignMembersActions from './campaign-members.actions';
 
-const campaignUrl = (slug: string): string => `/campaigns/${encodeURIComponent(slug)}/npcs`;
+const campaignUrl = (slug: string): string => `/campaigns/${encodeURIComponent(slug)}`;
 
 @Injectable()
 export class CampaignMembersEffects {

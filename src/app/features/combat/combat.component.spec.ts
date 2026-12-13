@@ -8,7 +8,7 @@ import { of } from 'rxjs';
 import { COMBAT_CONDITIONS, CombatantKind, DEFAULT_COMBATANT_COLORS, ICombatant } from '@core/models';
 import { EMPTY_ENCOUNTER } from '@core/utils/combat.util';
 import { ModalService } from '@shared/modal/modal.service';
-import { selectActivePlayerEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
+import { selectPartyEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as CombatActions from '@store/combat/combat.actions';
 import {
     selectActiveTurnId,
@@ -90,7 +90,7 @@ describe('CombatComponent', () => {
         store.overrideSelector(selectCombatLoading, false);
         store.overrideSelector(selectCombatError, null);
         store.overrideSelector(selectCombatLive, false);
-        store.overrideSelector(selectActivePlayerEntries, [TESSALY, SERRIK]);
+        store.overrideSelector(selectPartyEntries, [TESSALY, SERRIK]);
         store.overrideSelector(selectCanEditCampaignContent, true);
 
         fixture = TestBed.createComponent(CombatComponent);

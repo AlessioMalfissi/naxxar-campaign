@@ -25,9 +25,20 @@ describe('entryIdUtil', () => {
         expect(reference?.slug).toBe('vaelith-corrun');
     });
 
-    it('should reject an id with an unknown section', () => {
+    it('should accept a custom section id that the static enum does not know', () => {
         // Arrange
         const id = 'monsters:owlbear';
+
+        // Act
+        const reference = parseEntryId(id);
+
+        // Assert
+        expect(reference?.section).toBe('monsters');
+    });
+
+    it('should reject an id whose section is not URL-safe', () => {
+        // Arrange
+        const id = 'Monsters!:owlbear';
 
         // Act
         const reference = parseEntryId(id);

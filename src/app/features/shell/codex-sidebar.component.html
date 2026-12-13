@@ -28,7 +28,7 @@
             @if (!collapsed()) {
                 <p class="cdx-sidebar-caption">Sections</p>
             }
-            @for (section of sections; let i = $index; track i) {
+            @for (section of sections(); track section.section) {
                 <a
                     class="cdx-sidebar-item"
                     [class.cdx-sidebar-item-active]="isSectionActive(section.section)"
@@ -108,6 +108,18 @@
                     <span class="cdx-sidebar-label">Members</span>
                 }
             </a>
+            @if (canManageSections()) {
+                <a
+                    class="cdx-sidebar-item"
+                    [routerLink]="['/campaigns', campaignSlug, 'settings', 'sections']"
+                    [matTooltip]="collapsed() ? 'Sections' : ''"
+                >
+                    <mat-icon>tune</mat-icon>
+                    @if (!collapsed()) {
+                        <span class="cdx-sidebar-label">Sections</span>
+                    }
+                </a>
+            }
         </nav>
 
         @if (!collapsed() && recentEntries().length > 0) {

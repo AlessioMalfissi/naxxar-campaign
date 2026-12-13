@@ -4,7 +4,13 @@ import { assertCampaignDm, assertCampaignEntryEditor } from './campaign-access.j
 import { HttpError } from './http-error.js';
 import { MAX_IMAGE_BYTES, parseImageDataUrl } from './image-data-url.js';
 import { buildEntryQuery } from './query.js';
-import { isValidSection, supportsSectionImage } from './sections.js';
+import {
+    getAccessibleSectionIds,
+    getCampaignSections,
+    isSectionAccessible,
+    isValidSectionForCampaign,
+    supportsSectionImageForCampaign
+} from './sections.js';
 import { slugify } from './slugify.js';
 
 export const buildEntryId = (campaignId, section, slug) => `${campaignId}:${section}:${slug}`;
@@ -16,12 +22,12 @@ const toPublicId = (campaignId, storedId) => {
     return storedId.startsWith(prefix) ? storedId.slice(prefix.length) : storedId;
 };
 
-const toPublicEntry = (doc, campaignId) => {
+export const toPublicEntry = (doc, campaignId) => {
     const { _id, campaignId: _campaignId, ...rest } = doc;
     return { id: toPublicId(campaignId, _id), ...rest };
 };
 
-const toSummary = (entry) => {
+export const toSummary = (entry) => {
     const { body, ...summary } = entry;
     return summary;
 };
@@ -80,7 +86,24 @@ const normalizeVisibility = (value, fallback) => (value === 'dm' || value === 'r
 export const createEntriesRouter = (collection, { images } = {}) => {
     const router = Router();
 
+    const campaignSections = (req) => getCampaignSections(req.campaign.doc);
+
+    // Hidden sections are invisible to non-DMs: unknown and hidden sections look identical so the
+    // existence of a hidden section is not leaked. DMs keep full access.
+    const assertSectionAccess = (req, section) => {
+        const sections = campaignSections(req);
+        if (!isValidSectionForCampaign(sections, section)) {
+            throw new HttpError(404, 'Section not found.');
+        }
+        if (!isSectionAccessible(sections, section, req.campaign.role)) {
+            throw new HttpError(404, 'Section not found.');
+        }
+
+        return sections;
+    };
+
     const findVisibleEntry = async (req, section, slug) => {
+        assertSectionAccess(req, section);
         const campaignId = req.campaign.doc._id;
         const doc = await collection.findOne({ _id: buildEntryId(campaignId, section, slug) });
         if (doc === null) {
@@ -97,8 +120,15 @@ export const createEntriesRouter = (collection, { images } = {}) => {
         try {
             const campaignId = req.campaign.doc._id;
             const forPlayer = req.campaign.role !== 'dm';
+            const requestedSection = typeof req.query.section === 'string' ? req.query.section : undefined;
+            const sections = campaignSections(req);
+
+            if (requestedSection !== undefined) {
+                assertSectionAccess(req, requestedSection);
+            }
+
             const filter = buildEntryQuery({
-                section: typeof req.query.section === 'string' ? req.query.section : undefined,
+                section: requestedSection,
                 status: typeof req.query.status === 'string' ? req.query.status : undefined,
                 visibility: typeof req.query.visibility === 'string' ? req.query.visibility : undefined,
                 tags: parseTags(req.query.tags),
@@ -109,6 +139,10 @@ export const createEntriesRouter = (collection, { images } = {}) => {
             if (forPlayer) {
                 // Never trust a client-supplied visibility filter to reveal DM entries.
                 filter.visibility = { $ne: 'dm' };
+                if (requestedSection === undefined) {
+                    // Entries in hidden sections stay stored but are not returned to non-DMs.
+                    filter.section = { $in: [...getAccessibleSectionIds(sections, req.campaign.role)] };
+                }
             }
 
             const docs = await collection.find(filter).sort({ title: 1 }).toArray();
@@ -158,7 +192,8 @@ export const createEntriesRouter = (collection, { images } = {}) => {
         try {
             assertCampaignEntryEditor(req);
             const { section, slug } = req.params;
-            if (!supportsSectionImage(section)) {
+            const sections = assertSectionAccess(req, section);
+            if (!supportsSectionImageForCampaign(sections, section)) {
                 throw new HttpError(400, 'Images are not available for this section.');
             }
 
@@ -189,7 +224,8 @@ export const createEntriesRouter = (collection, { images } = {}) => {
         try {
             assertCampaignEntryEditor(req);
             const { section, slug } = req.params;
-            if (!supportsSectionImage(section)) {
+            const sections = assertSectionAccess(req, section);
+            if (!supportsSectionImageForCampaign(sections, section)) {
                 throw new HttpError(400, 'Images are not available for this section.');
             }
 
@@ -212,8 +248,12 @@ export const createEntriesRouter = (collection, { images } = {}) => {
             const body = req.body ?? {};
             const isDm = req.campaign.role === 'dm';
 
-            if (!isValidSection(body.section)) {
+            const sections = campaignSections(req);
+            if (!isValidSectionForCampaign(sections, body.section)) {
                 throw new HttpError(400, 'A valid section is required.');
+            }
+            if (!isSectionAccessible(sections, body.section, req.campaign.role)) {
+                throw new HttpError(404, 'Section not found.');
             }
             if (typeof body.title !== 'string' || body.title.trim().length < 2) {
                 throw new HttpError(400, 'Title must be at least two characters.');
@@ -274,6 +314,7 @@ export const createEntriesRouter = (collection, { images } = {}) => {
             const campaignId = req.campaign.doc._id;
             const isDm = req.campaign.role === 'dm';
             const { section, slug } = req.params;
+            assertSectionAccess(req, section);
             const id = buildEntryId(campaignId, section, slug);
             const existing = await collection.findOne({ _id: id });
             if (existing === null) {

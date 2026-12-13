@@ -178,7 +178,7 @@ describe('CampaignMembersEffects', () => {
         expect(api.acceptInvite).toHaveBeenCalledWith('token');
         expect(dispatchSpy).toHaveBeenCalledWith(AuthActions.loadCampaigns.request({}));
         expect(result).toEqual(CampaignMembersActions.acceptInvite.success({ campaign: NAXXAR }));
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar/npcs');
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar');
     });
 
     it('should fail the invite acceptance when the campaign list cannot refresh', async () => {

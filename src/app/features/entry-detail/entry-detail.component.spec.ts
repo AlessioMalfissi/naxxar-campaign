@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
-import { CodexSection, EntryVisibility, SaveStatus, ViewMode } from '@core/models';
+import { CodexSection, DEFAULT_SECTION_DEFINITIONS, EntryVisibility, SaveStatus, ViewMode } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { CodexApiService } from '@core/services/codex-api.service';
 import { MarkdownCommand } from '@core/services/markdown-command.service';
@@ -23,7 +23,10 @@ import {
     selectOpenEntry,
     selectPlayerMode,
     selectReferencedEntries,
-    selectReferencingEntries
+    selectReferencingEntries,
+    selectSections,
+    selectSectionsResolved,
+    selectVisibleSections
 } from '@store/codex/codex.selectors';
 import * as EditorActions from '@store/editor/editor.actions';
 import {
@@ -112,6 +115,9 @@ describe('EntryDetailComponent', () => {
         store.overrideSelector(selectEntryTitles, { 'organizations:silver-ledger': 'Silver ledger' });
         store.overrideSelector(selectReferencingEntries, []);
         store.overrideSelector(selectReferencedEntries, []);
+        store.overrideSelector(selectSections, [...DEFAULT_SECTION_DEFINITIONS]);
+        store.overrideSelector(selectVisibleSections, [...DEFAULT_SECTION_DEFINITIONS]);
+        store.overrideSelector(selectSectionsResolved, true);
 
         TestBed.inject(CampaignContextService).setSlug('naxxar');
 

@@ -178,7 +178,7 @@ describe('InviteAcceptComponent', () => {
 
         // Assert
         expect(component['isMember']()).toBe(true);
-        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'naxxar', 'npcs']);
+        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'naxxar']);
     });
 
     it('should let a signed-in non-member join the campaign', async () => {

@@ -7,7 +7,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { filter, map } from 'rxjs';
 
-import { CodexSection, findSectionDefinition, ICodexEntrySummary, SECTION_DEFINITIONS } from '@core/models';
+import { CodexSection, findSectionIn, ICodexEntrySummary, SectionId } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { ICreateEntryResult } from '@shared/modal/i-modal';
 import { ModalService } from '@shared/modal/modal.service';
@@ -15,10 +15,13 @@ import * as CodexActions from '@store/codex/codex.actions';
 import {
     selectActiveSection,
     selectCanEditEntries,
+    selectCanManageSections,
     selectPlayerMode,
     selectRecentEntries,
     selectSectionCounts,
-    selectSidebarCollapsed
+    selectSections,
+    selectSidebarCollapsed,
+    selectVisibleSections
 } from '@store/codex/codex.selectors';
 import { selectCombatInProgress, selectCombatRound } from '@store/combat/combat.selectors';
 import { selectInventoryItemCount } from '@store/inventory/inventory.selectors';
@@ -40,7 +43,8 @@ export class CodexSidebarComponent {
     private readonly modalService = inject(ModalService);
     private readonly destroyRef = inject(DestroyRef);
 
-    protected readonly sections = SECTION_DEFINITIONS;
+    protected readonly sections = toSignal(this.store.select(selectVisibleSections), { initialValue: [] });
+    protected readonly allSections = toSignal(this.store.select(selectSections), { initialValue: [] });
     protected readonly slug = this.campaignContext.slug;
     protected readonly counts = toSignal(this.store.select(selectSectionCounts), { initialValue: EMPTY_COUNTS });
     protected readonly activeSection = toSignal(this.store.select(selectActiveSection), {
@@ -49,6 +53,7 @@ export class CodexSidebarComponent {
     protected readonly collapsed = toSignal(this.store.select(selectSidebarCollapsed), { initialValue: false });
     protected readonly playerMode = toSignal(this.store.select(selectPlayerMode), { initialValue: false });
     protected readonly canEditEntries = toSignal(this.store.select(selectCanEditEntries), { initialValue: false });
+    protected readonly canManageSections = toSignal(this.store.select(selectCanManageSections), { initialValue: false });
     protected readonly recentEntries = toSignal(this.store.select(selectRecentEntries), { initialValue: [] });
     protected readonly inventoryCount = toSignal(this.store.select(selectInventoryItemCount), { initialValue: 0 });
     protected readonly combatInProgress = toSignal(this.store.select(selectCombatInProgress), { initialValue: false });
@@ -69,9 +74,11 @@ export class CodexSidebarComponent {
         { initialValue: this.router.url }
     );
 
-    protected readonly activeSectionLabel = computed<string>(() => findSectionDefinition(this.activeSection()).label);
+    protected readonly activeSectionLabel = computed<string>(
+        () => findSectionIn(this.allSections(), this.activeSection())?.label ?? ''
+    );
 
-    protected countFor(section: CodexSection): number {
+    protected countFor(section: SectionId): number {
         return this.counts()[section] ?? 0;
     }
 
@@ -96,7 +103,7 @@ export class CodexSidebarComponent {
         return this.isCampaignPageActive('maps');
     }
 
-    protected isSectionActive(section: CodexSection): boolean {
+    protected isSectionActive(section: SectionId): boolean {
         return (
             section === this.activeSection() &&
             !this.isInventoryActive() &&
@@ -116,7 +123,10 @@ export class CodexSidebarComponent {
         }
 
         const section = this.activeSection();
-        const definition = findSectionDefinition(section);
+        const definition = findSectionIn(this.allSections(), section);
+        if (definition === null) {
+            return;
+        }
 
         this.modalService
             .createEntry({

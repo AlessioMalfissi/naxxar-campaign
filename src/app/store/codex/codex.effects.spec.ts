@@ -6,6 +6,7 @@ import { Observable, of, ReplaySubject, throwError } from 'rxjs';
 
 import { CodexSection, EntryVisibility } from '@core/models';
 import { CodexApiService } from '@core/services/codex-api.service';
+import { SectionsApiService } from '@core/services/sections-api.service';
 import { buildEntry, buildSummary } from '@testing/entry.fixtures';
 import * as CodexActions from './codex.actions';
 import { CodexEffects } from './codex.effects';
@@ -39,7 +40,18 @@ describe('CodexEffects', () => {
                 CodexEffects,
                 provideMockActions(() => actions$),
                 provideMockStore({ initialState: {} }),
-                { provide: CodexApiService, useValue: codexApi }
+                { provide: CodexApiService, useValue: codexApi },
+                {
+                    provide: SectionsApiService,
+                    useValue: {
+                        loadSections: jest.fn(),
+                        createSection: jest.fn(),
+                        updateSection: jest.fn(),
+                        deleteSection: jest.fn(),
+                        reorderSections: jest.fn(),
+                        loadParty: jest.fn()
+                    }
+                }
             ]
         });
 

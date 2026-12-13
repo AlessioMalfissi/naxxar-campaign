@@ -11,9 +11,11 @@ import {
     IInventoryItem,
     IPurse,
     IPublicConfig,
+    ISectionDefinition,
     IUser,
     ItemRarity,
-    ItemStatus
+    ItemStatus,
+    DEFAULT_SECTION_DEFINITIONS
 } from '../models';
 
 export const GUEST_STORAGE_KEY = 'naxxar.guest-session';
@@ -730,3 +732,16 @@ export const findGuestEntry = (section: string, slug: string): ICodexEntry | nul
 
     return { ...entry, body: stripGuestDmBlocks(entry.body) };
 };
+
+export const GUEST_SECTIONS: readonly ISectionDefinition[] = DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+    ...section,
+    statuses: [...section.statuses],
+    fields: section.fields.map((field) => ({ ...field })),
+    listColumns: [...section.listColumns],
+    hidden: false,
+    custom: false
+}));
+
+// The demo is player-facing, so the party list excludes DM-only entries just like the real API.
+export const GUEST_PARTY = guestEntrySummaries(new URLSearchParams())
+    .filter((entry) => entry.section === CodexSection.Players && entry.status !== 'Retired');

@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
 
-import { CodexSection, EntryVisibility } from '@core/models';
+import { CodexSection, DEFAULT_SECTION_DEFINITIONS, EntryVisibility } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { ModalService } from '@shared/modal/modal.service';
 import { buildSummary } from '@testing/entry.fixtures';
@@ -13,10 +13,13 @@ import * as CodexActions from '@store/codex/codex.actions';
 import {
     selectActiveSection,
     selectCanEditEntries,
+    selectCanManageSections,
     selectPlayerMode,
     selectRecentEntries,
     selectSectionCounts,
-    selectSidebarCollapsed
+    selectSections,
+    selectSidebarCollapsed,
+    selectVisibleSections
 } from '@store/codex/codex.selectors';
 import { selectCombatInProgress, selectCombatRound } from '@store/combat/combat.selectors';
 import { selectInventoryItemCount } from '@store/inventory/inventory.selectors';
@@ -65,6 +68,9 @@ describe('CodexSidebarComponent', () => {
         store.overrideSelector(selectCombatRound, 0);
         store.overrideSelector(selectPlayerMode, false);
         store.overrideSelector(selectCanEditEntries, true);
+        store.overrideSelector(selectCanManageSections, false);
+        store.overrideSelector(selectSections, [...DEFAULT_SECTION_DEFINITIONS]);
+        store.overrideSelector(selectVisibleSections, [...DEFAULT_SECTION_DEFINITIONS]);
         TestBed.inject(CampaignContextService).setSlug('naxxar');
 
         fixture = TestBed.createComponent(CodexSidebarComponent);

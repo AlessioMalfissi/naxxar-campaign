@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
-import { CodexSection, EntryVisibility, ICodexEntry, ICodexEntryFilter, ICodexEntrySummary } from '../models';
+import { EntryVisibility, ICodexEntry, ICodexEntryFilter, ICodexEntrySummary, SectionId } from '../models';
 import { toApiError } from '../errors/api-error';
 import { parseEntryId } from '../utils/entry-id.util';
 import { toEntry, toEntrySummary } from '../utils/front-matter.util';
@@ -53,7 +53,7 @@ export class CodexApiService {
     }
 
     createEntry(
-        section: CodexSection,
+        section: SectionId,
         title: string,
         status: string,
         tags: string[] = [],

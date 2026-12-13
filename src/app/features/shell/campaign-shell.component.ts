@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Store } from '@ngrx/store';
 
-import { CodexSection, SECTION_DEFINITIONS } from '@core/models';
+import { CodexSection } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { HelpOverlayComponent } from '@features/help/help-overlay.component';
 import * as AuthActions from '@store/auth/auth.actions';
@@ -37,7 +37,6 @@ export class CampaignShellComponent implements OnInit {
     private readonly breakpointObserver = inject(BreakpointObserver);
     private readonly destroyRef = inject(DestroyRef);
 
-    protected readonly sections = SECTION_DEFINITIONS;
     protected readonly activeSection = toSignal(this.store.select(selectActiveSection), {
         initialValue: CodexSection.Npcs
     });
@@ -57,7 +56,9 @@ export class CampaignShellComponent implements OnInit {
         // effects call them.
         this.campaignContext.setSlug(slug);
         this.store.dispatch(AuthActions.campaignActivated({ slug }));
+        this.store.dispatch(CodexActions.loadSections.request({}));
         this.store.dispatch(CodexActions.loadIndex.request({}));
+        this.store.dispatch(CodexActions.loadParty.request({}));
         this.store.dispatch(InventoryActions.loadItems.request({}));
         this.store.dispatch(PursesActions.loadPurses.request({}));
         this.store.dispatch(CombatActions.loadEncounter.request({}));
