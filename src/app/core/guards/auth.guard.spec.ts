@@ -18,10 +18,24 @@ describe('auth guards', () => {
 
     const state = (url = '/campaigns/naxxar/npcs'): RouterStateSnapshot => ({ url }) as RouterStateSnapshot;
 
-    const route = (slug: string | null): ActivatedRouteSnapshot =>
-        ({
+    const route = (slug: string | null): ActivatedRouteSnapshot => {
+        const snapshot = {
             paramMap: convertToParamMap(slug === null ? {} : { campaignSlug: slug })
-        }) as ActivatedRouteSnapshot;
+        } as ActivatedRouteSnapshot & { pathFromRoot: ActivatedRouteSnapshot[] };
+        snapshot.pathFromRoot = [snapshot];
+        return snapshot;
+    };
+
+    // Mirrors the real router: the `settings/sections` child does not inherit `campaignSlug` in its
+    // own paramMap, but the parent route in `pathFromRoot` still carries it.
+    const nestedRoute = (slug: string | null): ActivatedRouteSnapshot => {
+        const parent = route(slug);
+        const child = { paramMap: convertToParamMap({}) } as ActivatedRouteSnapshot & {
+            pathFromRoot: ActivatedRouteSnapshot[];
+        };
+        child.pathFromRoot = [parent, child];
+        return child;
+    };
 
     const run = (
         guard: typeof authGuard | typeof guestGuard | typeof campaignMemberGuard | typeof campaignDmGuard,
@@ -179,6 +193,33 @@ describe('auth guards', () => {
 
         // Assert
         expect(result).toBe(true);
+    });
+
+    it('should allow a DM on a nested settings route and read the slug from the parent', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, nestedRoute('naxxar')));
+
+        // Assert
+        expect(result).toBe(true);
+    });
+
+    it('should keep players out of a nested section settings route', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, nestedRoute('other')));
+
+        // Assert
+        expect(router.parseUrl).toHaveBeenCalledWith('/campaigns');
+        expect(result).toEqual({ url: '/campaigns' });
     });
 
     it('should keep players out of the section settings page', async () => {

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { filter, map, switchMap, take, tap } from 'rxjs';
 
@@ -16,6 +16,18 @@ const awaitSessionChecked = (store: Store) =>
         filter((checked) => checked),
         take(1)
     );
+
+// A child route does not inherit its parent's params with the default `emptyOnly` strategy, so a
+// guard on `settings/sections` must walk up to the campaign route to find `campaignSlug`.
+const campaignSlugOf = (route: ActivatedRouteSnapshot): string | null => {
+    for (const snapshot of route.pathFromRoot) {
+        const slug = snapshot.paramMap.get('campaignSlug');
+        if (slug !== null) {
+            return slug;
+        }
+    }
+    return null;
+};
 
 export const authGuard: CanActivateFn = (_route, state) => {
     const store = inject(Store);
@@ -63,7 +75,7 @@ export const campaignDmGuard: CanActivateFn = (route) => {
     return awaitSessionChecked(store).pipe(
         switchMap(() => store.select(selectCampaigns).pipe(take(1))),
         map((campaigns) => {
-            const slug = route.paramMap.get('campaignSlug');
+            const slug = campaignSlugOf(route);
             const campaign = slug === null ? undefined : campaigns.find((item) => item.slug === slug);
             return campaign?.role === 'dm' ? true : router.parseUrl('/campaigns');
         })
