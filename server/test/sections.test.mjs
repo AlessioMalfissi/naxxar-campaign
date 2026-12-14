@@ -65,7 +65,10 @@ test('a DM can hide a built-in section and non-DMs can no longer see or read it'
         false
     );
     assert.equal((await player.get(campaignPath(context.campaign, '/entries/rules/table-rules'))).status, 404);
-    assert.equal((await player.get(campaignPath(context.campaign, '/entries')).query({ section: 'rules' })).status, 404);
+    assert.equal(
+        (await player.get(campaignPath(context.campaign, '/entries')).query({ section: 'rules' })).status,
+        404
+    );
 
     // The DM keeps access and can still list the hidden section explicitly.
     assert.equal((await dm.get(campaignPath(context.campaign, '/entries/rules/table-rules'))).status, 200);
@@ -219,10 +222,16 @@ test('at least one section must stay visible', async () => {
 
     const sections = (await dm.get(path)).body.sections;
     for (const section of sections.slice(0, -1)) {
-        assert.equal((await dm.patch(sectionsPath(context.campaign, `/${section.section}`)).send({ hidden: true })).status, 200);
+        assert.equal(
+            (await dm.patch(sectionsPath(context.campaign, `/${section.section}`)).send({ hidden: true })).status,
+            200
+        );
     }
 
-    assert.equal((await dm.patch(sectionsPath(context.campaign, `/${sections.at(-1).section}`)).send({ hidden: true })).status, 400);
+    assert.equal(
+        (await dm.patch(sectionsPath(context.campaign, `/${sections.at(-1).section}`)).send({ hidden: true })).status,
+        400
+    );
 });
 
 test('deleting a section with entries requires force and cleans up entries and images', async () => {
@@ -268,7 +277,10 @@ test('custom sections accept entries and enforce their own image support', async
     assert.equal(created.status, 201);
     assert.equal(created.body.section, 'factions');
 
-    assert.equal((await dm.post(campaignPath(context.campaign, '/entries')).send({ section: 'nope', title: 'Nope' })).status, 400);
+    assert.equal(
+        (await dm.post(campaignPath(context.campaign, '/entries')).send({ section: 'nope', title: 'Nope' })).status,
+        400
+    );
 
     const noImage = await dm
         .put(campaignPath(context.campaign, '/entries/factions/silver-hand/image'))

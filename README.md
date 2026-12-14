@@ -1,7 +1,8 @@
 # Lore Codex
 
-A shared campaign dashboard for tabletop adventures: lore split across six sections, each entry stored as a markdown
-file and edited in place with a formatting toolbar. Dark theme, green primary, light-gray secondary.
+A shared campaign dashboard for tabletop adventures: lore split across sections that each campaign can
+hide, reorder and extend, with every entry stored as a markdown file and edited in place using a
+formatting toolbar. Dark theme, green primary, light-gray secondary.
 
 Multiple campaigns share one deployment. Each account sees only the campaigns it belongs to, with a
 `dm`, `player` or `player-plus` role deciding what it can change. Built to the specification in
@@ -274,9 +275,23 @@ Broker of debts in the **Silver ledger**, and the only man in Ashfall who will l
 against a memory.
 ```
 
-`visibility: dm` hides the entry from players. `fields` are section-specific; the keys accepted by each
-section are declared in `src/app/core/models/i-section-definition.ts`. Values shaped `section:slug`
-render as links to the target entry.
+`visibility: dm` hides the entry from players. `fields` are section-specific; the six built-in sections
+declare theirs in `src/app/core/models/i-section-definition.ts`, and custom sections define their own.
+Values shaped `section:slug` render as links to the target entry.
+
+### Custom sections
+
+The DM can open **Campaign settings → Sections** (`/campaigns/:campaignSlug/settings/sections`) to hide or
+reorder any section and to add custom ones. A custom section has a name, a Material Icons ligature, its
+own statuses, up to 20 fields (text, entity reference or date) and up to four list columns; it can also
+support images. Built-in sections keep their fields and cannot be edited or deleted, only hidden and
+moved. At least one section must stay visible, and deleting a custom section deletes its entries.
+
+The API is the source of truth: `GET /party` keeps the combat tracker and inventory working even when the
+Players section is hidden. Hidden sections are enforced server-side, so a Player or Player+ who opens a
+hidden section or entry by URL gets a `404`, and global search never mentions it. When a DM toggles the
+player preview, hidden sections stay hidden and Markdown links into them render as plain text. The
+campaign root (`/campaigns/:campaignSlug`) opens the first visible section in the configured order.
 
 ### Markdown supported
 
@@ -360,6 +375,7 @@ src/app/
     ├── entry-detail/      entry header, markdown toolbar, markdown editor
     ├── inventory/         party and per-player items and gold
     ├── combat/            initiative tracker: turn order, rounds, enemies, hit points, conditions
+    ├── settings/          DM section settings: visibility, order, icon and field editor
     └── help/              "?" overlay: coloured tutorial dots for the current page
 
 server/
@@ -372,9 +388,11 @@ server/
 Public routes are `/login`, `/forgot-password`, `/reset-password/:token`, `/invite/:token`,
 `/confirm-email/:token` and `/campaigns`. `/account` requires a session. Everything under
 `/campaigns/:campaignSlug` requires a session and campaign access
-(membership, or the super-admin flag): `npcs`, `players`, `places`, `organizations`, `story`, `rules`, `inventory`, `combat` and `members`.
-`/campaigns/:campaignSlug/:section` lists a section and `/:section/:slug` opens an entry. All are
-bookmarkable and restore the correct tab, sidebar selection and campaign.
+(membership, or the super-admin flag): the built-in sections `npcs`, `players`, `places`, `organizations`,
+`story` and `rules`, plus `inventory`, `combat`, `members`, `maps` and the DM-only
+`settings/sections`. The campaign root opens the first visible section.
+`/campaigns/:campaignSlug/:section` lists a section and `/:section/:slug` opens an entry. Custom section
+ids work the same way. All are bookmarkable and restore the correct tab, sidebar selection and campaign.
 
 ## Help overlay
 
@@ -383,7 +401,8 @@ feature of the current page (blue navigation, green editing, amber filtering, pu
 dot, or **Start tour**, opens a short tutorial card; Next/Back (or the arrow keys) step through, Escape or
 the backdrop closes it.
 
-Topics live in `features/help/help-topics.ts`, grouped per page (section list, entry, inventory, combat)
+Topics live in `features/help/help-topics.ts`, grouped per page (section list, entry, inventory, combat,
+section settings)
 plus shell topics shown everywhere. Each topic's `id` matches a `data-help="..."` attribute on the element
 it points at; topics whose element isn't rendered (e.g. DM-only controls in player view) are skipped. A
 spec fails if a topic has no matching `data-help` anchor in any template, or if an anchor has no topic.

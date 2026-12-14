@@ -1,10 +1,18 @@
 import { CodexSection } from './codex-section.enum';
-import { findSectionDefinition } from './i-section-definition';
+import { DEFAULT_SECTION_DEFINITIONS, findSectionIn } from './i-section-definition';
+
+const definitionOf = (section: CodexSection) => {
+    const definition = findSectionIn(DEFAULT_SECTION_DEFINITIONS, section);
+    if (definition === null) {
+        throw new Error(`Missing built-in section: ${section}`);
+    }
+    return definition;
+};
 
 describe('sectionDefinitions', () => {
     it('should give player entries a free-text gender field after race', () => {
         // Arrange
-        const definition = findSectionDefinition(CodexSection.Players);
+        const definition = definitionOf(CodexSection.Players);
 
         // Act
         const keys = definition.fields.map((field) => field.key);
@@ -21,7 +29,7 @@ describe('sectionDefinitions', () => {
 
         // Act
         const withGender = others.filter((section) =>
-            findSectionDefinition(section).fields.some((field) => field.key === 'gender')
+            definitionOf(section).fields.some((field) => field.key === 'gender')
         );
 
         // Assert
@@ -30,7 +38,7 @@ describe('sectionDefinitions', () => {
 
     it('should define house rules with no extra fields', () => {
         // Arrange
-        const definition = findSectionDefinition(CodexSection.HouseRules);
+        const definition = definitionOf(CodexSection.HouseRules);
 
         // Act
         const { label, icon, fields, listColumns } = definition;
@@ -42,11 +50,11 @@ describe('sectionDefinitions', () => {
         expect(listColumns).toEqual([]);
     });
 
-    it('should throw for an unknown section', () => {
+    it('should return null for an unknown section', () => {
         // Act
-        const find = (): unknown => findSectionDefinition('unknown' as CodexSection);
+        const definition = findSectionIn(DEFAULT_SECTION_DEFINITIONS, 'unknown');
 
         // Assert
-        expect(find).toThrow('Unknown codex section: unknown');
+        expect(definition).toBeNull();
     });
 });

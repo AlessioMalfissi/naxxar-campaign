@@ -10,7 +10,12 @@ import { buildSummary } from '@testing/entry.fixtures';
 import * as AuthActions from '@store/auth/auth.actions';
 import { selectActiveCampaign, selectActiveRole, selectCampaigns, selectUser } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
-import { selectDmPreview, selectHelpOpen, selectPlayerMode, selectSearchableEntries } from '@store/codex/codex.selectors';
+import {
+    selectDmPreview,
+    selectHelpOpen,
+    selectPlayerMode,
+    selectSearchableEntries
+} from '@store/codex/codex.selectors';
 import { CodexHeaderComponent } from './codex-header.component';
 
 describe('CodexHeaderComponent', () => {

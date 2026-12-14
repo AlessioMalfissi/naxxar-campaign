@@ -80,9 +80,7 @@ export class SectionListComponent {
     protected readonly sectionsError = toSignal(this.store.select(selectSectionsError), { initialValue: null });
     protected readonly role = toSignal(this.store.select(selectActiveRole), { initialValue: null });
 
-    protected readonly definition = computed(
-        () => findSectionIn(this.sections(), this.section()) ?? EMPTY_DEFINITION
-    );
+    protected readonly definition = computed(() => findSectionIn(this.sections(), this.section()) ?? EMPTY_DEFINITION);
 
     protected readonly isHidden = computed(() => this.definition().hidden === true);
 

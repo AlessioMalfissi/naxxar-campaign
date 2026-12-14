@@ -299,6 +299,44 @@ describe('EntryDetailComponent', () => {
         expect(router.navigate).not.toHaveBeenCalled();
     });
 
+    it('should send a player away from an entry in a hidden section', () => {
+        // Arrange
+        store.overrideSelector(
+            selectSections,
+            DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+                ...section,
+                hidden: section.section === CodexSection.Npcs
+            }))
+        );
+        store.overrideSelector(selectActiveRole, 'player');
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'naxxar']);
+    });
+
+    it('should show a DM that the open entry belongs to a hidden section', () => {
+        // Arrange
+        store.overrideSelector(
+            selectSections,
+            DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+                ...section,
+                hidden: section.section === CodexSection.Npcs
+            }))
+        );
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(router.navigate).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('.cdx-entry-notice').textContent).toContain('hidden from players');
+    });
+
     it('should dispatch a save when the save button is pressed', () => {
         // Arrange
         fixture.detectChanges();

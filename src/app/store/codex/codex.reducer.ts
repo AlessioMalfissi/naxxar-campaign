@@ -10,11 +10,7 @@ const RECENT_LIMIT = 8;
 const withRecent = (recentIds: string[], id: string): string[] =>
     [id, ...recentIds.filter((item) => item !== id)].slice(0, RECENT_LIMIT);
 
-const withSections = (
-    state: ICodexState,
-    sections: ISectionDefinition[],
-    updatedAt: string | null
-): ICodexState => {
+const withSections = (state: ICodexState, sections: ISectionDefinition[], updatedAt: string | null): ICodexState => {
     const activeSection = sections.some((section) => section.section === state.activeSection)
         ? state.activeSection
         : (sections[0]?.section ?? state.activeSection);

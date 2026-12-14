@@ -3,12 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
 import { toApiError } from '../errors/api-error';
-import {
-    ICodexEntrySummary,
-    ISectionDefinition,
-    ISectionDraft,
-    SectionId
-} from '../models';
+import { ICodexEntrySummary, ISectionDefinition, ISectionDraft, SectionId } from '../models';
 import { toEntrySummary } from '../utils/front-matter.util';
 import { CampaignContextService } from './campaign-context.service';
 
@@ -23,15 +18,13 @@ export class SectionsApiService {
     private readonly campaignContext = inject(CampaignContextService);
 
     loadSections(): Observable<ISectionsResponse> {
-        return this.http
-            .get<{ sections: ISectionDefinition[]; updatedAt?: string | null }>(this.sectionsUrl())
-            .pipe(
-                map((response) => ({
-                    sections: response.sections,
-                    updatedAt: response.updatedAt ?? null
-                })),
-                catchError(this.toFriendlyError("Couldn't load the sections. Retry."))
-            );
+        return this.http.get<{ sections: ISectionDefinition[]; updatedAt?: string | null }>(this.sectionsUrl()).pipe(
+            map((response) => ({
+                sections: response.sections,
+                updatedAt: response.updatedAt ?? null
+            })),
+            catchError(this.toFriendlyError("Couldn't load the sections. Retry."))
+        );
     }
 
     createSection(draft: ISectionDraft): Observable<ISectionsResponse> {
@@ -81,7 +74,9 @@ export class SectionsApiService {
 
     reorderSections(order: SectionId[]): Observable<ISectionsResponse> {
         return this.http
-            .put<{ sections: ISectionDefinition[]; updatedAt?: string | null }>(`${this.sectionsUrl()}/order`, { order })
+            .put<{ sections: ISectionDefinition[]; updatedAt?: string | null }>(`${this.sectionsUrl()}/order`, {
+                order
+            })
             .pipe(
                 map((response) => ({
                     sections: response.sections,

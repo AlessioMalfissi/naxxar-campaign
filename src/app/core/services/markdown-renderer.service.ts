@@ -199,8 +199,7 @@ export class MarkdownRendererService {
         }
 
         const title = options.titles[id] ?? reference.slug.replace(/-/g, ' ');
-        const accessible =
-            options.visibleSectionIds === null || options.visibleSectionIds.includes(reference.section);
+        const accessible = options.visibleSectionIds === null || options.visibleSectionIds.includes(reference.section);
         if (options.campaignSlug === null || !accessible) {
             return `<span class="codex-entity-link" data-entry-id="${id}">${title}</span>`;
         }

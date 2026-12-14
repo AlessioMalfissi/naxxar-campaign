@@ -137,22 +137,5 @@ export const DEFAULT_SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
     }
 ];
 
-export const findDefaultSectionDefinition = (section: SectionId): ISectionDefinition | null =>
-    DEFAULT_SECTION_DEFINITIONS.find((item) => item.section === section) ?? null;
-
-export const findSectionIn = (
-    sections: readonly ISectionDefinition[],
-    section: SectionId
-): ISectionDefinition | null => sections.find((item) => item.section === section) ?? null;
-
-// Kept for callers that still render the built-in definitions. Runtime components resolve the
-// campaign's sections from the store instead.
-export const SECTION_DEFINITIONS = DEFAULT_SECTION_DEFINITIONS;
-
-export const findSectionDefinition = (section: SectionId): ISectionDefinition => {
-    const definition = findDefaultSectionDefinition(section);
-    if (definition === undefined || definition === null) {
-        throw new Error(`Unknown codex section: ${section}`);
-    }
-    return definition;
-};
+export const findSectionIn = (sections: readonly ISectionDefinition[], section: SectionId): ISectionDefinition | null =>
+    sections.find((item) => item.section === section) ?? null;

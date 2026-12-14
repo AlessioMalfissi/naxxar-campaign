@@ -134,11 +134,7 @@ const normalizeStoredCustom = (value) => {
     }
 
     const section = typeof value.section === 'string' ? value.section.trim() : '';
-    if (
-        !SECTION_ID_PATTERN.test(section) ||
-        RESERVED_SECTION_IDS.has(section) ||
-        BUILTIN_SECTION_IDS.has(section)
-    ) {
+    if (!SECTION_ID_PATTERN.test(section) || RESERVED_SECTION_IDS.has(section) || BUILTIN_SECTION_IDS.has(section)) {
         return null;
     }
 
@@ -281,10 +277,7 @@ export const saveSectionConfig = async (campaigns, campaign, config) => {
         updatedAt
     };
 
-    await campaigns.replaceOne(
-        { _id: campaign._id },
-        { ...campaign, sectionConfig, updatedAt }
-    );
+    await campaigns.replaceOne({ _id: campaign._id }, { ...campaign, sectionConfig, updatedAt });
 
     return sectionConfig;
 };
@@ -401,9 +394,13 @@ export const normalizeNewCustomSection = (raw, existingIds) => {
     }
 
     const label = normalizeLabel(raw.label, '');
-    const requestedId = typeof raw.section === 'string' && raw.section.trim() !== '' ? raw.section.trim() : slugify(label);
+    const requestedId =
+        typeof raw.section === 'string' && raw.section.trim() !== '' ? raw.section.trim() : slugify(label);
     if (!SECTION_ID_PATTERN.test(requestedId)) {
-        throw new HttpError(400, 'Section IDs must start with a letter and contain only lowercase letters, numbers and dashes.');
+        throw new HttpError(
+            400,
+            'Section IDs must start with a letter and contain only lowercase letters, numbers and dashes.'
+        );
     }
     if (RESERVED_SECTION_IDS.has(requestedId) || BUILTIN_SECTION_IDS.has(requestedId)) {
         throw new HttpError(400, 'That section name is reserved.');
@@ -444,8 +441,7 @@ export const normalizeCustomSectionUpdate = (raw, existing) => {
             raw.listColumns === undefined
                 ? existing.listColumns.filter((key) => fields.some((field) => field.key === key))
                 : normalizeListColumns(raw.listColumns, fields, existing.listColumns),
-        supportsImage:
-            raw.supportsImage === undefined ? existing.supportsImage === true : raw.supportsImage === true
+        supportsImage: raw.supportsImage === undefined ? existing.supportsImage === true : raw.supportsImage === true
     };
 };
 

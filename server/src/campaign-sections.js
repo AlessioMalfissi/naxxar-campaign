@@ -124,10 +124,7 @@ export const createCampaignSectionsRouter = ({ campaigns, entries, entryImages }
                 const nextHidden = hidden
                     ? [...withoutSection(config.hidden, target.section), target.section]
                     : withoutSection(config.hidden, target.section);
-                assertAtLeastOneVisible(
-                    new Set(config.order),
-                    nextHidden
-                );
+                assertAtLeastOneVisible(new Set(config.order), nextHidden);
                 config.hidden = nextHidden;
             }
 

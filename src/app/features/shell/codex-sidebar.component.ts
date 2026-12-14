@@ -53,7 +53,9 @@ export class CodexSidebarComponent {
     protected readonly collapsed = toSignal(this.store.select(selectSidebarCollapsed), { initialValue: false });
     protected readonly playerMode = toSignal(this.store.select(selectPlayerMode), { initialValue: false });
     protected readonly canEditEntries = toSignal(this.store.select(selectCanEditEntries), { initialValue: false });
-    protected readonly canManageSections = toSignal(this.store.select(selectCanManageSections), { initialValue: false });
+    protected readonly canManageSections = toSignal(this.store.select(selectCanManageSections), {
+        initialValue: false
+    });
     protected readonly recentEntries = toSignal(this.store.select(selectRecentEntries), { initialValue: [] });
     protected readonly inventoryCount = toSignal(this.store.select(selectInventoryItemCount), { initialValue: 0 });
     protected readonly combatInProgress = toSignal(this.store.select(selectCombatInProgress), { initialValue: false });

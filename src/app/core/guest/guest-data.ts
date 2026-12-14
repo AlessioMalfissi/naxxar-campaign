@@ -743,5 +743,6 @@ export const GUEST_SECTIONS: readonly ISectionDefinition[] = DEFAULT_SECTION_DEF
 }));
 
 // The demo is player-facing, so the party list excludes DM-only entries just like the real API.
-export const GUEST_PARTY = guestEntrySummaries(new URLSearchParams())
-    .filter((entry) => entry.section === CodexSection.Players && entry.status !== 'Retired');
+export const GUEST_PARTY = guestEntrySummaries(new URLSearchParams()).filter(
+    (entry) => entry.section === CodexSection.Players && entry.status !== 'Retired'
+);

@@ -178,6 +178,12 @@
     color: var(--cdx-text-secondary);
 }
 
+.cdx-settings-icon-custom {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .cdx-settings-icon-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, 42px);

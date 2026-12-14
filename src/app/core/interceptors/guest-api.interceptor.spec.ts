@@ -2,7 +2,13 @@ import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/ht
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
 
-import { GUEST_CAMPAIGN, GUEST_CONFIG, GUEST_READ_ONLY_MESSAGE, GUEST_USER } from '@core/guest/guest-data';
+import {
+    GUEST_CAMPAIGN,
+    GUEST_CONFIG,
+    GUEST_READ_ONLY_MESSAGE,
+    GUEST_SECTIONS,
+    GUEST_USER
+} from '@core/guest/guest-data';
 import { GuestModeService } from '@core/guest/guest-mode.service';
 import { guestApiInterceptor } from './guest-api.interceptor';
 
@@ -90,6 +96,24 @@ describe('guestApiInterceptor', () => {
 
         // Assert
         expect(bodyOf(result)).toEqual([]);
+    });
+
+    it('should serve the demo section configuration', async () => {
+        // Act
+        const result = await run('GET', '/api/campaigns/demo/sections');
+
+        // Assert
+        expect(bodyOf(result)).toEqual({ sections: GUEST_SECTIONS, updatedAt: null });
+    });
+
+    it('should serve the demo party without DM-only players', async () => {
+        // Act
+        const result = await run('GET', '/api/campaigns/demo/party');
+        const body = bodyOf(result) as { party: { section: string; visibility: string }[] };
+
+        // Assert
+        expect(body.party.every((entry) => entry.section === 'players')).toBe(true);
+        expect(body.party.every((entry) => entry.visibility !== 'dm')).toBe(true);
     });
 
     it('should return a revealed entry without its DM block', async () => {

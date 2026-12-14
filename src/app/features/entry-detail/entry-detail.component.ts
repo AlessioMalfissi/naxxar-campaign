@@ -181,9 +181,7 @@ export class EntryDetailComponent {
             titles: this.titles(),
             showDmBlocks: !this.playerMode(),
             campaignSlug: this.campaignContext.slug(),
-            visibleSectionIds: this.playerMode()
-                ? this.visibleSections().map((section) => section.section)
-                : null
+            visibleSectionIds: this.playerMode() ? this.visibleSections().map((section) => section.section) : null
         })
     );
 

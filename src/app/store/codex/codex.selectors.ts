@@ -94,11 +94,11 @@ export const selectSectionsLoading = createSelector(
     (state) => state.sectionsStatus === ApiCallStatus.Pending || state.sectionsStatus === ApiCallStatus.Idle
 );
 
-// True only once a successful response has replaced the built-in defaults. Route guards should
-// wait for this before deciding that a section ID is unknown.
+// True once the section request has settled, success or failure. On failure the store still holds
+// the built-in defaults, so routing can fall back to those rather than leave the shell waiting.
 export const selectSectionsResolved = createSelector(
     selectCodexState,
-    (state) => state.sectionsStatus === ApiCallStatus.Success
+    (state) => state.sectionsStatus === ApiCallStatus.Success || state.sectionsStatus === ApiCallStatus.Failed
 );
 
 export const selectSectionsError = createSelector(selectCodexState, (state) => state.sectionsError);
@@ -109,13 +109,10 @@ export const selectSectionById = (sectionId: SectionId) =>
     createSelector(selectSections, (sections): ISectionDefinition | null => findSectionIn(sections, sectionId));
 
 // The campaign home lands on the first visible section in the configured order.
-export const selectDefaultSection = createSelector(selectVisibleSections, selectActiveSection, (sections, active) => {
-    if (sections.some((section) => section.section === active)) {
-        return active;
-    }
-
-    return sections[0]?.section ?? CodexSection.Npcs;
-});
+export const selectDefaultSection = createSelector(
+    selectVisibleSections,
+    (sections) => sections[0]?.section ?? CodexSection.Npcs
+);
 
 export const selectCanManageSections = createSelector(
     selectCodexState,

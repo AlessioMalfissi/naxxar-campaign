@@ -4,11 +4,18 @@
             <p class="cdx-settings-breadcrumb">Campaign settings</p>
             <h1 class="cdx-settings-title" data-help="sections-settings">Sections</h1>
             <p class="cdx-settings-subtitle">
-                Choose which sections appear, how they are ordered, and add your own. Built-in sections keep
-                their fields; you can hide them but not change them.
+                Choose which sections appear, how they are ordered, and add your own. Built-in sections keep their
+                fields; you can hide them but not change them.
             </p>
         </div>
-        <button mat-flat-button type="button" class="cdx-settings-add" data-help="sections-add" (click)="startCreate()">
+        <button
+            mat-flat-button
+            type="button"
+            class="cdx-settings-add"
+            data-help="sections-add"
+            [disabled]="loading() || sections().length >= maxSections"
+            (click)="startCreate()"
+        >
             <mat-icon>add</mat-icon>
             Add section
         </button>
@@ -51,6 +58,17 @@
                     placeholder="Search icons"
                     aria-label="Search icons"
                 />
+                <label class="cdx-settings-icon-custom">
+                    <span class="cdx-settings-label-text">Or type an icon name</span>
+                    <input
+                        type="text"
+                        maxlength="40"
+                        [value]="draftIcon()"
+                        (input)="selectIcon($any($event.target).value)"
+                        placeholder="auto_awesome"
+                        aria-label="Icon name"
+                    />
+                </label>
                 <div class="cdx-settings-icon-grid" role="listbox" aria-label="Material icons">
                     @for (option of filteredIcons(); track option.name) {
                         <button
@@ -74,7 +92,12 @@
                     @for (status of draftStatuses(); track status) {
                         <span class="cdx-settings-chip">
                             {{ status }}
-                            <button mat-icon-button type="button" [attr.aria-label]="'Remove ' + status" (click)="removeStatus(status)">
+                            <button
+                                mat-icon-button
+                                type="button"
+                                [attr.aria-label]="'Remove ' + status"
+                                (click)="removeStatus(status)"
+                            >
                                 <mat-icon>close</mat-icon>
                             </button>
                         </span>
@@ -132,17 +155,14 @@
                             <input
                                 type="checkbox"
                                 [checked]="isColumnSelected(field.key)"
-                                [disabled]="field.key === ''"
+                                [disabled]="
+                                    field.key === '' || (!isColumnSelected(field.key) && draftListColumns().length >= 4)
+                                "
                                 (change)="toggleColumn(field.key)"
                             />
                             Column
                         </label>
-                        <button
-                            mat-icon-button
-                            type="button"
-                            aria-label="Remove field"
-                            (click)="removeField(index)"
-                        >
+                        <button mat-icon-button type="button" aria-label="Remove field" (click)="removeField(index)">
                             <mat-icon>delete</mat-icon>
                         </button>
                     </div>
@@ -177,7 +197,13 @@
     <ul class="cdx-settings-list" cdkDropList (cdkDropListDropped)="drop($event)" aria-label="Sections">
         @for (section of sections(); track section.section; let index = $index) {
             <li class="cdx-settings-row" cdkDrag [class.cdx-settings-row-hidden]="section.hidden === true">
-                <button mat-icon-button type="button" cdkDragHandle aria-label="Reorder section" class="cdx-settings-drag">
+                <button
+                    mat-icon-button
+                    type="button"
+                    cdkDragHandle
+                    aria-label="Reorder section"
+                    class="cdx-settings-drag"
+                >
                     <mat-icon>drag_indicator</mat-icon>
                 </button>
                 <mat-icon class="cdx-settings-row-icon">{{ section.icon }}</mat-icon>
@@ -219,7 +245,12 @@
                 </button>
 
                 @if (section.custom) {
-                    <button mat-icon-button type="button" [attr.aria-label]="'Edit ' + section.label" (click)="startEdit(section)">
+                    <button
+                        mat-icon-button
+                        type="button"
+                        [attr.aria-label]="'Edit ' + section.label"
+                        (click)="startEdit(section)"
+                    >
                         <mat-icon>edit</mat-icon>
                     </button>
                     <button

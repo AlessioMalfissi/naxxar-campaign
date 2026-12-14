@@ -12,13 +12,7 @@ import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { filter } from 'rxjs';
 
-import {
-    ISectionDefinition,
-    ISectionDraft,
-    ISectionField,
-    SectionFieldKind,
-    SectionId
-} from '@core/models';
+import { ISectionDefinition, ISectionDraft, ISectionField, SectionFieldKind, SectionId } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { SECTION_ICON_OPTIONS, ISectionIconOption } from '@shared/icon-picker/icon-options';
 import { ModalService } from '@shared/modal/modal.service';
@@ -87,6 +81,7 @@ export class SectionSettingsComponent implements OnInit {
 
     protected readonly fieldKinds = FIELD_KINDS;
     protected readonly iconOptions = SECTION_ICON_OPTIONS;
+    protected readonly maxSections = 30;
 
     protected readonly editing = signal(false);
     protected readonly editingId = signal<SectionId | null>(null);
@@ -171,10 +166,7 @@ export class SectionSettingsComponent implements OnInit {
     }
 
     protected addField(): void {
-        this.draftFields.update((fields) => [
-            ...fields,
-            { key: `field${fields.length + 1}`, label: '', kind: 'text' }
-        ]);
+        this.draftFields.update((fields) => [...fields, { key: '', label: '', kind: 'text' }]);
     }
 
     protected updateFieldLabel(index: number, label: string): void {
@@ -211,9 +203,15 @@ export class SectionSettingsComponent implements OnInit {
             return;
         }
 
-        this.draftListColumns.update((columns) =>
-            columns.includes(key) ? columns.filter((item) => item !== key) : [...columns, key]
-        );
+        this.draftListColumns.update((columns) => {
+            if (columns.includes(key)) {
+                return columns.filter((item) => item !== key);
+            }
+
+            // The server caps list columns at four; refuse the fifth in the UI instead of failing the
+            // whole save.
+            return columns.length >= 4 ? columns : [...columns, key];
+        });
     }
 
     protected isColumnSelected(key: string): boolean {
@@ -226,9 +224,7 @@ export class SectionSettingsComponent implements OnInit {
             icon: this.draftIcon(),
             statuses: this.draftStatuses(),
             fields: this.draftFields().filter((field) => field.key.trim() !== '' && field.label.trim() !== ''),
-            listColumns: this.draftListColumns().filter((key) =>
-                this.draftFields().some((field) => field.key === key)
-            ),
+            listColumns: this.draftListColumns().filter((key) => this.draftFields().some((field) => field.key === key)),
             supportsImage: this.draftSupportsImage(),
             hidden: this.draftHidden()
         };
@@ -296,7 +292,9 @@ export class SectionSettingsComponent implements OnInit {
                 takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(() => {
-                this.store.dispatch(CodexActions.deleteSection.request({ sectionId: section.section, force: count > 0 }));
+                this.store.dispatch(
+                    CodexActions.deleteSection.request({ sectionId: section.section, force: count > 0 })
+                );
             });
     }
 

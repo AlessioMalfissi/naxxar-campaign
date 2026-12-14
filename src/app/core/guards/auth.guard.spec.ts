@@ -6,10 +6,11 @@ import { Observable } from 'rxjs';
 import { IUser } from '@core/models';
 import * as AuthActions from '@store/auth/auth.actions';
 import { INITIAL_AUTH_STATE } from '@store/auth/auth.state';
-import { authGuard, campaignMemberGuard, guestGuard } from './auth.guard';
+import { authGuard, campaignDmGuard, campaignMemberGuard, guestGuard } from './auth.guard';
 
 const USER: IUser = { id: 'user-1', email: 'dm@naxxar.local', displayName: 'Dungeon Master' };
 const NAXXAR = { id: 'campaign-1', slug: 'naxxar', name: 'Naxxar', role: 'dm' as const };
+const PLAYER_CAMPAIGN = { id: 'campaign-2', slug: 'other', name: 'Other', role: 'player' as const };
 
 describe('auth guards', () => {
     let store: MockStore;
@@ -23,7 +24,7 @@ describe('auth guards', () => {
         }) as ActivatedRouteSnapshot;
 
     const run = (
-        guard: typeof authGuard | typeof guestGuard | typeof campaignMemberGuard,
+        guard: typeof authGuard | typeof guestGuard | typeof campaignMemberGuard | typeof campaignDmGuard,
         snapshot = route('naxxar'),
         routerState = state()
     ): Observable<boolean | UrlTree> =>
@@ -165,5 +166,45 @@ describe('auth guards', () => {
 
         // Assert
         expect(result).toBe(true);
+    });
+
+    it('should allow a DM into the section settings page', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route('naxxar')));
+
+        // Assert
+        expect(result).toBe(true);
+    });
+
+    it('should keep players out of the section settings page', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route('other')));
+
+        // Assert
+        expect(router.parseUrl).toHaveBeenCalledWith('/campaigns');
+        expect(result).toEqual({ url: '/campaigns' });
+    });
+
+    it('should reject a section settings route without a campaign slug', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route(null)));
+
+        // Assert
+        expect(result).toEqual({ url: '/campaigns' });
     });
 });
