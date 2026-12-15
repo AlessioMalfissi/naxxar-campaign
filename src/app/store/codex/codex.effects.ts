@@ -1,13 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { catchError, map, of, switchMap, withLatestFrom } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 
 import { toApiError } from '@core/errors/api-error';
 import { CodexApiService } from '@core/services/codex-api.service';
 import { SectionsApiService } from '@core/services/sections-api.service';
+import { parseEntryId } from '@core/utils/entry-id.util';
 import * as CodexActions from './codex.actions';
-import { selectCodexState } from './codex.selectors';
 
 const statusOf = (error: unknown): number | undefined => {
     const apiError = toApiError(error, '');
@@ -38,14 +38,13 @@ export class CodexEffects {
     readonly loadEntry$ = createEffect(() =>
         this.actions$.pipe(
             ofType(CodexActions.loadEntry.request),
-            withLatestFrom(this.store.select(selectCodexState)),
-            switchMap(([{ id }, state]) => {
-                const summary = state.entries.find((entry) => entry.id === id);
-                if (summary === undefined) {
+            switchMap(({ id }) => {
+                const reference = parseEntryId(id);
+                if (reference === null) {
                     return of(CodexActions.loadEntry.failure({ error: 'That entry no longer exists.' }));
                 }
 
-                return this.codexApi.loadEntry(summary).pipe(
+                return this.codexApi.loadEntry(reference).pipe(
                     map((entry) => CodexActions.loadEntry.success({ entry })),
                     catchError(() => of(CodexActions.loadEntry.failure({ error: "Couldn't load that entry. Retry." })))
                 );

@@ -331,6 +331,34 @@ describe('SectionSettingsComponent', () => {
         );
     });
 
+    it('should not hide or delete the last visible section', async () => {
+        // Arrange
+        await create({ sections: [{ ...CUSTOM }] });
+        const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('[role="switch"]');
+        const remove: HTMLButtonElement = fixture.nativeElement.querySelector('.cdx-settings-delete');
+
+        // Act
+        component['toggleHidden'](CUSTOM);
+        component['deleteSection'](CUSTOM);
+
+        // Assert
+        expect(component['canHide'](CUSTOM)).toBe(false);
+        expect(toggle.disabled).toBe(true);
+        expect(remove.disabled).toBe(true);
+        expect(dispatchSpy).not.toHaveBeenCalledWith(
+            CodexActions.updateSection.request({ sectionId: 'factions', changes: { hidden: true } })
+        );
+        expect(modalService.confirm).not.toHaveBeenCalled();
+    });
+
+    it('should allow hiding a section while another one stays visible', async () => {
+        // Arrange
+        await create();
+
+        // Act / Assert
+        expect(component['canHide'](CUSTOM)).toBe(true);
+    });
+
     it('should move a section up with the arrow buttons', async () => {
         // Arrange
         await create();

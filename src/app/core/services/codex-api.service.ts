@@ -2,7 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
-import { EntryVisibility, ICodexEntry, ICodexEntryFilter, ICodexEntrySummary, SectionId } from '../models';
+import {
+    EntryVisibility,
+    ICodexEntry,
+    ICodexEntryFilter,
+    ICodexEntrySummary,
+    ICodexReference,
+    SectionId
+} from '../models';
 import { toApiError } from '../errors/api-error';
 import { parseEntryId } from '../utils/entry-id.util';
 import { toEntry, toEntrySummary } from '../utils/front-matter.util';
@@ -37,9 +44,9 @@ export class CodexApiService {
             .pipe(map((entries) => entries.map((entry) => toEntrySummary(entry))));
     }
 
-    loadEntry(summary: ICodexEntrySummary): Observable<ICodexEntry> {
+    loadEntry(reference: ICodexReference): Observable<ICodexEntry> {
         return this.http
-            .get<Record<string, unknown>>(`${this.entriesUrl()}/${summary.section}/${summary.slug}`)
+            .get<Record<string, unknown>>(`${this.entriesUrl()}/${reference.section}/${reference.slug}`)
             .pipe(map((raw) => toEntry(raw)));
     }
 

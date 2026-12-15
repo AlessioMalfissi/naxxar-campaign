@@ -109,6 +109,16 @@ export class SectionSettingsComponent implements OnInit {
 
     protected readonly isEditingCustom = computed(() => this.editingId() !== null);
 
+    protected readonly visibleCount = computed(
+        () => this.sections().filter((section) => section.hidden !== true).length
+    );
+
+    // Hiding or deleting the last visible section is rejected by the server. Disabling the control
+    // keeps the slide toggle from drifting out of sync with the rejected request.
+    protected canHide(section: ISectionDefinition): boolean {
+        return section.hidden === true || this.visibleCount() > 1;
+    }
+
     ngOnInit(): void {
         this.store.dispatch(CodexActions.loadSections.request({}));
     }
@@ -240,6 +250,10 @@ export class SectionSettingsComponent implements OnInit {
     }
 
     protected toggleHidden(section: ISectionDefinition): void {
+        if (!this.canHide(section)) {
+            return;
+        }
+
         this.store.dispatch(
             CodexActions.updateSection.request({
                 sectionId: section.section,
@@ -274,6 +288,10 @@ export class SectionSettingsComponent implements OnInit {
     }
 
     protected deleteSection(section: ISectionDefinition): void {
+        if (!this.canHide(section)) {
+            return;
+        }
+
         const count = this.countFor(section);
         const message =
             count === 0

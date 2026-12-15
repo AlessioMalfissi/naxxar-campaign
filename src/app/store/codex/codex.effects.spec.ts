@@ -101,12 +101,31 @@ describe('CodexEffects', () => {
         const result = await dispatched(effects.loadEntry$);
 
         // Assert
+        expect(codexApi.loadEntry).toHaveBeenCalledWith({
+            section: 'npcs',
+            slug: 'vaelith-corrun',
+            id: 'npcs:vaelith-corrun'
+        });
         expect(result).toEqual(CodexActions.loadEntry.success({ entry }));
     });
 
-    it('should fail when the requested id is not in the index', async () => {
+    it('should load an entry that is not in the index yet', async () => {
         // Arrange
-        actions$.next(CodexActions.loadEntry.request({ id: 'npcs:nobody' }));
+        const entry = buildEntry();
+        store.overrideSelector(selectCodexState, { ...INITIAL_CODEX_STATE, entries: [] });
+        codexApi.loadEntry.mockReturnValue(of(entry));
+        actions$.next(CodexActions.loadEntry.request({ id: entry.id }));
+
+        // Act
+        const result = await dispatched(effects.loadEntry$);
+
+        // Assert
+        expect(result).toEqual(CodexActions.loadEntry.success({ entry }));
+    });
+
+    it('should fail when the requested id is malformed', async () => {
+        // Arrange
+        actions$.next(CodexActions.loadEntry.request({ id: 'nonsense' }));
 
         // Act
         const result = await dispatched(effects.loadEntry$);

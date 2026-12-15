@@ -219,6 +219,8 @@
                 <label class="cdx-settings-visible">
                     <mat-slide-toggle
                         [checked]="section.hidden !== true"
+                        [disabled]="!canHide(section)"
+                        [attr.title]="canHide(section) ? null : 'At least one section must stay visible.'"
                         (change)="toggleHidden(section)"
                         [attr.aria-label]="'Show ' + section.label"
                     />
@@ -259,6 +261,8 @@
                         class="cdx-settings-delete"
                         data-help="sections-delete"
                         [attr.aria-label]="'Delete ' + section.label"
+                        [disabled]="!canHide(section)"
+                        [attr.title]="canHide(section) ? null : 'At least one section must stay visible.'"
                         (click)="deleteSection(section)"
                     >
                         <mat-icon>delete</mat-icon>
