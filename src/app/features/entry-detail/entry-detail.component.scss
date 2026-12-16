@@ -80,7 +80,7 @@
 
     &:hover,
     &:focus-visible {
-        background: rgb(151 196 89 / 22%);
+        background: color-mix(in srgb, var(--cdx-primary) 22%, transparent);
     }
 }
 

@@ -83,6 +83,15 @@ html {
     --mat-sys-on-primary-fixed-variant: #{$mat-on-primary-fixed-variant};
     --mat-sys-surface-tint: #{$mat-primary};
 
+    --mat-sys-secondary: #{$mat-primary};
+    --mat-sys-on-secondary: #{$mat-on-primary};
+    --mat-sys-secondary-container: #{$mat-primary-container};
+    --mat-sys-on-secondary-container: #{$mat-on-primary-container};
+    --mat-sys-secondary-fixed: #{$mat-primary-fixed};
+    --mat-sys-secondary-fixed-dim: #{$mat-primary-fixed-dim};
+    --mat-sys-on-secondary-fixed: #{$mat-on-primary-fixed};
+    --mat-sys-on-secondary-fixed-variant: #{$mat-on-primary-fixed-variant};
+
     --mat-sys-tertiary: #{$mat-primary};
     --mat-sys-on-tertiary: #{$mat-on-primary};
     --mat-sys-tertiary-container: #{$mat-primary-container};
