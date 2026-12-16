@@ -94,6 +94,28 @@ describe('SectionSettingsComponent', () => {
         expect(fixture.nativeElement.querySelectorAll('.cdx-settings-delete').length).toBe(1);
     });
 
+    it('should place the custom actions before the shared row controls', async () => {
+        // Act
+        await create();
+        const rows = [...fixture.nativeElement.querySelectorAll('.cdx-settings-row')] as HTMLElement[];
+        const customRow = rows[rows.length - 1];
+        const builtInRow = rows[0];
+        const actions = customRow.querySelector('.cdx-settings-actions') as HTMLElement;
+        const actionLabels = [...actions.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'));
+        const children = [...customRow.children] as HTMLElement[];
+        const actionsIndex = children.indexOf(actions);
+        const countIndex = children.indexOf(customRow.querySelector('.cdx-settings-row-count') as HTMLElement);
+        const visibleIndex = children.indexOf(customRow.querySelector('.cdx-settings-visible') as HTMLElement);
+        const moveUpIndex = children.findIndex((element) => element.getAttribute('aria-label') === 'Move up');
+
+        // Assert
+        expect(actionLabels).toEqual(['Edit Factions', 'Delete Factions']);
+        expect(actionsIndex).toBeLessThan(countIndex);
+        expect(actionsIndex).toBeLessThan(visibleIndex);
+        expect(actionsIndex).toBeLessThan(moveUpIndex);
+        expect(builtInRow.querySelector('.cdx-settings-actions') === null).toBe(true);
+    });
+
     it('should warn a non-DM instead of offering section management', async () => {
         // Act
         await create({ manage: false });

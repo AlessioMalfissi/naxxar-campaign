@@ -214,6 +214,32 @@
                         <span class="cdx-settings-badge cdx-settings-badge-hidden">Hidden</span>
                     }
                 </div>
+
+                @if (section.custom) {
+                    <div class="cdx-settings-actions">
+                        <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'Edit ' + section.label"
+                            (click)="startEdit(section)"
+                        >
+                            <mat-icon>edit</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="cdx-settings-delete"
+                            data-help="sections-delete"
+                            [attr.aria-label]="'Delete ' + section.label"
+                            [disabled]="!canHide(section)"
+                            [attr.title]="canHide(section) ? null : 'At least one section must stay visible.'"
+                            (click)="deleteSection(section)"
+                        >
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </div>
+                }
+
                 <span class="cdx-settings-row-count">{{ countFor(section) }} entries</span>
 
                 <label class="cdx-settings-visible">
@@ -245,29 +271,6 @@
                 >
                     <mat-icon>arrow_downward</mat-icon>
                 </button>
-
-                @if (section.custom) {
-                    <button
-                        mat-icon-button
-                        type="button"
-                        [attr.aria-label]="'Edit ' + section.label"
-                        (click)="startEdit(section)"
-                    >
-                        <mat-icon>edit</mat-icon>
-                    </button>
-                    <button
-                        mat-icon-button
-                        type="button"
-                        class="cdx-settings-delete"
-                        data-help="sections-delete"
-                        [attr.aria-label]="'Delete ' + section.label"
-                        [disabled]="!canHide(section)"
-                        [attr.title]="canHide(section) ? null : 'At least one section must stay visible.'"
-                        (click)="deleteSection(section)"
-                    >
-                        <mat-icon>delete</mat-icon>
-                    </button>
-                }
             </li>
         }
     </ul>

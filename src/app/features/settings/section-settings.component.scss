@@ -120,6 +120,14 @@
     font-size: 12px;
 }
 
+// Row actions sit before the shared controls (entries, visibility, move arrows) so those columns
+// start at the same place on built-in and custom rows.
+.cdx-settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
 .cdx-settings-delete {
     color: var(--cdx-danger, #b3261e);
 }
