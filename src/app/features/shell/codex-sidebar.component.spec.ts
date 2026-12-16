@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
 
-import { CodexSection, EntryVisibility } from '@core/models';
+import { CodexSection, DEFAULT_SECTION_DEFINITIONS, EntryVisibility } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { ModalService } from '@shared/modal/modal.service';
 import { buildSummary } from '@testing/entry.fixtures';
@@ -13,10 +13,13 @@ import * as CodexActions from '@store/codex/codex.actions';
 import {
     selectActiveSection,
     selectCanEditEntries,
+    selectCanManageSections,
     selectPlayerMode,
     selectRecentEntries,
     selectSectionCounts,
-    selectSidebarCollapsed
+    selectSections,
+    selectSidebarCollapsed,
+    selectVisibleSections
 } from '@store/codex/codex.selectors';
 import { selectCombatInProgress, selectCombatRound } from '@store/combat/combat.selectors';
 import { selectInventoryItemCount } from '@store/inventory/inventory.selectors';
@@ -65,6 +68,9 @@ describe('CodexSidebarComponent', () => {
         store.overrideSelector(selectCombatRound, 0);
         store.overrideSelector(selectPlayerMode, false);
         store.overrideSelector(selectCanEditEntries, true);
+        store.overrideSelector(selectCanManageSections, false);
+        store.overrideSelector(selectSections, [...DEFAULT_SECTION_DEFINITIONS]);
+        store.overrideSelector(selectVisibleSections, [...DEFAULT_SECTION_DEFINITIONS]);
         TestBed.inject(CampaignContextService).setSlug('naxxar');
 
         fixture = TestBed.createComponent(CodexSidebarComponent);
@@ -178,6 +184,61 @@ describe('CodexSidebarComponent', () => {
         expect(labels[1].includes('Combat')).toBe(true);
         expect(labels[1].includes('Round')).toBe(false);
         expect(labels[2].includes('Members')).toBe(true);
+    });
+
+    it('should render the sections settings under a preferences group for a DM', () => {
+        // Arrange
+        store.overrideSelector(selectCanManageSections, true);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]') as HTMLElement | null;
+        const items = preferences?.querySelectorAll('.cdx-sidebar-item') as NodeListOf<HTMLElement> | undefined;
+
+        // Assert
+        expect(preferences !== null).toBe(true);
+        expect(items?.length).toBe(1);
+        expect((items?.[0].textContent ?? '').includes('Sections')).toBe(true);
+        expect(items?.[0].getAttribute('href')).toBe('/campaigns/naxxar/settings/sections');
+        expect(
+            (
+                fixture.nativeElement.querySelectorAll(
+                    '[aria-label="Party"] .cdx-sidebar-item'
+                ) as NodeListOf<HTMLElement>
+            ).length
+        ).toBe(3);
+    });
+
+    it('should hide the preferences group from players', () => {
+        // Arrange - canManageSections is false in the shared setup
+        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]');
+
+        // Assert
+        expect(preferences === null).toBe(true);
+    });
+
+    it('should mark the sections settings link active on the settings route', async () => {
+        // Arrange
+        store.overrideSelector(selectCanManageSections, true);
+        store.refreshState();
+        fixture.detectChanges();
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/settings/sections');
+        fixture.detectChanges();
+        const activeItems = fixture.nativeElement.querySelectorAll(
+            '[aria-label="Preferences"] .cdx-sidebar-item-active'
+        ) as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(component['isSectionSettingsActive']()).toBe(true);
+        expect(activeItems.length).toBe(1);
+        expect(component['isSectionActive'](CodexSection.Npcs)).toBe(false);
+        expect(
+            (fixture.nativeElement.querySelectorAll('.cdx-sidebar-item-active') as NodeListOf<HTMLElement>).length
+        ).toBe(1);
     });
 
     it('should render maps as its own group between the sections and the party', () => {

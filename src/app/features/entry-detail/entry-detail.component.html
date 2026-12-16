@@ -1,5 +1,11 @@
 <div class="cdx-entry" [class.pane-is-loading]="loading()">
     @if (entry(); as openEntry) {
+        @if (isHidden()) {
+            <p class="cdx-entry-notice" role="status">
+                <mat-icon>visibility_off</mat-icon>
+                This section is hidden from players.
+            </p>
+        }
         <div class="cdx-entry-head">
             <div class="cdx-entry-head-main">
                 <p class="cdx-entry-breadcrumb">{{ sectionLabel() }} / {{ openEntry.title }}</p>

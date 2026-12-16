@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     effect,
     ElementRef,
     inject,
@@ -9,7 +10,7 @@ import {
     signal,
     viewChild
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
@@ -17,6 +18,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
+
+import { merge } from 'rxjs';
 
 import { ApiCallStatus, IInvitePreview } from '@core/models';
 import { AuthApiService } from '@core/services/auth-api.service';
@@ -60,6 +63,7 @@ export class InviteAcceptComponent implements OnInit {
     private readonly router = inject(Router);
     private readonly googleSignIn = inject(GoogleSignInService);
     private readonly authApi = inject(AuthApiService);
+    private readonly destroyRef = inject(DestroyRef);
 
     protected readonly token = this.route.snapshot.paramMap.get('token') ?? '';
     protected readonly checked = toSignal(this.store.select(selectAuthChecked), { initialValue: false });
@@ -81,7 +85,6 @@ export class InviteAcceptComponent implements OnInit {
         initialValue: null
     });
     protected readonly googleError = signal<string | null>(null);
-    protected readonly mismatch = signal(false);
     protected readonly privacyAccepted = signal(false);
     protected readonly privacyError = signal(false);
     protected readonly resendState = signal<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -103,6 +106,18 @@ export class InviteAcceptComponent implements OnInit {
         nonNullable: true,
         validators: [Validators.required]
     });
+
+    private readonly passwordValue = toSignal(this.passwordControl.valueChanges, {
+        initialValue: this.passwordControl.value
+    });
+    private readonly confirmValue = toSignal(this.confirmControl.valueChanges, {
+        initialValue: this.confirmControl.value
+    });
+    // Compare while the user types so a mismatched confirmation is reported immediately, and the
+    // submit button can stay disabled until both passwords agree.
+    protected readonly mismatch = computed(
+        () => this.confirmValue() !== '' && this.confirmValue() !== this.passwordValue()
+    );
 
     private readonly config = toSignal(this.store.select(selectConfig), {
         initialValue: { googleClientId: null }
@@ -152,6 +167,18 @@ export class InviteAcceptComponent implements OnInit {
     protected readonly returnToInvite = `/invite/${encodeURIComponent(this.token)}`;
 
     constructor() {
+        this.confirmControl.addValidators((control) =>
+            control.value === this.passwordControl.value ? null : { passwordMismatch: true }
+        );
+        merge(this.passwordControl.valueChanges, this.confirmControl.valueChanges)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.confirmControl.updateValueAndValidity({ emitEvent: false });
+                if (this.confirmControl.value !== '' && this.confirmControl.hasError('passwordMismatch')) {
+                    this.confirmControl.markAsTouched();
+                }
+            });
+
         effect(() => {
             const clientId = this.googleClientId();
             const element = this.googleButton()?.nativeElement;
@@ -233,11 +260,9 @@ export class InviteAcceptComponent implements OnInit {
             this.emailControl.markAsTouched();
             this.passwordControl.markAsTouched();
             this.confirmControl.markAsTouched();
-            this.mismatch.set(password !== confirm);
             return;
         }
 
-        this.mismatch.set(false);
         this.privacyError.set(false);
         this.store.dispatch(
             AuthActions.registerViaInvite.request({
@@ -274,7 +299,7 @@ export class InviteAcceptComponent implements OnInit {
     protected openCampaign(): void {
         const preview = this.preview();
         if (preview !== null) {
-            void this.router.navigate(['/campaigns', preview.campaignSlug, 'npcs']);
+            void this.router.navigate(['/campaigns', preview.campaignSlug]);
         }
     }
 

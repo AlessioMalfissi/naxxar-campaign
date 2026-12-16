@@ -323,4 +323,90 @@ describe('codexReducer', () => {
         expect(state.sidebarCollapsed).toBe(true);
         expect(state.helpOpen).toBe(false);
     });
+
+    it('should track the section list lifecycle', () => {
+        // Act
+        const pending = codexReducer(INITIAL_CODEX_STATE, CodexActions.loadSections.request({}));
+
+        // Assert
+        expect(pending.sectionsStatus).toBe(ApiCallStatus.Pending);
+
+        // Act
+        const failed = codexReducer(pending, CodexActions.loadSections.failure({ error: 'offline', status: 500 }));
+
+        // Assert
+        expect(failed.sectionsStatus).toBe(ApiCallStatus.Failed);
+        expect(failed.sectionsError).toBe('offline');
+    });
+
+    it('should store a loaded section list and move off a removed active section', () => {
+        // Arrange
+        const sections = [
+            {
+                section: 'story',
+                label: 'Story',
+                icon: 'book',
+                statuses: [],
+                fields: [],
+                listColumns: [],
+                supportsImage: false
+            }
+        ];
+
+        // Act
+        const state = codexReducer(
+            INITIAL_CODEX_STATE,
+            CodexActions.loadSections.success({ sections, updatedAt: '2026-12-14T09:00:00.000Z' })
+        );
+
+        // Assert
+        expect(state.sections).toEqual(sections);
+        expect(state.activeSection).toBe('story');
+        expect(state.sectionsStatus).toBe(ApiCallStatus.Success);
+        expect(state.sectionsUpdatedAt).toBe('2026-12-14T09:00:00.000Z');
+        expect(state.sectionsError).toBeNull();
+    });
+
+    it('should drop a deleted section entries and recent ids', () => {
+        // Arrange
+        const populated = {
+            ...INITIAL_CODEX_STATE,
+            entries: [
+                { ...buildSummary('factions:silver-ledger', 'Silver ledger'), section: 'factions' },
+                buildSummary('npcs:vaelith-corrun', 'Vaelith Corrun')
+            ],
+            recentIds: ['factions:silver-ledger', 'npcs:vaelith-corrun']
+        };
+
+        // Act
+        const state = codexReducer(
+            populated,
+            CodexActions.deleteSection.success({
+                sectionId: 'factions',
+                sections: [],
+                deletedEntries: 1,
+                updatedAt: null
+            })
+        );
+
+        // Assert
+        expect(state.entries.map((entry) => entry.id)).toEqual(['npcs:vaelith-corrun']);
+        expect(state.recentIds).toEqual(['npcs:vaelith-corrun']);
+    });
+
+    it('should track the party list lifecycle', () => {
+        // Arrange
+        const party = [buildSummary('npcs:vaelith-corrun', 'Vaelith Corrun')];
+
+        // Act
+        const pending = codexReducer(INITIAL_CODEX_STATE, CodexActions.loadParty.request({}));
+        const success = codexReducer(pending, CodexActions.loadParty.success({ party }));
+        const failed = codexReducer(success, CodexActions.loadParty.failure({ error: 'offline' }));
+
+        // Assert
+        expect(pending.partyStatus).toBe(ApiCallStatus.Pending);
+        expect(success.party).toEqual(party);
+        expect(success.partyStatus).toBe(ApiCallStatus.Success);
+        expect(failed.partyStatus).toBe(ApiCallStatus.Failed);
+    });
 });

@@ -50,6 +50,18 @@ describe('MarkdownRendererService', () => {
         expect(html.includes('<a class="codex-entity-link"')).toBe(true);
     });
 
+    it('should render a link to a hidden section as plain text', () => {
+        // Arrange
+        const markdown = 'Terrified of [[npcs:mother-ilsabeth]]';
+
+        // Act
+        const html = service.render(markdown, { campaignSlug: 'naxxar', visibleSectionIds: ['places'] });
+
+        // Assert
+        expect(html.includes('href=')).toBe(false);
+        expect(html.includes('<span class="codex-entity-link"')).toBe(true);
+    });
+
     it('should render inline entity references for entry fields', () => {
         // Arrange
         const text = 'Seen in [[places:ashfall-city]]';

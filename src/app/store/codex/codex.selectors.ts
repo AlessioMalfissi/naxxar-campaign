@@ -1,6 +1,15 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
 
-import { ApiCallStatus, CodexSection, EntryVisibility, ICodexEntry, ICodexEntrySummary } from '@core/models';
+import {
+    ApiCallStatus,
+    CodexSection,
+    EntryVisibility,
+    findSectionIn,
+    ICodexEntry,
+    ICodexEntrySummary,
+    ISectionDefinition,
+    SectionId
+} from '@core/models';
 import { toIsoDate } from '@core/utils/date-format.util';
 import { selectActiveRole } from '@store/auth/auth.selectors';
 import { CODEX_FEATURE_KEY, ICodexState } from './codex.state';
@@ -74,6 +83,54 @@ export const selectHelpOpen = createSelector(selectCodexState, (state) => state.
 
 export const selectActiveSection = createSelector(selectCodexState, (state) => state.activeSection);
 
+export const selectSections = createSelector(selectCodexState, (state) => state.sections);
+
+export const selectVisibleSections = createSelector(selectSections, (sections) =>
+    sections.filter((section) => section.hidden !== true)
+);
+
+export const selectSectionsLoading = createSelector(
+    selectCodexState,
+    (state) => state.sectionsStatus === ApiCallStatus.Pending || state.sectionsStatus === ApiCallStatus.Idle
+);
+
+// True once the section request has settled, success or failure. On failure the store still holds
+// the built-in defaults, so routing can fall back to those rather than leave the shell waiting.
+export const selectSectionsResolved = createSelector(
+    selectCodexState,
+    (state) => state.sectionsStatus === ApiCallStatus.Success || state.sectionsStatus === ApiCallStatus.Failed
+);
+
+export const selectSectionsError = createSelector(selectCodexState, (state) => state.sectionsError);
+
+export const selectSectionsUpdatedAt = createSelector(selectCodexState, (state) => state.sectionsUpdatedAt);
+
+export const selectSectionById = (sectionId: SectionId) =>
+    createSelector(selectSections, (sections): ISectionDefinition | null => findSectionIn(sections, sectionId));
+
+// The campaign home lands on the first visible section in the configured order.
+export const selectDefaultSection = createSelector(
+    selectVisibleSections,
+    (sections) => sections[0]?.section ?? CodexSection.Npcs
+);
+
+export const selectCanManageSections = createSelector(
+    selectCodexState,
+    selectActiveRole,
+    (state, role) => !state.dmPreview && role === 'dm'
+);
+
+// Active players for combat and inventory. The server already hides DM-only entries from non-DM
+// accounts, so the only local filter is the DM's player-view preview.
+export const selectPartyEntries = createSelector(selectCodexState, (state) =>
+    state.dmPreview ? state.party.filter((entry) => entry.visibility === EntryVisibility.Revealed) : state.party
+);
+
+export const selectPartyLoading = createSelector(
+    selectCodexState,
+    (state) => state.partyStatus === ApiCallStatus.Pending
+);
+
 export const selectFilters = createSelector(selectCodexState, (state) => state.filters);
 
 export const selectError = createSelector(selectCodexState, (state) => state.error);
@@ -90,6 +147,17 @@ export const selectEntryLoading = createSelector(
 
 export const selectVisibleEntries = createSelector(selectCodexState, selectPlayerMode, (state, playerMode) =>
     playerMode ? state.entries.filter((entry) => entry.visibility === EntryVisibility.Revealed) : state.entries
+);
+
+// Global search never surfaces entries from hidden sections, for any role. DMs can still reach a
+// hidden section from settings or a direct URL.
+export const selectSearchableEntries = createSelector(
+    selectVisibleEntries,
+    selectVisibleSections,
+    (entries, sections) => {
+        const visible = new Set(sections.map((section) => section.section));
+        return entries.filter((entry) => visible.has(entry.section));
+    }
 );
 
 export const selectEntryTitles = createSelector(selectVisibleEntries, (entries) =>

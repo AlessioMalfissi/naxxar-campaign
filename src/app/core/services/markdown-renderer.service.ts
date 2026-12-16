@@ -6,9 +6,17 @@ export interface IRenderOptions {
     titles: Record<string, string>;
     showDmBlocks: boolean;
     campaignSlug: string | null;
+    // When set, entity links outside these sections render as plain text. Used so a non-DM never
+    // sees a live link into a section they cannot open.
+    visibleSectionIds: string[] | null;
 }
 
-const DEFAULT_OPTIONS: IRenderOptions = { titles: {}, showDmBlocks: true, campaignSlug: null };
+const DEFAULT_OPTIONS: IRenderOptions = {
+    titles: {},
+    showDmBlocks: true,
+    campaignSlug: null,
+    visibleSectionIds: null
+};
 
 const escapeHtml = (value: string): string =>
     value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -191,7 +199,8 @@ export class MarkdownRendererService {
         }
 
         const title = options.titles[id] ?? reference.slug.replace(/-/g, ' ');
-        if (options.campaignSlug === null) {
+        const accessible = options.visibleSectionIds === null || options.visibleSectionIds.includes(reference.section);
+        if (options.campaignSlug === null || !accessible) {
             return `<span class="codex-entity-link" data-entry-id="${id}">${title}</span>`;
         }
 

@@ -178,7 +178,7 @@ describe('InviteAcceptComponent', () => {
 
         // Assert
         expect(component['isMember']()).toBe(true);
-        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'naxxar', 'npcs']);
+        expect(navigateSpy).toHaveBeenCalledWith(['/campaigns', 'naxxar']);
     });
 
     it('should let a signed-in non-member join the campaign', async () => {
@@ -271,6 +271,71 @@ describe('InviteAcceptComponent', () => {
         // Assert
         expect(dispatchSpy).not.toHaveBeenCalled();
         expect(component['mismatch']()).toBe(true);
+    });
+
+    it('should report a mismatched confirmation while typing and disable the submit button', async () => {
+        // Arrange
+        await create();
+        component['passwordControl'].setValue('secret123');
+
+        // Act
+        component['confirmControl'].setValue('secret124');
+        fixture.detectChanges();
+
+        // Assert
+        const submit: HTMLButtonElement = fixture.nativeElement.querySelector('.cdx-invite-submit');
+        expect(component['mismatch']()).toBe(true);
+        expect(component['confirmControl'].hasError('passwordMismatch')).toBe(true);
+        expect(fixture.nativeElement.textContent).toContain('Passwords do not match.');
+        expect(submit.disabled).toBe(true);
+    });
+
+    it('should explain that the confirmation is required after a submit attempt', async () => {
+        // Arrange
+        await create();
+        component['passwordControl'].setValue('secret123');
+
+        // Act
+        component['submitRegistration']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.textContent).toContain('Confirm your password.');
+    });
+
+    it('should clear the mismatch state when the passwords agree again', async () => {
+        // Arrange
+        await create();
+        component['passwordControl'].setValue('secret123');
+        component['confirmControl'].setValue('secret124');
+        fixture.detectChanges();
+
+        // Act
+        component['confirmControl'].setValue('secret123');
+        fixture.detectChanges();
+
+        // Assert
+        const submit: HTMLButtonElement = fixture.nativeElement.querySelector('.cdx-invite-submit');
+        expect(component['mismatch']()).toBe(false);
+        expect(component['confirmControl'].hasError('passwordMismatch')).toBe(false);
+        expect(fixture.nativeElement.textContent).not.toContain('Passwords do not match.');
+        expect(submit.disabled).toBe(false);
+    });
+
+    it('should flag the confirmation when the password changes after it was typed', async () => {
+        // Arrange
+        await create();
+        component['passwordControl'].setValue('secret123');
+        component['confirmControl'].setValue('secret123');
+        fixture.detectChanges();
+
+        // Act
+        component['passwordControl'].setValue('secret124');
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['mismatch']()).toBe(true);
+        expect(fixture.nativeElement.textContent).toContain('Passwords do not match.');
     });
 
     it('should explain when an account already exists for the email', async () => {

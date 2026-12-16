@@ -1,10 +1,12 @@
-import { ApiCallStatus, CodexSection, EntryVisibility } from '@core/models';
+import { ApiCallStatus, CodexSection, DEFAULT_SECTION_DEFINITIONS, EntryVisibility } from '@core/models';
 import { buildEntry, buildSummary } from '@testing/entry.fixtures';
 import {
     selectActivePlayerEntries,
     selectActiveSection,
     selectCanEditCampaignContent,
     selectCanEditEntries,
+    selectCanManageSections,
+    selectDefaultSection,
     selectEntryLoading,
     selectEntryTitles,
     selectError,
@@ -12,16 +14,26 @@ import {
     selectHelpOpen,
     selectIndexLoading,
     selectOpenEntry,
+    selectPartyEntries,
+    selectPartyLoading,
     selectPlayerEntries,
     selectPlayerMode,
     selectRecentEntries,
     selectReferencedEntries,
     selectReferencingEntries,
+    selectSearchableEntries,
+    selectSectionById,
     selectSectionCounts,
     selectSectionEntries,
+    selectSections,
+    selectSectionsError,
+    selectSectionsLoading,
+    selectSectionsResolved,
+    selectSectionsUpdatedAt,
     selectSectionTags,
     selectSidebarCollapsed,
-    selectVisibleEntries
+    selectVisibleEntries,
+    selectVisibleSections
 } from './codex.selectors';
 import { ICodexState, INITIAL_CODEX_STATE } from './codex.state';
 
@@ -467,5 +479,110 @@ describe('codexSelectors', () => {
         // Assert
         expect(openEntry === null).toBe(true);
         expect(referenced.length).toBe(0);
+    });
+
+    it('should expose only the visible sections in configured order', () => {
+        // Arrange
+        const sections = DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+            ...section,
+            hidden: section.section === CodexSection.Places
+        }));
+
+        // Act
+        const visible = selectVisibleSections.projector(sections);
+
+        // Assert
+        expect(visible.some((section) => section.section === CodexSection.Places)).toBe(false);
+        expect(visible[0].section).toBe(CodexSection.Npcs);
+    });
+
+    it('should find a section by id', () => {
+        // Arrange
+        const sections = [...DEFAULT_SECTION_DEFINITIONS];
+
+        // Act
+        const found = selectSectionById(CodexSection.Story).projector(sections);
+
+        // Assert
+        expect(found?.label).toBe('Story so far');
+        expect(selectSectionById('unknown').projector(sections)).toBeNull();
+    });
+
+    it('should land on the first visible section', () => {
+        // Arrange
+        const sections = DEFAULT_SECTION_DEFINITIONS.filter((section) => section.section !== CodexSection.Npcs);
+
+        // Act / Assert
+        expect(selectDefaultSection.projector(sections)).toBe(CodexSection.Players);
+        expect(selectDefaultSection.projector([])).toBe(CodexSection.Npcs);
+    });
+
+    it('should track section list status', () => {
+        // Arrange
+        const state = buildState({
+            sectionsStatus: ApiCallStatus.Success,
+            sectionsError: null,
+            sectionsUpdatedAt: '2026-12-14T09:00:00.000Z'
+        });
+
+        // Act / Assert
+        expect(selectSections.projector(state)).toEqual(state.sections);
+        expect(selectSectionsLoading.projector({ ...state, sectionsStatus: ApiCallStatus.Pending })).toBe(true);
+        expect(selectSectionsLoading.projector({ ...state, sectionsStatus: ApiCallStatus.Idle })).toBe(true);
+        expect(selectSectionsLoading.projector(state)).toBe(false);
+        expect(selectSectionsResolved.projector(state)).toBe(true);
+        expect(selectSectionsResolved.projector({ ...state, sectionsStatus: ApiCallStatus.Failed })).toBe(true);
+        expect(selectSectionsResolved.projector({ ...state, sectionsStatus: ApiCallStatus.Idle })).toBe(false);
+        expect(selectSectionsError.projector(state)).toBeNull();
+        expect(selectSectionsUpdatedAt.projector(state)).toBe('2026-12-14T09:00:00.000Z');
+    });
+
+    it('should let only a DM manage sections and not while previewing', () => {
+        // Arrange
+        const state = buildState({ dmPreview: false });
+
+        // Act / Assert
+        expect(selectCanManageSections.projector(state, 'dm')).toBe(true);
+        expect(selectCanManageSections.projector({ ...state, dmPreview: true }, 'dm')).toBe(false);
+        expect(selectCanManageSections.projector(state, 'player-plus')).toBe(false);
+        expect(selectCanManageSections.projector(state, null)).toBe(false);
+    });
+
+    it('should exclude entries from hidden sections in global search for every role', () => {
+        // Arrange
+        const sections = DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+            ...section,
+            hidden: section.section === CodexSection.Places
+        }));
+
+        // Act
+        const searchable = selectSearchableEntries.projector(
+            [REVEALED, OTHER_SECTION],
+            sections.filter((section) => section.hidden !== true)
+        );
+
+        // Assert
+        expect(searchable.map((entry) => entry.id)).toEqual([REVEALED.id]);
+    });
+
+    it('should keep the party list independent of the players section while filtering preview mode', () => {
+        // Arrange
+        const player = buildSummary({
+            id: 'players:tessaly-oakhand',
+            section: CodexSection.Players,
+            slug: 'tessaly-oakhand',
+            title: 'Tessaly Oakhand'
+        });
+        const state = buildState({ party: [player, HIDDEN], partyStatus: ApiCallStatus.Pending });
+
+        // Act
+        const full = selectPartyEntries.projector(state);
+        const preview = selectPartyEntries.projector({ ...state, dmPreview: true });
+
+        // Assert
+        expect(full.length).toBe(2);
+        expect(preview).toEqual([player]);
+        expect(selectPartyLoading.projector(state)).toBe(true);
+        expect(selectPartyLoading.projector({ ...state, partyStatus: ApiCallStatus.Success })).toBe(false);
     });
 });

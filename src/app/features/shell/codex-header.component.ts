@@ -18,7 +18,12 @@ import { CampaignContextService } from '@core/services/campaign-context.service'
 import * as AuthActions from '@store/auth/auth.actions';
 import { selectActiveCampaign, selectActiveRole, selectCampaigns, selectUser } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
-import { selectDmPreview, selectHelpOpen, selectPlayerMode, selectVisibleEntries } from '@store/codex/codex.selectors';
+import {
+    selectDmPreview,
+    selectHelpOpen,
+    selectPlayerMode,
+    selectSearchableEntries
+} from '@store/codex/codex.selectors';
 
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
@@ -75,7 +80,7 @@ export class CodexHeaderComponent {
             .join('');
     });
 
-    private readonly entries = toSignal(this.store.select(selectVisibleEntries), { initialValue: [] });
+    private readonly entries = toSignal(this.store.select(selectSearchableEntries), { initialValue: [] });
     private readonly query = toSignal(
         this.searchControl.valueChanges.pipe(
             debounceTime(SEARCH_DEBOUNCE_MS),
@@ -124,7 +129,7 @@ export class CodexHeaderComponent {
         }
 
         if (slug !== this.activeSlug()) {
-            void this.router.navigate(['/campaigns', slug, 'npcs']);
+            void this.router.navigate(['/campaigns', slug]);
         }
     }
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -8,23 +8,45 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { map } from 'rxjs';
 
-import { CodexSection, findSectionDefinition, ICodexEntrySummary, SectionFieldKind } from '@core/models';
+import {
+    CodexSection,
+    findSectionIn,
+    ICodexEntrySummary,
+    ISectionDefinition,
+    SectionFieldKind,
+    SectionId
+} from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { formatEuropeanDate } from '@core/utils/date-format.util';
 import { entryImageUrl } from '@core/utils/entry-image.util';
 import { formatReferenceValue } from '@core/utils/entry-id.util';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
+import { selectActiveRole } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
 import {
     selectEntryTitles,
     selectFilters,
     selectIndexLoading,
     selectSectionEntries,
+    selectSections,
+    selectSectionsError,
+    selectSectionsLoading,
+    selectSectionsResolved,
     selectSectionTags
 } from '@store/codex/codex.selectors';
 
 const EMPTY_TITLES: Record<string, string> = {};
+
+const EMPTY_DEFINITION: ISectionDefinition = {
+    section: CodexSection.Npcs,
+    label: 'Section',
+    icon: 'label',
+    statuses: [],
+    fields: [],
+    listColumns: [],
+    supportsImage: false
+};
 
 type ListView = 'table' | 'cards';
 
@@ -51,9 +73,16 @@ export class SectionListComponent {
     });
     protected readonly loading = toSignal(this.store.select(selectIndexLoading), { initialValue: false });
     protected readonly titles = toSignal(this.store.select(selectEntryTitles), { initialValue: EMPTY_TITLES });
-    protected readonly section = signal<CodexSection>(CodexSection.Npcs);
+    protected readonly section = signal<SectionId>(CodexSection.Npcs);
+    protected readonly sections = toSignal(this.store.select(selectSections), { initialValue: [] });
+    protected readonly sectionsLoading = toSignal(this.store.select(selectSectionsLoading), { initialValue: true });
+    protected readonly sectionsResolved = toSignal(this.store.select(selectSectionsResolved), { initialValue: false });
+    protected readonly sectionsError = toSignal(this.store.select(selectSectionsError), { initialValue: null });
+    protected readonly role = toSignal(this.store.select(selectActiveRole), { initialValue: null });
 
-    protected readonly definition = computed(() => findSectionDefinition(this.section()));
+    protected readonly definition = computed(() => findSectionIn(this.sections(), this.section()) ?? EMPTY_DEFINITION);
+
+    protected readonly isHidden = computed(() => this.definition().hidden === true);
 
     protected readonly columns = computed<IDataTableColumn[]>(() => [
         { key: 'title', label: 'Title', width: '28%' },
@@ -90,7 +119,7 @@ export class SectionListComponent {
     constructor() {
         this.route.paramMap
             .pipe(
-                map((params) => params.get('section') as CodexSection | null),
+                map((params) => params.get('section') as SectionId | null),
                 takeUntilDestroyed(this.destroyRef)
             )
             .subscribe((section) => {
@@ -101,6 +130,20 @@ export class SectionListComponent {
                 this.section.set(section);
                 this.store.dispatch(CodexActions.sectionOpened({ section }));
             });
+
+        // A hidden section is a permission boundary for non-DMs. A DM can still open it directly
+        // and sees the "Hidden section" banner in the template.
+        effect(() => {
+            if (!this.sectionsResolved()) {
+                return;
+            }
+
+            const definition = findSectionIn(this.sections(), this.section());
+            const hiddenForViewer = definition !== null && definition.hidden === true && this.role() !== 'dm';
+            if (definition === null || hiddenForViewer) {
+                this.goHome();
+            }
+        });
     }
 
     protected setView(view: ListView): void {
@@ -142,11 +185,20 @@ export class SectionListComponent {
     }
 
     protected imageUrlFor(entry: ICodexEntrySummary): string | null {
-        if (!findSectionDefinition(entry.section).supportsImage) {
+        if (findSectionIn(this.sections(), entry.section)?.supportsImage !== true) {
             return null;
         }
 
         return entryImageUrl(this.campaignContext.baseUrl(), entry);
+    }
+
+    private goHome(): void {
+        const campaignSlug = this.campaignContext.slug();
+        if (campaignSlug === null) {
+            return;
+        }
+
+        void this.router.navigate(['/campaigns', campaignSlug]);
     }
 
     private formatFieldValue(

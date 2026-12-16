@@ -6,10 +6,11 @@ import { Observable } from 'rxjs';
 import { IUser } from '@core/models';
 import * as AuthActions from '@store/auth/auth.actions';
 import { INITIAL_AUTH_STATE } from '@store/auth/auth.state';
-import { authGuard, campaignMemberGuard, guestGuard } from './auth.guard';
+import { authGuard, campaignDmGuard, campaignMemberGuard, guestGuard } from './auth.guard';
 
 const USER: IUser = { id: 'user-1', email: 'dm@naxxar.local', displayName: 'Dungeon Master' };
 const NAXXAR = { id: 'campaign-1', slug: 'naxxar', name: 'Naxxar', role: 'dm' as const };
+const PLAYER_CAMPAIGN = { id: 'campaign-2', slug: 'other', name: 'Other', role: 'player' as const };
 
 describe('auth guards', () => {
     let store: MockStore;
@@ -17,13 +18,27 @@ describe('auth guards', () => {
 
     const state = (url = '/campaigns/naxxar/npcs'): RouterStateSnapshot => ({ url }) as RouterStateSnapshot;
 
-    const route = (slug: string | null): ActivatedRouteSnapshot =>
-        ({
+    const route = (slug: string | null): ActivatedRouteSnapshot => {
+        const snapshot = {
             paramMap: convertToParamMap(slug === null ? {} : { campaignSlug: slug })
-        }) as ActivatedRouteSnapshot;
+        } as ActivatedRouteSnapshot & { pathFromRoot: ActivatedRouteSnapshot[] };
+        snapshot.pathFromRoot = [snapshot];
+        return snapshot;
+    };
+
+    // Mirrors the real router: the `settings/sections` child does not inherit `campaignSlug` in its
+    // own paramMap, but the parent route in `pathFromRoot` still carries it.
+    const nestedRoute = (slug: string | null): ActivatedRouteSnapshot => {
+        const parent = route(slug);
+        const child = { paramMap: convertToParamMap({}) } as ActivatedRouteSnapshot & {
+            pathFromRoot: ActivatedRouteSnapshot[];
+        };
+        child.pathFromRoot = [parent, child];
+        return child;
+    };
 
     const run = (
-        guard: typeof authGuard | typeof guestGuard | typeof campaignMemberGuard,
+        guard: typeof authGuard | typeof guestGuard | typeof campaignMemberGuard | typeof campaignDmGuard,
         snapshot = route('naxxar'),
         routerState = state()
     ): Observable<boolean | UrlTree> =>
@@ -165,5 +180,72 @@ describe('auth guards', () => {
 
         // Assert
         expect(result).toBe(true);
+    });
+
+    it('should allow a DM into the section settings page', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route('naxxar')));
+
+        // Assert
+        expect(result).toBe(true);
+    });
+
+    it('should allow a DM on a nested settings route and read the slug from the parent', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, nestedRoute('naxxar')));
+
+        // Assert
+        expect(result).toBe(true);
+    });
+
+    it('should keep players out of a nested section settings route', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, nestedRoute('other')));
+
+        // Assert
+        expect(router.parseUrl).toHaveBeenCalledWith('/campaigns');
+        expect(result).toEqual({ url: '/campaigns' });
+    });
+
+    it('should keep players out of the section settings page', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR, PLAYER_CAMPAIGN], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route('other')));
+
+        // Assert
+        expect(router.parseUrl).toHaveBeenCalledWith('/campaigns');
+        expect(result).toEqual({ url: '/campaigns' });
+    });
+
+    it('should reject a section settings route without a campaign slug', async () => {
+        // Arrange
+        store.setState({
+            auth: { ...INITIAL_AUTH_STATE, user: USER, campaigns: [NAXXAR], checked: true }
+        });
+
+        // Act
+        const result = await first(run(campaignDmGuard, route(null)));
+
+        // Assert
+        expect(result).toEqual({ url: '/campaigns' });
     });
 });

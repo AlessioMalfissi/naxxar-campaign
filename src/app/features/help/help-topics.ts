@@ -9,7 +9,8 @@ export const HELP_PAGE_LABELS: Readonly<Record<HelpPage, string>> = {
     [HelpPage.Inventory]: 'Inventory',
     [HelpPage.Combat]: 'Combat',
     [HelpPage.Members]: 'Members',
-    [HelpPage.Maps]: 'Maps'
+    [HelpPage.Maps]: 'Maps',
+    [HelpPage.Settings]: 'Section settings'
 };
 
 const SECTION_TOPICS: readonly IHelpTopic[] = [
@@ -308,10 +309,37 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         body: 'The shared inventory, the combat tracker and the members page. The tracker shows the current round while a fight is on.'
     },
     {
+        id: 'preferences-nav',
+        category: HelpCategory.Navigation,
+        title: 'Preferences',
+        body: 'Campaign setup for the Dungeon Master. Sections lets you add, reorder and hide the codex sections.'
+    },
+    {
         id: 'recent-entries',
         category: HelpCategory.Navigation,
         title: 'Recent entries',
         body: 'Entries you opened recently in the current section, for quick back-and-forth.'
+    }
+];
+
+const SECTION_SETTINGS_TOPICS: readonly IHelpTopic[] = [
+    {
+        id: 'sections-settings',
+        category: HelpCategory.Navigation,
+        title: 'Section settings',
+        body: 'Drag a row or use the arrows to reorder sections. The eye switch hides a section from players; built-in sections keep their fields and can only be hidden.'
+    },
+    {
+        id: 'sections-add',
+        category: HelpCategory.Editing,
+        title: 'Add a section',
+        body: 'Give the section a name and a Material icon, then add statuses and fields. Choose up to four extra fields to show as columns in the list view.'
+    },
+    {
+        id: 'sections-delete',
+        category: HelpCategory.Actions,
+        title: 'Delete a custom section',
+        body: 'Deleting a custom section also deletes its entries. Built-in sections cannot be deleted, only hidden. At least one section must stay visible.'
     }
 ];
 
@@ -321,7 +349,8 @@ const PAGE_TOPICS: Readonly<Record<HelpPage, readonly IHelpTopic[]>> = {
     [HelpPage.Inventory]: INVENTORY_TOPICS,
     [HelpPage.Combat]: COMBAT_TOPICS,
     [HelpPage.Members]: MEMBERS_TOPICS,
-    [HelpPage.Maps]: MAPS_TOPICS
+    [HelpPage.Maps]: MAPS_TOPICS,
+    [HelpPage.Settings]: SECTION_SETTINGS_TOPICS
 };
 
 // Page topics come first so the tour starts with what's specific to the current page.

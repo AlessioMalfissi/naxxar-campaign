@@ -23,6 +23,6 @@ describe('GuestEntryComponent', () => {
 
         // Assert
         expect(guestMode.enter).toHaveBeenCalled();
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/demo/npcs', { replaceUrl: true });
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/demo', { replaceUrl: true });
     });
 });

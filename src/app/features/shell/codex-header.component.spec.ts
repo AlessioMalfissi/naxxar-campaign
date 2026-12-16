@@ -10,7 +10,12 @@ import { buildSummary } from '@testing/entry.fixtures';
 import * as AuthActions from '@store/auth/auth.actions';
 import { selectActiveCampaign, selectActiveRole, selectCampaigns, selectUser } from '@store/auth/auth.selectors';
 import * as CodexActions from '@store/codex/codex.actions';
-import { selectDmPreview, selectHelpOpen, selectPlayerMode, selectVisibleEntries } from '@store/codex/codex.selectors';
+import {
+    selectDmPreview,
+    selectHelpOpen,
+    selectPlayerMode,
+    selectSearchableEntries
+} from '@store/codex/codex.selectors';
 import { CodexHeaderComponent } from './codex-header.component';
 
 describe('CodexHeaderComponent', () => {
@@ -52,7 +57,7 @@ describe('CodexHeaderComponent', () => {
         store.overrideSelector(selectDmPreview, false);
         store.overrideSelector(selectPlayerMode, false);
         store.overrideSelector(selectHelpOpen, false);
-        store.overrideSelector(selectVisibleEntries, [
+        store.overrideSelector(selectSearchableEntries, [
             buildSummary(),
             buildSummary({
                 id: 'places:ashfall-city',
@@ -204,7 +209,7 @@ describe('CodexHeaderComponent', () => {
         component['onCampaignSelected']('other-campaign');
 
         // Assert
-        expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'other-campaign', 'npcs']);
+        expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'other-campaign']);
     });
 
     it('should go to the campaign list from the campaign menu', () => {

@@ -204,6 +204,12 @@ server-side, so a client cannot address another campaign's data by changing an i
 | `GET`    | `/api/campaigns/:slug/entries/:section/:slug/image` | The entry image bytes. Follows entry visibility, so DM-only images return `404` to players.                    |
 | `PUT`    | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Replace the image with `{ image }`, a PNG/JPEG/WebP/GIF data URL up to 5 MB.                    |
 | `DELETE` | `/api/campaigns/:slug/entries/:section/:slug/image` | DM or Player+. Remove the image.                                                                               |
+| `GET`    | `/api/campaigns/:slug/sections`                     | The merged section list in configured order. Non-DMs receive visible sections only.                            |
+| `POST`   | `/api/campaigns/:slug/sections`                     | DM only. Create a custom section from `ISectionDraft`.                                                         |
+| `PATCH`  | `/api/campaigns/:slug/sections/:section`            | DM only. Update a custom section, or hide/show any built-in section.                                           |
+| `DELETE` | `/api/campaigns/:slug/sections/:section`            | DM only. Delete a custom section; `409` with `entryCount` unless `?force=true` deletes its entries too.        |
+| `PUT`    | `/api/campaigns/:slug/sections/order`               | DM only. Replace the order with `{ order }`, a full permutation of every section id.                           |
+| `GET`    | `/api/campaigns/:slug/party`                        | Active player summaries for combat and inventory, independent of whether the Players section is hidden.        |
 | `GET`    | `/api/campaigns/:slug/maps`                         | List maps, sorted by name, with description, pins and image timestamps.                                        |
 | `POST`   | `/api/campaigns/:slug/maps`                         | DM or Player+. Create a map from `{ name, description? }`.                                                     |
 | `GET`    | `/api/campaigns/:slug/maps/:id`                     | Fetch one map. `404` if missing or cross-campaign.                                                             |
@@ -212,19 +218,25 @@ server-side, so a client cannot address another campaign's data by changing an i
 | `GET`    | `/api/campaigns/:slug/maps/:id/image`               | The full map image bytes (`private, no-store`).                                                                |
 | `PUT`    | `/api/campaigns/:slug/maps/:id/image`               | DM or Player+. Upload `{ image, thumbnail? }`: PNG/JPEG/WebP/GIF up to 12 MB, thumbnail up to 512 KB.          |
 | `DELETE` | `/api/campaigns/:slug/maps/:id/image`               | DM or Player+. Remove the image, keeping the pins.                                                             |
-| `GET`    | `/api/campaigns/:slug/maps/:id/thumbnail`           | The card thumbnail; falls back to the full image when no thumbnail was supplied.                               |
-| `POST`   | `/api/campaigns/:slug/maps/:id/pins`                | DM or Player+. Add a pin with `{ x, y, label, entryId?, color? }`.                                             |
-| `PATCH`  | `/api/campaigns/:slug/maps/:id/pins/:pinId`         | DM or Player+. Update pin fields.                                                                              |
-| `DELETE` | `/api/campaigns/:slug/maps/:id/pins/:pinId`         | DM or Player+. Delete a pin. Idempotent.                                                                       |
-| `GET`    | `/api/campaigns/:slug/inventory`                    | List every item, sorted by name.                                                                               |
-| `POST`   | `/api/campaigns/:slug/inventory`                    | DM or Player+. Create an item.                                                                                 |
-| `PATCH`  | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Update item fields. `404` if missing.                                                           |
-| `DELETE` | `/api/campaigns/:slug/inventory/:id`                | DM or Player+. Delete an item. Idempotent.                                                                     |
-| `GET`    | `/api/campaigns/:slug/purses`                       | List every purse that has been set.                                                                            |
-| `PUT`    | `/api/campaigns/:slug/purses/:owner`                | DM or Player+. Create or replace the purse for `owner` with `{ gold }`.                                        |
-| `GET`    | `/api/campaigns/:slug/combat`                       | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`.    |
-| `PUT`    | `/api/campaigns/:slug/combat`                       | DM or Player+. Replace the encounter. Returns it with a new server-set `revision`.                             |
-| `GET`    | `/api/campaigns/:slug/combat/live`                  | WebSocket upgrade for live encounter sync (see below).                                                         |
+
+Section visibility is enforced server-side, not just in the navigation. A non-DM who requests a hidden
+section or one of its entries gets the same `404` as an unknown section, its entries are omitted from the
+index and global search, and its image routes are closed. DMs keep full access so they can manage a hidden
+section from settings. `GET /party` stays available regardless of the Players section, which is what keeps
+combat and inventory working after that section is hidden.
+| `GET` | `/api/campaigns/:slug/maps/:id/thumbnail` | The card thumbnail; falls back to the full image when no thumbnail was supplied. |
+| `POST` | `/api/campaigns/:slug/maps/:id/pins` | DM or Player+. Add a pin with `{ x, y, label, entryId?, color? }`. |
+| `PATCH` | `/api/campaigns/:slug/maps/:id/pins/:pinId` | DM or Player+. Update pin fields. |
+| `DELETE` | `/api/campaigns/:slug/maps/:id/pins/:pinId` | DM or Player+. Delete a pin. Idempotent. |
+| `GET` | `/api/campaigns/:slug/inventory` | List every item, sorted by name. |
+| `POST` | `/api/campaigns/:slug/inventory` | DM or Player+. Create an item. |
+| `PATCH` | `/api/campaigns/:slug/inventory/:id` | DM or Player+. Update item fields. `404` if missing. |
+| `DELETE` | `/api/campaigns/:slug/inventory/:id` | DM or Player+. Delete an item. Idempotent. |
+| `GET` | `/api/campaigns/:slug/purses` | List every purse that has been set. |
+| `PUT` | `/api/campaigns/:slug/purses/:owner` | DM or Player+. Create or replace the purse for `owner` with `{ gold }`. |
+| `GET` | `/api/campaigns/:slug/combat` | The current encounter. Before anything is saved: `{ revision: 0, round: 0, turnId: null, combatants: [] }`. |
+| `PUT` | `/api/campaigns/:slug/combat` | DM or Player+. Replace the encounter. Returns it with a new server-set `revision`. |
+| `GET` | `/api/campaigns/:slug/combat/live` | WebSocket upgrade for live encounter sync (see below). |
 
 ### Role matrix
 
@@ -438,7 +450,8 @@ server/
 │   ├── purses.js           campaign purses router
 │   ├── query.js            builds the entries filter
 │   ├── rate-limit.js       login/reset/invite limiters; pass-throughs for tests
-│   ├── sections.js         the six valid section ids
+│   ├── sections.js         built-in section definitions, campaign config and access rules
+│   ├── campaign-sections.js  section list, custom CRUD and reorder routes
 │   ├── seed.js             parses seed-data/codex for the fallback and the seed script
 │   ├── sessions.js         opaque tokens, cookies, origin check, loadSession/requireAuth
 │   ├── slugify.js          campaign slug generation

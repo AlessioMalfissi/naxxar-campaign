@@ -154,8 +154,10 @@
                                 aria-label="Confirm password"
                                 (keydown.enter)="submitRegistration()"
                             />
-                            @if (mismatch() && confirmControl.touched) {
+                            @if (mismatch()) {
                                 <mat-error>Passwords do not match.</mat-error>
+                            } @else if (confirmControl.touched && confirmControl.hasError('required')) {
+                                <mat-error>Confirm your password.</mat-error>
                             }
                         </mat-form-field>
 
@@ -183,7 +185,7 @@
                             mat-flat-button
                             type="button"
                             class="cdx-invite-submit"
-                            [disabled]="pending()"
+                            [disabled]="pending() || mismatch()"
                             (click)="submitRegistration()"
                         >
                             {{ pending() ? 'Creating account…' : 'Create account and join' }}

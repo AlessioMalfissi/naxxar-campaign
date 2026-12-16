@@ -1,5 +1,9 @@
 import { CodexSection } from './codex-section.enum';
 
+// A section is addressed by a stable, URL-safe string. Built-in sections keep their historical
+// IDs; campaigns may add their own.
+export type SectionId = string;
+
 export type SectionFieldKind = 'text' | 'reference' | 'date';
 
 export interface ISectionField {
@@ -9,16 +13,37 @@ export interface ISectionField {
 }
 
 export interface ISectionDefinition {
-    section: CodexSection;
+    section: SectionId;
     label: string;
     icon: string;
     statuses: string[];
     fields: ISectionField[];
     listColumns: string[];
     supportsImage: boolean;
+    // Built-in definitions are owned by the application and cannot be edited or deleted. They can
+    // still be hidden and reordered.
+    locked?: boolean;
+    // Custom definitions belong to one campaign and can be edited or deleted by its DM.
+    custom?: boolean;
+    // Hidden sections are omitted from navigation and search. Non-DMs cannot read them at all.
+    hidden?: boolean;
 }
 
-export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
+// The editable shape used when creating or updating a custom section. Built-in sections ignore
+// everything except `hidden`.
+export interface ISectionDraft {
+    label: string;
+    icon: string;
+    statuses: string[];
+    fields: ISectionField[];
+    listColumns: string[];
+    supportsImage: boolean;
+    hidden?: boolean;
+}
+
+// The canonical built-in sections. The server keeps its own copy of this list; the frontend uses it
+// for the guest demo, as the initial store value and as a fallback when the API is unavailable.
+export const DEFAULT_SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
     {
         section: CodexSection.Npcs,
         label: 'NPCs',
@@ -33,7 +58,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'firstAppearance', label: 'First appearance', kind: 'reference' }
         ],
         listColumns: ['race', 'role'],
-        supportsImage: true
+        supportsImage: true,
+        locked: true
     },
     {
         section: CodexSection.Players,
@@ -50,7 +76,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'ties', label: 'Ties', kind: 'reference' }
         ],
         listColumns: ['player', 'class'],
-        supportsImage: true
+        supportsImage: true,
+        locked: true
     },
     {
         section: CodexSection.Places,
@@ -64,7 +91,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'notableNpcs', label: 'Notable NPCs', kind: 'reference' }
         ],
         listColumns: ['type', 'ruledBy'],
-        supportsImage: true
+        supportsImage: true,
+        locked: true
     },
     {
         section: CodexSection.Organizations,
@@ -79,7 +107,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'standing', label: 'Party standing', kind: 'text' }
         ],
         listColumns: ['type', 'leader'],
-        supportsImage: true
+        supportsImage: true,
+        locked: true
     },
     {
         section: CodexSection.Story,
@@ -93,7 +122,8 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
             { key: 'attending', label: 'Attending', kind: 'text' }
         ],
         listColumns: ['session', 'realDate'],
-        supportsImage: false
+        supportsImage: false,
+        locked: true
     },
     {
         section: CodexSection.HouseRules,
@@ -102,14 +132,10 @@ export const SECTION_DEFINITIONS: readonly ISectionDefinition[] = [
         statuses: ['In force', 'Retired'],
         fields: [],
         listColumns: [],
-        supportsImage: false
+        supportsImage: false,
+        locked: true
     }
 ];
 
-export const findSectionDefinition = (section: CodexSection): ISectionDefinition => {
-    const definition = SECTION_DEFINITIONS.find((item) => item.section === section);
-    if (definition === undefined) {
-        throw new Error(`Unknown codex section: ${section}`);
-    }
-    return definition;
-};
+export const findSectionIn = (sections: readonly ISectionDefinition[], section: SectionId): ISectionDefinition | null =>
+    sections.find((item) => item.section === section) ?? null;

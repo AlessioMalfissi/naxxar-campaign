@@ -1,4 +1,4 @@
-import { CodexSection, EntryVisibility, ICodexEntry, ICodexEntrySummary } from '../models';
+import { CodexSection, EntryVisibility, ICodexEntry, ICodexEntrySummary, SectionId } from '../models';
 
 export interface IFrontMatterResult {
     data: Record<string, unknown>;
@@ -90,7 +90,7 @@ export const serializeFrontMatter = (entry: ICodexEntry): string => {
 
 export const toEntrySummary = (raw: Record<string, unknown>): ICodexEntrySummary => ({
     id: String(raw['id'] ?? ''),
-    section: String(raw['section'] ?? CodexSection.Npcs) as CodexSection,
+    section: String(raw['section'] ?? CodexSection.Npcs) as SectionId,
     slug: String(raw['slug'] ?? ''),
     path: String(raw['path'] ?? ''),
     title: String(raw['title'] ?? ''),

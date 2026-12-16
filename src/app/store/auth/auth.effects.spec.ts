@@ -286,7 +286,7 @@ describe('AuthEffects', () => {
         await dispatched(effects.loginSuccess$);
 
         // Assert
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar/npcs');
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar');
     });
 
     it('should open the sole campaign after login', async () => {
@@ -297,7 +297,7 @@ describe('AuthEffects', () => {
         await dispatched(effects.loginSuccess$);
 
         // Assert
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar/npcs');
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar');
     });
 
     it('should open the campaign picker when the user has several campaigns', async () => {
@@ -325,7 +325,7 @@ describe('AuthEffects', () => {
         await dispatched(effects.inviteRegistrationSuccess$);
 
         // Assert
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar/npcs');
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar');
     });
 
     it('should navigate to the new campaign after creating it', async () => {
@@ -336,7 +336,7 @@ describe('AuthEffects', () => {
         await dispatched(effects.createCampaignSuccess$);
 
         // Assert
-        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar/npcs');
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/campaigns/naxxar');
     });
 
     it('should navigate to login after a successful logout', async () => {

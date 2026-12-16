@@ -1,4 +1,13 @@
 <div class="cdx-section" [class.pane-is-loading]="loading()">
+    @if (isHidden()) {
+        <p class="cdx-section-notice" role="status">
+            <mat-icon>visibility_off</mat-icon>
+            This section is hidden from players.
+        </p>
+    }
+    @if (sectionsError(); as message) {
+        <p class="cdx-section-notice cdx-section-notice-error" role="alert">{{ message }}</p>
+    }
     <div class="cdx-section-head">
         <h1 class="cdx-section-title">{{ definition().label }}</h1>
         <span class="cdx-section-count">{{ entries().length }} entries</span>

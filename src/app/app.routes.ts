@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, campaignMemberGuard, guestGuard } from '@core/guards/auth.guard';
+import { authGuard, campaignDmGuard, campaignMemberGuard, guestGuard } from '@core/guards/auth.guard';
 
 export const APP_ROUTES: Routes = [
     {
@@ -58,7 +58,20 @@ export const APP_ROUTES: Routes = [
         loadComponent: () =>
             import('@features/shell/campaign-shell.component').then((module) => module.CampaignShellComponent),
         children: [
-            { path: '', redirectTo: 'npcs', pathMatch: 'full' },
+            {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () =>
+                    import('@features/shell/campaign-home.component').then((module) => module.CampaignHomeComponent)
+            },
+            {
+                path: 'settings/sections',
+                canActivate: [campaignDmGuard],
+                loadComponent: () =>
+                    import('@features/settings/section-settings.component').then(
+                        (module) => module.SectionSettingsComponent
+                    )
+            },
             {
                 path: 'inventory',
                 loadComponent: () =>

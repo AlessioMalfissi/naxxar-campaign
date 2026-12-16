@@ -1,9 +1,9 @@
-import { CodexSection } from './codex-section.enum';
 import { EntryVisibility } from './entry-visibility.enum';
+import { SectionId } from './i-section-definition';
 
 export interface ICodexEntrySummary {
     id: string;
-    section: CodexSection;
+    section: SectionId;
     slug: string;
     path: string;
     title: string;
@@ -23,13 +23,13 @@ export interface ICodexEntry extends ICodexEntrySummary {
 }
 
 export interface ICodexReference {
-    section: CodexSection;
+    section: SectionId;
     slug: string;
     id: string;
 }
 
 export interface ICodexEntryFilter {
-    section?: CodexSection;
+    section?: SectionId;
     status?: string;
     tags?: string[];
     query?: string;

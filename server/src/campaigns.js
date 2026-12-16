@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 
 import { createCombatRouter } from './combat.js';
-import { createEntriesRouter } from './entries.js';
+import { createCampaignSectionsRouter } from './campaign-sections.js';
+import { createEntriesRouter, toPublicEntry, toSummary } from './entries.js';
 import { createInventoryRouter } from './inventory.js';
 import { createCampaignInvitesRouter } from './invites.js';
 import { HttpError } from './http-error.js';
@@ -138,6 +139,28 @@ export const createCampaignRouter = ({
     router.get('/', (req, res) => {
         res.json({ campaign: toCampaignSummary(req.campaign.doc, req.campaign.role) });
     });
+
+    // The party list backs combat and inventory. It is intentionally independent of whether the
+    // built-in Players section is hidden, so hiding that section does not empty the party.
+    router.get('/party', async (req, res, next) => {
+        try {
+            const campaignId = req.campaign.doc._id;
+            const filter = { campaignId, section: 'players' };
+            if (req.campaign.role !== 'dm') {
+                filter.visibility = { $ne: 'dm' };
+            }
+
+            const docs = await entries.find(filter).sort({ title: 1 }).toArray();
+            const party = docs
+                .filter((doc) => doc.status !== 'Retired')
+                .map((doc) => toSummary(toPublicEntry(doc, campaignId)));
+            res.json({ party });
+        } catch (error) {
+            next(error);
+        }
+    });
+
+    router.use('/sections', createCampaignSectionsRouter({ campaigns, entries, entryImages }));
 
     router.get('/members', async (req, res, next) => {
         try {

@@ -5,17 +5,22 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/ro
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { BehaviorSubject } from 'rxjs';
 
-import { CodexSection } from '@core/models';
+import { CodexSection, DEFAULT_SECTION_DEFINITIONS } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
 import { buildSummary } from '@testing/entry.fixtures';
 import * as CodexActions from '@store/codex/codex.actions';
+import { selectActiveRole } from '@store/auth/auth.selectors';
 import {
     selectEntryTitles,
     selectFilters,
     selectIndexLoading,
     selectSectionEntries,
+    selectSections,
+    selectSectionsError,
+    selectSectionsLoading,
+    selectSectionsResolved,
     selectSectionTags
 } from '@store/codex/codex.selectors';
 import { SectionListComponent } from './section-list.component';
@@ -61,6 +66,11 @@ describe('SectionListComponent', () => {
         store.overrideSelector(selectFilters, { status: null, tags: [], query: '' });
         store.overrideSelector(selectIndexLoading, false);
         store.overrideSelector(selectEntryTitles, {});
+        store.overrideSelector(selectSections, [...DEFAULT_SECTION_DEFINITIONS]);
+        store.overrideSelector(selectSectionsLoading, false);
+        store.overrideSelector(selectSectionsResolved, true);
+        store.overrideSelector(selectSectionsError, null);
+        store.overrideSelector(selectActiveRole, 'dm');
         TestBed.inject(CampaignContextService).setSlug('naxxar');
 
         fixture = TestBed.createComponent(SectionListComponent);
@@ -90,6 +100,60 @@ describe('SectionListComponent', () => {
 
         // Assert
         expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should send a player away from a hidden section', () => {
+        // Arrange
+        store.overrideSelector(
+            selectSections,
+            DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+                ...section,
+                hidden: section.section === CodexSection.Npcs
+            }))
+        );
+        store.overrideSelector(selectActiveRole, 'player');
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'naxxar']);
+    });
+
+    it('should send a player away from an unknown section', () => {
+        // Arrange
+        store.overrideSelector(
+            selectSections,
+            DEFAULT_SECTION_DEFINITIONS.filter((section) => section.section !== CodexSection.Npcs)
+        );
+        store.overrideSelector(selectActiveRole, 'player');
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(router.navigate).toHaveBeenCalledWith(['/campaigns', 'naxxar']);
+    });
+
+    it('should let a DM open a hidden section and explain it is hidden', () => {
+        // Arrange
+        store.overrideSelector(
+            selectSections,
+            DEFAULT_SECTION_DEFINITIONS.map((section) => ({
+                ...section,
+                hidden: section.section === CodexSection.Npcs
+            }))
+        );
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(router.navigate).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('.cdx-section-notice').textContent).toContain('hidden from players');
     });
 
     it('should build the columns from the section definition', () => {

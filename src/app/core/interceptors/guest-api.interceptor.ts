@@ -12,8 +12,10 @@ import {
     GUEST_INVENTORY,
     GUEST_MEMBERS,
     GUEST_MAPS,
+    GUEST_PARTY,
     GUEST_PURSES,
     GUEST_READ_ONLY_MESSAGE,
+    GUEST_SECTIONS,
     GUEST_USER,
     guestEntrySummaries
 } from '@core/guest/guest-data';
@@ -68,6 +70,14 @@ export const guestApiInterceptor: HttpInterceptorFn = (request, next) => {
 
     if (path === `${DEMO_CAMPAIGN_PATH}/entries`) {
         return of(ok(request, guestEntrySummaries(url.searchParams)));
+    }
+
+    if (path === `${DEMO_CAMPAIGN_PATH}/sections`) {
+        return of(ok(request, { sections: GUEST_SECTIONS, updatedAt: null }));
+    }
+
+    if (path === `${DEMO_CAMPAIGN_PATH}/party`) {
+        return of(ok(request, { party: GUEST_PARTY }));
     }
 
     if (path.startsWith(`${DEMO_CAMPAIGN_PATH}/entries/`)) {
