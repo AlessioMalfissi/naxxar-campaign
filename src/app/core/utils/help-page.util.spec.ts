@@ -40,6 +40,17 @@ describe('helpPageUtil', () => {
         expect(pages).toEqual([HelpPage.Inventory, HelpPage.Combat, HelpPage.Members, HelpPage.Maps]);
     });
 
+    it('should distinguish the local settings and section settings pages', () => {
+        // Arrange
+        const urls = ['/campaigns/naxxar/settings/appearance', '/campaigns/naxxar/settings/sections'];
+
+        // Act
+        const pages = urls.map((url) => resolveHelpPage(url));
+
+        // Assert
+        expect(pages).toEqual([HelpPage.Appearance, HelpPage.Settings]);
+    });
+
     it('should ignore the query string and fragment', () => {
         // Arrange
         const url = '/campaigns/naxxar/places?view=cards#top';

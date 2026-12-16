@@ -5,5 +5,6 @@ export enum HelpPage {
     Combat = 'combat',
     Members = 'members',
     Maps = 'maps',
-    Settings = 'settings'
+    Settings = 'settings',
+    Appearance = 'appearance'
 }

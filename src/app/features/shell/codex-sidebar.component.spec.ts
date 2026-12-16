@@ -86,7 +86,7 @@ describe('CodexSidebarComponent', () => {
         const activeItem = fixture.nativeElement.querySelector('.cdx-sidebar-item-active') as HTMLElement;
 
         // Assert
-        expect(items.length).toBe(10);
+        expect(items.length).toBe(11);
         expect((activeItem.textContent ?? '').includes('3')).toBe(true);
     });
 
@@ -198,9 +198,11 @@ describe('CodexSidebarComponent', () => {
 
         // Assert
         expect(preferences !== null).toBe(true);
-        expect(items?.length).toBe(1);
-        expect((items?.[0].textContent ?? '').includes('Sections')).toBe(true);
-        expect(items?.[0].getAttribute('href')).toBe('/campaigns/naxxar/settings/sections');
+        expect(items?.length).toBe(2);
+        expect((items?.[0].textContent ?? '').includes('Settings')).toBe(true);
+        expect(items?.[0].getAttribute('href')).toBe('/campaigns/naxxar/settings/appearance');
+        expect((items?.[1].textContent ?? '').includes('Sections')).toBe(true);
+        expect(items?.[1].getAttribute('href')).toBe('/campaigns/naxxar/settings/sections');
         expect(
             (
                 fixture.nativeElement.querySelectorAll(
@@ -210,12 +212,17 @@ describe('CodexSidebarComponent', () => {
         ).toBe(3);
     });
 
-    it('should hide the preferences group from players', () => {
+    it('should show only the local settings link in preferences for players', () => {
         // Arrange - canManageSections is false in the shared setup
-        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]');
+        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]') as HTMLElement | null;
+        const items = preferences?.querySelectorAll('.cdx-sidebar-item') as NodeListOf<HTMLElement> | undefined;
 
         // Assert
-        expect(preferences === null).toBe(true);
+        expect(preferences !== null).toBe(true);
+        expect(items?.length).toBe(1);
+        expect((items?.[0].textContent ?? '').includes('Settings')).toBe(true);
+        expect(items?.[0].getAttribute('href')).toBe('/campaigns/naxxar/settings/appearance');
+        expect((items?.[0].textContent ?? '').includes('Sections')).toBe(false);
     });
 
     it('should mark the sections settings link active on the settings route', async () => {
@@ -239,6 +246,24 @@ describe('CodexSidebarComponent', () => {
         expect(
             (fixture.nativeElement.querySelectorAll('.cdx-sidebar-item-active') as NodeListOf<HTMLElement>).length
         ).toBe(1);
+    });
+
+    it('should mark only the local settings link active on the appearance route', async () => {
+        // Arrange
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/settings/appearance');
+        fixture.detectChanges();
+        const activeItems = fixture.nativeElement.querySelectorAll(
+            '.cdx-sidebar-item-active'
+        ) as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(component['isAppearanceSettingsActive']()).toBe(true);
+        expect(component['isSectionActive'](CodexSection.Npcs)).toBe(false);
+        expect(activeItems.length).toBe(1);
+        expect((activeItems[0].textContent ?? '').includes('Settings')).toBe(true);
     });
 
     it('should render maps as its own group between the sections and the party', () => {

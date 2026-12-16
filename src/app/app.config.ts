@@ -10,6 +10,7 @@ import { authInterceptor } from '@core/interceptors/auth.interceptor';
 import { guestApiInterceptor } from '@core/interceptors/guest-api.interceptor';
 import { GuestModeService } from '@core/guest/guest-mode.service';
 import { CampaignRouteReuseStrategy } from '@core/routing/campaign-route-reuse.strategy';
+import { ThemeService } from '@core/services/theme.service';
 import { AuthEffects } from '@store/auth/auth.effects';
 import * as AuthActions from '@store/auth/auth.actions';
 import { authReducer } from '@store/auth/auth.reducer';
@@ -72,6 +73,10 @@ export const APP_CONFIG: ApplicationConfig = {
         // falls back to the real API.
         provideAppInitializer(() => {
             inject(GuestModeService).restore();
+        }),
+        // Apply the locally saved accent color before the first render so there is no color flash.
+        provideAppInitializer(() => {
+            inject(ThemeService);
         }),
         // The login and invite screens need to know whether Google is enabled before they render.
         provideAppInitializer(() => {
