@@ -186,6 +186,61 @@ describe('CodexSidebarComponent', () => {
         expect(labels[2].includes('Members')).toBe(true);
     });
 
+    it('should render the sections settings under a preferences group for a DM', () => {
+        // Arrange
+        store.overrideSelector(selectCanManageSections, true);
+        store.refreshState();
+
+        // Act
+        fixture.detectChanges();
+        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]') as HTMLElement | null;
+        const items = preferences?.querySelectorAll('.cdx-sidebar-item') as NodeListOf<HTMLElement> | undefined;
+
+        // Assert
+        expect(preferences !== null).toBe(true);
+        expect(items?.length).toBe(1);
+        expect((items?.[0].textContent ?? '').includes('Sections')).toBe(true);
+        expect(items?.[0].getAttribute('href')).toBe('/campaigns/naxxar/settings/sections');
+        expect(
+            (
+                fixture.nativeElement.querySelectorAll(
+                    '[aria-label="Party"] .cdx-sidebar-item'
+                ) as NodeListOf<HTMLElement>
+            ).length
+        ).toBe(3);
+    });
+
+    it('should hide the preferences group from players', () => {
+        // Arrange - canManageSections is false in the shared setup
+        const preferences = fixture.nativeElement.querySelector('[aria-label="Preferences"]');
+
+        // Assert
+        expect(preferences === null).toBe(true);
+    });
+
+    it('should mark the sections settings link active on the settings route', async () => {
+        // Arrange
+        store.overrideSelector(selectCanManageSections, true);
+        store.refreshState();
+        fixture.detectChanges();
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/settings/sections');
+        fixture.detectChanges();
+        const activeItems = fixture.nativeElement.querySelectorAll(
+            '[aria-label="Preferences"] .cdx-sidebar-item-active'
+        ) as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(component['isSectionSettingsActive']()).toBe(true);
+        expect(activeItems.length).toBe(1);
+        expect(component['isSectionActive'](CodexSection.Npcs)).toBe(false);
+        expect(
+            (fixture.nativeElement.querySelectorAll('.cdx-sidebar-item-active') as NodeListOf<HTMLElement>).length
+        ).toBe(1);
+    });
+
     it('should render maps as its own group between the sections and the party', () => {
         // Arrange
         const navs = [...(fixture.nativeElement.querySelectorAll('nav') as NodeListOf<HTMLElement>)];

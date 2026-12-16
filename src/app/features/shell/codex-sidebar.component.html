@@ -108,9 +108,18 @@
                     <span class="cdx-sidebar-label">Members</span>
                 }
             </a>
-            @if (canManageSections()) {
+        </nav>
+
+        @if (canManageSections()) {
+            <div class="cdx-sidebar-divider"></div>
+
+            <nav class="cdx-sidebar-nav" aria-label="Preferences" data-help="preferences-nav">
+                @if (!collapsed()) {
+                    <p class="cdx-sidebar-caption">Preferences</p>
+                }
                 <a
                     class="cdx-sidebar-item"
+                    [class.cdx-sidebar-item-active]="isSectionSettingsActive()"
                     [routerLink]="['/campaigns', campaignSlug, 'settings', 'sections']"
                     [matTooltip]="collapsed() ? 'Sections' : ''"
                 >
@@ -119,8 +128,8 @@
                         <span class="cdx-sidebar-label">Sections</span>
                     }
                 </a>
-            }
-        </nav>
+            </nav>
+        }
 
         @if (!collapsed() && recentEntries().length > 0) {
             <div class="cdx-sidebar-divider"></div>

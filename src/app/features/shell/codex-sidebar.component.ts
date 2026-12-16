@@ -105,13 +105,18 @@ export class CodexSidebarComponent {
         return this.isCampaignPageActive('maps');
     }
 
+    protected isSectionSettingsActive(): boolean {
+        return this.isCampaignPageActive('settings/sections');
+    }
+
     protected isSectionActive(section: SectionId): boolean {
         return (
             section === this.activeSection() &&
             !this.isInventoryActive() &&
             !this.isCombatActive() &&
             !this.isMembersActive() &&
-            !this.isMapsActive()
+            !this.isMapsActive() &&
+            !this.isSectionSettingsActive()
         );
     }
 

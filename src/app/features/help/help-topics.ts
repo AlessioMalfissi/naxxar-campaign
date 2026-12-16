@@ -309,6 +309,12 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         body: 'The shared inventory, the combat tracker and the members page. The tracker shows the current round while a fight is on.'
     },
     {
+        id: 'preferences-nav',
+        category: HelpCategory.Navigation,
+        title: 'Preferences',
+        body: 'Campaign setup for the Dungeon Master. Sections lets you add, reorder and hide the codex sections.'
+    },
+    {
         id: 'recent-entries',
         category: HelpCategory.Navigation,
         title: 'Recent entries',
