@@ -759,6 +759,138 @@ describe('InventoryComponent', () => {
         expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
     });
 
+    it('should let a permitted user edit an item from the right overlay', () => {
+        // Arrange
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+        const edit = fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit') as HTMLButtonElement;
+        expect(edit).not.toBeNull();
+
+        // Act
+        edit.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).not.toBeNull();
+        component['editForm'].patchValue({
+            name: ' Greater Potion ',
+            description: ' Restores 4d4+4 hit points. ',
+            quantity: 5,
+            rarity: ItemRarity.Rare,
+            status: ItemStatus.Attuned,
+            forSale: true,
+            imp: true,
+            impTag: ' Cromwell '
+        });
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const save = fixture.nativeElement.querySelector('.cdx-inventory-inspect-save') as HTMLButtonElement;
+        save.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            InventoryActions.updateItem.request({
+                id: 'party-item',
+                changes: {
+                    name: 'Greater Potion',
+                    description: 'Restores 4d4+4 hit points.',
+                    quantity: 5,
+                    owner: PARTY_OWNER_ID,
+                    rarity: ItemRarity.Rare,
+                    status: ItemStatus.Attuned,
+                    forSale: true,
+                    imp: true,
+                    impTag: 'Cromwell'
+                }
+            })
+        );
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-details')).not.toBeNull();
+    });
+
+    it('should clear party flags when the edit form reassigns an item to a player', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        component['editForm'].controls.forSale.setValue(true);
+        component['editForm'].controls.imp.setValue(true);
+        component['editForm'].controls.impTag.setValue('Cromwell');
+
+        // Act
+        component['editForm'].controls.owner.setValue(PLAYER.id);
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['editForm'].controls.forSale.disabled).toBe(true);
+        expect(component['editForm'].controls.imp.disabled).toBe(true);
+        expect(component['editForm'].controls.impTag.disabled).toBe(true);
+        expect(component['editForm'].controls.forSale.value).toBe(false);
+        expect(component['editForm'].controls.imp.value).toBe(false);
+        expect(component['editForm'].controls.impTag.value).toBe('');
+
+        // Act
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        component['saveEdit']();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            InventoryActions.updateItem.request({
+                id: 'party-item',
+                changes: expect.objectContaining({
+                    owner: PLAYER.id,
+                    forSale: false,
+                    imp: false,
+                    impTag: ''
+                })
+            })
+        );
+    });
+
+    it('should not save an overlay edit when the item name is blank', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        component['editForm'].controls.name.setValue('   ');
+
+        // Act
+        component['saveEdit']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalled();
+        expect(component['editingItem']()).toBe(true);
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).not.toBeNull();
+    });
+
+    it('should restore the read-only details when an overlay edit is cancelled', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        const cancel = Array.from(
+            fixture.nativeElement.querySelectorAll(
+                '.cdx-inventory-inspect-actions button'
+            ) as NodeListOf<HTMLButtonElement>
+        ).find((button) => (button.textContent ?? '').includes('Cancel')) as HTMLButtonElement;
+
+        // Act
+        cancel.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-details')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit')).not.toBeNull();
+    });
+
     it('should update or close the inventory inspector when the selected item changes or leaves', () => {
         // Arrange
         fixture.detectChanges();
@@ -830,5 +962,7 @@ describe('InventoryComponent', () => {
         // Assert
         expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('[aria-label="Delete item"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
     });
 });

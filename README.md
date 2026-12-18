@@ -312,7 +312,7 @@ the app.
 
 ### Inventory
 
-The Inventory tab groups items under Party inventory and each player, with a separate gold purse per group and filters for search, owner, rarity, status, for sale and IMP. DMs and Player+ members edit rows in place. Each row has an **Inspect** button that opens the shared right-side overlay with the item's full description, quantity, rarity, status, owner, party flags, IMP tag and last update.
+The Inventory tab groups items under Party inventory and each player, with a separate gold purse per group and filters for search, owner, rarity, status, for sale and IMP. DMs and Player+ members edit rows in place. Each row has an **Inspect** button that opens the shared right-side overlay with the item's full description, quantity, rarity, status, owner, party flags, IMP tag and last update. DMs and Player+ members can also edit every item field from the overlay's **Edit item** form.
 
 ### Combat
 

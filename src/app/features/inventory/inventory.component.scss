@@ -326,3 +326,37 @@
     color: var(--cdx-text-muted);
     font-size: 12px;
 }
+
+.cdx-inventory-inspect-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    mat-form-field {
+        width: 100%;
+    }
+}
+
+.cdx-inventory-inspect-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    @media (max-width: 480px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cdx-inventory-inspect-form-flags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cdx-inventory-inspect-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+}

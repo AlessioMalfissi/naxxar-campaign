@@ -139,7 +139,7 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         id: 'inventory-inspect',
         category: HelpCategory.Navigation,
         title: 'Inspect an item',
-        body: "Open the side panel to read an item's full description, quantity, rarity, status, owner and party flags without changing the row."
+        body: "Open the side panel to read an item's full description, quantity, rarity, status, owner and party flags. DMs and Player+ members can also edit the item from the panel."
     }
 ];
 
