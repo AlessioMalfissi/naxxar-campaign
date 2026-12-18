@@ -75,9 +75,10 @@ const STORAGE_KEY = 'lore-codex.cookie-notice.v1';
         @media (width <= 599px) {
             .cdx-cookie-notice {
                 right: 16px;
-                bottom: 16px;
+                bottom: calc(16px + env(safe-area-inset-bottom));
                 left: 16px;
                 width: auto;
+                flex-wrap: wrap;
             }
         }
     `,

@@ -175,7 +175,7 @@ export class MarkdownRendererService {
             .map((row) => `<tr>${row.map((cell) => `<td>${this.inline(cell, options)}</td>`).join('')}</tr>`)
             .join('');
 
-        return `<table class="codex-table"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+        return `<div class="codex-table-scroll"><table class="codex-table"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
     }
 
     private inline(text: string, options: IRenderOptions): string {

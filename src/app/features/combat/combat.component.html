@@ -122,26 +122,34 @@
                         }
                     </span>
 
-                    <input
-                        type="number"
-                        class="cdx-combat-input cdx-combat-initiative"
-                        data-help="combat-initiative"
-                        [value]="combatant.initiative"
-                        [attr.aria-label]="combatant.name + ' initiative'"
-                        [disabled]="!canEditCampaignContent()"
-                        (change)="changeInitiative(combatant, $event)"
-                    />
+                    <div class="cdx-combat-initiative-group">
+                        <label class="cdx-combat-number-field">
+                            <span class="cdx-combat-field-label">Init</span>
+                            <input
+                                type="number"
+                                class="cdx-combat-input cdx-combat-initiative"
+                                data-help="combat-initiative"
+                                [value]="combatant.initiative"
+                                [attr.aria-label]="combatant.name + ' initiative'"
+                                [disabled]="!canEditCampaignContent()"
+                                (change)="changeInitiative(combatant, $event)"
+                            />
+                        </label>
 
-                    @if (canEditCampaignContent()) {
-                        <input
-                            type="number"
-                            class="cdx-combat-input cdx-combat-nudge"
-                            matTooltip="Tie-break: among equal initiatives, higher acts first"
-                            [value]="combatant.initiativeNudge"
-                            [attr.aria-label]="combatant.name + ' initiative nudge'"
-                            (change)="changeInitiativeNudge(combatant, $event)"
-                        />
-                    }
+                        @if (canEditCampaignContent()) {
+                            <label class="cdx-combat-number-field">
+                                <span class="cdx-combat-field-label">Tie</span>
+                                <input
+                                    type="number"
+                                    class="cdx-combat-input cdx-combat-nudge"
+                                    matTooltip="Tie-break: among equal initiatives, higher acts first"
+                                    [value]="combatant.initiativeNudge"
+                                    [attr.aria-label]="combatant.name + ' initiative nudge'"
+                                    (change)="changeInitiativeNudge(combatant, $event)"
+                                />
+                            </label>
+                        }
+                    </div>
 
                     <div class="cdx-combat-identity" data-help="combat-identity">
                         @if (!canEditCampaignContent()) {
@@ -224,13 +232,10 @@
                         }
                     </div>
 
-                    @if (
-                        combatant.kind === combatantKind.Enemy &&
-                        (canEditCampaignContent() || hasLegendaryPools(combatant))
-                    ) {
+                    @if (hasVisibleLegendaryPools(combatant)) {
                         <div class="cdx-combat-legendary" data-help="combat-legendary">
                             @for (definition of legendaryPools; track definition.field) {
-                                @if (canEditCampaignContent() || combatant[definition.field].max > 0) {
+                                @if (showsLegendaryPool(combatant, definition.field)) {
                                     <span class="cdx-combat-legendary-pool">
                                         <span class="cdx-combat-legendary-label" [matTooltip]="definition.title">
                                             {{ definition.short }}
@@ -267,33 +272,47 @@
                         </div>
                     }
 
-                    @if (canEditCampaignContent()) {
-                        <button
-                            mat-button
-                            type="button"
-                            class="cdx-combat-dead-toggle"
-                            data-help="combat-dead"
-                            [attr.aria-pressed]="combatant.dead"
-                            [attr.aria-label]="combatant.name + ' dead'"
-                            [matTooltip]="combatant.dead ? 'Bring back to the fight' : 'Mark as dead'"
-                            (click)="toggleDead(combatant)"
-                        >
-                            <mat-icon>heart_broken</mat-icon>
-                            Dead
-                        </button>
-                    }
-
-                    @if (canEditCampaignContent()) {
+                    <div class="cdx-combat-actions">
                         <button
                             mat-icon-button
                             type="button"
-                            aria-label="Remove from combat"
-                            matTooltip="Remove from combat"
-                            (click)="removeCombatant(combatant)"
+                            class="cdx-combat-inspect-button"
+                            data-help="combat-inspect"
+                            [attr.aria-label]="'Inspect ' + combatant.name"
+                            matTooltip="Inspect combatant"
+                            (click)="inspectCombatant(combatant)"
                         >
-                            <mat-icon>close</mat-icon>
+                            <mat-icon>info</mat-icon>
                         </button>
-                    }
+
+                        @if (canEditCampaignContent()) {
+                            <button
+                                mat-button
+                                type="button"
+                                class="cdx-combat-dead-toggle"
+                                data-help="combat-dead"
+                                [attr.aria-pressed]="combatant.dead"
+                                [attr.aria-label]="combatant.name + ' dead'"
+                                [matTooltip]="combatant.dead ? 'Bring back to the fight' : 'Mark as dead'"
+                                (click)="toggleDead(combatant)"
+                            >
+                                <mat-icon>heart_broken</mat-icon>
+                                Dead
+                            </button>
+                        }
+
+                        @if (canEditCampaignContent()) {
+                            <button
+                                mat-icon-button
+                                type="button"
+                                aria-label="Remove from combat"
+                                matTooltip="Remove from combat"
+                                (click)="removeCombatant(combatant)"
+                            >
+                                <mat-icon>close</mat-icon>
+                            </button>
+                        }
+                    </div>
                 </li>
             }
         </ol>
@@ -306,3 +325,195 @@
         </p>
     }
 </div>
+
+@if (selectedCombatant(); as combatant) {
+    <cdx-right-overlay
+        [title]="combatant.name"
+        [subtitle]="combatant.kind === combatantKind.Player ? 'Player' : 'Enemy'"
+        (closed)="closeInspector()"
+    >
+        <div class="cdx-combat-inspect" [style.--cdx-combatant-color]="colorOf(combatant)">
+            <div class="cdx-combat-inspect-summary">
+                <span class="cdx-combat-inspect-swatch" aria-hidden="true"></span>
+                <span class="cdx-combat-kind" [class.cdx-combat-kind-enemy]="combatant.kind === combatantKind.Enemy">
+                    {{ combatant.kind === combatantKind.Player ? 'Player' : 'Enemy' }}
+                </span>
+                @if (combatant.dead) {
+                    <span class="cdx-combat-dead-label">Dead</span>
+                }
+                @if (isActive(combatant)) {
+                    <span class="cdx-combat-inspect-turn">Current turn</span>
+                }
+            </div>
+
+            <dl class="cdx-combat-inspect-stats">
+                <div class="cdx-combat-inspect-stat">
+                    <dt>Initiative</dt>
+                    <dd>{{ combatant.initiative }}</dd>
+                </div>
+                <div class="cdx-combat-inspect-stat">
+                    <dt>Tie-break</dt>
+                    <dd>{{ combatant.initiativeNudge }}</dd>
+                </div>
+                @if (combatant.kind === combatantKind.Player) {
+                    <div class="cdx-combat-inspect-stat">
+                        <dt>Hit points</dt>
+                        <dd>{{ hitPointsLabel(combatant) }}</dd>
+                    </div>
+                    <div class="cdx-combat-inspect-stat">
+                        <dt>Armour class</dt>
+                        <dd>{{ armorClassLabel(combatant) }}</dd>
+                    </div>
+                }
+            </dl>
+
+            <section class="cdx-combat-inspect-section">
+                <h3 class="cdx-combat-inspect-heading">Conditions</h3>
+                @if (combatant.conditions.length > 0) {
+                    <ul class="cdx-combat-inspect-conditions">
+                        @for (condition of combatant.conditions; track condition.name) {
+                            <li class="cdx-combat-inspect-condition">
+                                <div class="cdx-combat-inspect-condition-head">
+                                    <span class="cdx-combat-inspect-condition-name">{{ condition.name }}</span>
+                                    @if (condition.rounds !== null) {
+                                        <span class="cdx-combat-inspect-condition-rounds">
+                                            {{ condition.rounds }} {{ condition.rounds === 1 ? 'round' : 'rounds' }}
+                                        </span>
+                                    }
+                                </div>
+                                @if (condition.description) {
+                                    <p class="cdx-combat-inspect-condition-description">
+                                        {{ condition.description }}
+                                    </p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <p class="cdx-combat-inspect-empty">No conditions.</p>
+                }
+            </section>
+
+            @if (combatant.kind === combatantKind.Enemy && (hasLegendaryPools(combatant) || canEditCampaignContent())) {
+                <section class="cdx-combat-inspect-section">
+                    <h3 class="cdx-combat-inspect-heading">Legendary pools</h3>
+                    <dl class="cdx-combat-inspect-stats">
+                        @for (definition of legendaryPools; track definition.field) {
+                            @if (canEditCampaignContent() || combatant[definition.field].max > 0) {
+                                <div class="cdx-combat-inspect-stat cdx-combat-inspect-pool">
+                                    <dt>{{ definition.title }}</dt>
+                                    <dd class="cdx-combat-inspect-pool-value">
+                                        @if (combatant[definition.field].max > 0) {
+                                            <span
+                                                class="cdx-combat-legendary-pips"
+                                                role="group"
+                                                [attr.aria-label]="
+                                                    combatant.name +
+                                                    ' ' +
+                                                    definition.title.toLowerCase() +
+                                                    ': ' +
+                                                    combatant[definition.field].remaining +
+                                                    ' of ' +
+                                                    combatant[definition.field].max +
+                                                    ' remaining'
+                                                "
+                                            >
+                                                @for (pip of pips(combatant[definition.field]); track pip) {
+                                                    @if (!canEditCampaignContent()) {
+                                                        <span
+                                                            class="cdx-pip cdx-pip-static"
+                                                            [class.cdx-pip-filled]="
+                                                                pip <= combatant[definition.field].remaining
+                                                            "
+                                                            aria-hidden="true"
+                                                        ></span>
+                                                    } @else {
+                                                        <button
+                                                            type="button"
+                                                            class="cdx-pip"
+                                                            [class.cdx-pip-filled]="
+                                                                pip <= combatant[definition.field].remaining
+                                                            "
+                                                            [disabled]="combatant.dead"
+                                                            [attr.aria-pressed]="
+                                                                pip <= combatant[definition.field].remaining
+                                                            "
+                                                            [attr.aria-label]="
+                                                                'Set ' +
+                                                                definition.title.toLowerCase() +
+                                                                ' to ' +
+                                                                (pip <= combatant[definition.field].remaining
+                                                                    ? pip - 1
+                                                                    : pip) +
+                                                                ' of ' +
+                                                                combatant[definition.field].max
+                                                            "
+                                                            (click)="
+                                                                toggleLegendaryPip(combatant, definition.field, pip)
+                                                            "
+                                                        ></button>
+                                                    }
+                                                }
+                                            </span>
+                                            <span class="cdx-combat-legendary-remaining">
+                                                {{ combatant[definition.field].remaining }} /
+                                                {{ combatant[definition.field].max }}
+                                            </span>
+                                        } @else {
+                                            <span class="cdx-combat-inspect-empty">Not configured</span>
+                                        }
+                                        @if (canEditCampaignContent()) {
+                                            <button
+                                                mat-icon-button
+                                                type="button"
+                                                class="cdx-combat-inspect-visibility"
+                                                [attr.aria-pressed]="
+                                                    isLegendaryPoolVisible(combatant, definition.field)
+                                                "
+                                                [attr.aria-label]="
+                                                    (isLegendaryPoolVisible(combatant, definition.field)
+                                                        ? 'Hide '
+                                                        : 'Show ') +
+                                                    definition.title.toLowerCase() +
+                                                    ' in table'
+                                                "
+                                                [matTooltip]="
+                                                    isLegendaryPoolVisible(combatant, definition.field)
+                                                        ? 'Hide in table'
+                                                        : 'Show in table'
+                                                "
+                                                (click)="toggleLegendaryVisibility(combatant, definition.field)"
+                                            >
+                                                <mat-icon>
+                                                    {{
+                                                        isLegendaryPoolVisible(combatant, definition.field)
+                                                            ? 'visibility'
+                                                            : 'visibility_off'
+                                                    }}
+                                                </mat-icon>
+                                            </button>
+                                        }
+                                    </dd>
+                                </div>
+                            }
+                        }
+                    </dl>
+                </section>
+            }
+
+            @if (selectedEntry(); as entry) {
+                @if (campaignSlug(); as slug) {
+                    <a
+                        mat-button
+                        class="cdx-combat-inspect-link"
+                        [routerLink]="['/campaigns', slug, entry.section, entry.slug]"
+                        (click)="closeInspector()"
+                    >
+                        <mat-icon>open_in_new</mat-icon>
+                        Open codex entry
+                    </a>
+                }
+            }
+        </div>
+    </cdx-right-overlay>
+}

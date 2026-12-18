@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -55,6 +55,7 @@ export class CodexHeaderComponent {
 
     protected readonly allCampaignsOption = ALL_CAMPAIGNS_OPTION;
     protected readonly searchControl = new FormControl<string>('', { nonNullable: true });
+    protected readonly searchOpen = signal(false);
     protected readonly campaigns = toSignal(this.store.select(selectCampaigns), { initialValue: [] });
     protected readonly activeCampaign = toSignal(this.store.select(selectActiveCampaign), { initialValue: null });
     protected readonly user = toSignal(this.store.select(selectUser), { initialValue: null });
@@ -110,8 +111,21 @@ export class CodexHeaderComponent {
         this.store.dispatch(CodexActions.sidebarToggled());
     }
 
+    protected toggleSearch(): void {
+        this.searchOpen.update((open) => !open);
+    }
+
+    protected closeSearch(): void {
+        this.searchOpen.set(false);
+    }
+
     protected toggleHelp(): void {
         this.store.dispatch(CodexActions.helpToggled());
+    }
+
+    protected openHelpFromMenu(): void {
+        this.closeSearch();
+        this.toggleHelp();
     }
 
     protected toggleDmPreview(): void {
@@ -123,6 +137,7 @@ export class CodexHeaderComponent {
     }
 
     protected onCampaignSelected(slug: string): void {
+        this.closeSearch();
         if (slug === ALL_CAMPAIGNS_OPTION) {
             void this.router.navigateByUrl('/campaigns');
             return;
@@ -154,6 +169,7 @@ export class CodexHeaderComponent {
             return;
         }
 
+        this.closeSearch();
         this.searchControl.setValue('');
         void this.router.navigate(['/campaigns', slug, entry.section, entry.slug]);
     }

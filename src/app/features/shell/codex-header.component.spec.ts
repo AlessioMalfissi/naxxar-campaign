@@ -282,4 +282,77 @@ describe('CodexHeaderComponent', () => {
         // Assert
         expect(isBlank).toBe(true);
     });
+
+    it('should start with the mobile search closed', () => {
+        // Arrange / Act
+        const open = component['searchOpen']();
+
+        // Assert
+        expect(open).toBe(false);
+    });
+
+    it('should toggle the mobile search from its header button', () => {
+        // Arrange
+        const toggle: HTMLButtonElement | null = fixture.nativeElement.querySelector('.cdx-header-search-toggle');
+        expect(toggle !== null).toBe(true);
+
+        // Act - open
+        toggle!.click();
+        fixture.detectChanges();
+
+        // Assert - open
+        expect(component['searchOpen']()).toBe(true);
+        expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+        expect(
+            (fixture.nativeElement.querySelector('.cdx-header-search') as HTMLElement).classList.contains(
+                'cdx-header-search-open'
+            )
+        ).toBe(true);
+
+        // Act - close
+        toggle!.click();
+        fixture.detectChanges();
+
+        // Assert - closed
+        expect(component['searchOpen']()).toBe(false);
+        expect(toggle!.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('should close the mobile search on escape', () => {
+        // Arrange
+        component['searchOpen'].set(true);
+        fixture.detectChanges();
+
+        // Act
+        const search: HTMLElement = fixture.nativeElement.querySelector('.cdx-header-search');
+        search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['searchOpen']()).toBe(false);
+    });
+
+    it('should close the mobile search after opening a result', () => {
+        // Arrange
+        component['searchOpen'].set(true);
+        fixture.detectChanges();
+
+        // Act
+        component['openResult'](buildSummary());
+
+        // Assert
+        expect(component['searchOpen']()).toBe(false);
+    });
+
+    it('should close the mobile search after switching campaigns', () => {
+        // Arrange
+        component['searchOpen'].set(true);
+        fixture.detectChanges();
+
+        // Act
+        component['onCampaignSelected']('other-campaign');
+
+        // Assert
+        expect(component['searchOpen']()).toBe(false);
+    });
 });

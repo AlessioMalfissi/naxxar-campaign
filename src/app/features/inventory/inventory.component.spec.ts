@@ -24,6 +24,15 @@ const PLAYER = buildSummary({
     title: 'Tessaly Oakhand'
 });
 
+const normalizedText = (element: Element | null): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+const detailValue = (panel: Element, label: string): string => {
+    const detail = Array.from(panel.querySelectorAll('.cdx-inventory-inspect-detail')).find(
+        (row) => normalizedText(row.querySelector('dt')) === label
+    );
+    return normalizedText(detail?.querySelector('dd') ?? null);
+};
+
 describe('InventoryComponent', () => {
     let fixture: ComponentFixture<InventoryComponent>;
     let component: InventoryComponent;
@@ -651,5 +660,309 @@ describe('InventoryComponent', () => {
         // Assert
         expect(fixture.nativeElement.querySelector('.cdx-inventory-form')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('[aria-label="Delete item"]')).not.toBeNull();
+    });
+
+    it('should open the right overlay with full party item details', () => {
+        // Arrange
+        const description = 'A long coil of hempen rope, knotted every foot, smelling faintly of tar and the sea.';
+        store.overrideSelector(selectInventoryItems, [
+            buildInventoryItem({
+                id: 'party-item',
+                description,
+                quantity: 3,
+                owner: PARTY_OWNER_ID,
+                rarity: ItemRarity.VeryRare,
+                status: ItemStatus.Attuned,
+                forSale: true,
+                imp: true,
+                impTag: 'Cromwell',
+                updatedAt: '2026-08-25T10:30:00.000Z'
+            })
+        ]);
+        store.refreshState();
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+
+        // Act
+        inspect.click();
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(panel).not.toBeNull();
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-title'))).toBe('Potion of healing');
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-subtitle'))).toBe('Party inventory');
+        expect(detailValue(panel, 'Quantity')).toBe('3');
+        expect(detailValue(panel, 'Rarity')).toBe('Very rare');
+        expect(detailValue(panel, 'Status')).toBe('Attuned');
+        expect(detailValue(panel, 'For sale')).toBe('Yes');
+        expect(detailValue(panel, 'IMP')).toBe('Yes');
+        expect(detailValue(panel, 'IMP tag')).toBe('Cromwell');
+        expect(detailValue(panel, 'Updated')).toBe('25/08/2026 12:30');
+        expect(normalizedText(panel)).toContain(description);
+    });
+
+    it('should show the player owner label and omit party flags for a player item', () => {
+        // Arrange
+        store.overrideSelector(selectInventoryItems, [
+            buildInventoryItem({
+                id: 'player-item',
+                name: 'Rope',
+                description: '',
+                owner: PLAYER.id,
+                forSale: true,
+                imp: true,
+                impTag: 'Cromwell'
+            })
+        ]);
+        store.refreshState();
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector('[aria-label="Inspect Rope"]') as HTMLButtonElement;
+
+        // Act
+        inspect.click();
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+        const text = normalizedText(panel);
+
+        // Assert
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-subtitle'))).toBe(PLAYER.title);
+        expect(detailValue(panel, 'Owner')).toBe(PLAYER.title);
+        expect(text).toContain('No description.');
+        expect(text).not.toContain('For sale');
+        expect(text).not.toContain('IMP');
+        expect(text).not.toContain('IMP tag');
+    });
+
+    it('should fall back to the owner id when no player matches', () => {
+        // Arrange
+        fixture.detectChanges();
+
+        // Act / Assert
+        expect(component['ownerLabel']('missing-player')).toBe('missing-player');
+    });
+
+    it('should close the inventory inspector from its close button', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        fixture.detectChanges();
+        const close = fixture.nativeElement.querySelector('.cdx-right-overlay-close') as HTMLButtonElement;
+
+        // Act
+        close.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+    });
+
+    it('should let a permitted user edit an item from the right overlay', () => {
+        // Arrange
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+        const edit = fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit') as HTMLButtonElement;
+        expect(edit).not.toBeNull();
+
+        // Act
+        edit.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).not.toBeNull();
+        component['editForm'].patchValue({
+            name: ' Greater Potion ',
+            description: ' Restores 4d4+4 hit points. ',
+            quantity: 5,
+            rarity: ItemRarity.Rare,
+            status: ItemStatus.Attuned,
+            forSale: true,
+            imp: true,
+            impTag: ' Cromwell '
+        });
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const save = fixture.nativeElement.querySelector('.cdx-inventory-inspect-save') as HTMLButtonElement;
+        save.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            InventoryActions.updateItem.request({
+                id: 'party-item',
+                changes: {
+                    name: 'Greater Potion',
+                    description: 'Restores 4d4+4 hit points.',
+                    quantity: 5,
+                    owner: PARTY_OWNER_ID,
+                    rarity: ItemRarity.Rare,
+                    status: ItemStatus.Attuned,
+                    forSale: true,
+                    imp: true,
+                    impTag: 'Cromwell'
+                }
+            })
+        );
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-details')).not.toBeNull();
+    });
+
+    it('should clear party flags when the edit form reassigns an item to a player', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        component['editForm'].controls.forSale.setValue(true);
+        component['editForm'].controls.imp.setValue(true);
+        component['editForm'].controls.impTag.setValue('Cromwell');
+
+        // Act
+        component['editForm'].controls.owner.setValue(PLAYER.id);
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['editForm'].controls.forSale.disabled).toBe(true);
+        expect(component['editForm'].controls.imp.disabled).toBe(true);
+        expect(component['editForm'].controls.impTag.disabled).toBe(true);
+        expect(component['editForm'].controls.forSale.value).toBe(false);
+        expect(component['editForm'].controls.imp.value).toBe(false);
+        expect(component['editForm'].controls.impTag.value).toBe('');
+
+        // Act
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        component['saveEdit']();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            InventoryActions.updateItem.request({
+                id: 'party-item',
+                changes: expect.objectContaining({
+                    owner: PLAYER.id,
+                    forSale: false,
+                    imp: false,
+                    impTag: ''
+                })
+            })
+        );
+    });
+
+    it('should not save an overlay edit when the item name is blank', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        component['editForm'].controls.name.setValue('   ');
+
+        // Act
+        component['saveEdit']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalled();
+        expect(component['editingItem']()).toBe(true);
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).not.toBeNull();
+    });
+
+    it('should restore the read-only details when an overlay edit is cancelled', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectItem'](component['items']()[0]);
+        component['beginEdit']();
+        fixture.detectChanges();
+        const cancel = Array.from(
+            fixture.nativeElement.querySelectorAll(
+                '.cdx-inventory-inspect-actions button'
+            ) as NodeListOf<HTMLButtonElement>
+        ).find((button) => (button.textContent ?? '').includes('Cancel')) as HTMLButtonElement;
+
+        // Act
+        cancel.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-details')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit')).not.toBeNull();
+    });
+
+    it('should update or close the inventory inspector when the selected item changes or leaves', () => {
+        // Arrange
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+
+        // Act
+        store.overrideSelector(selectInventoryItems, [
+            buildInventoryItem({ id: 'party-item', name: 'Greater Potion', quantity: 5 })
+        ]);
+        store.refreshState();
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-title'))).toBe('Greater Potion');
+        expect(detailValue(panel, 'Quantity')).toBe('5');
+
+        // Act
+        store.overrideSelector(selectInventoryItems, []);
+        store.refreshState();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+    });
+
+    it('should close and clear the inspector when the selected item is filtered away', () => {
+        // Arrange
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).not.toBeNull();
+
+        // Act
+        component['filterForm'].controls.owner.setValue(PLAYER.id);
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+
+        // Act
+        component['clearFilters']();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+    });
+
+    it('should allow inspection in read-only view', () => {
+        // Arrange
+        store.overrideSelector(selectCanEditCampaignContent, false);
+        store.refreshState();
+        fixture.detectChanges();
+
+        // Act
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Potion of healing"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[aria-label="Delete item"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-edit')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-inventory-inspect-form')).toBeNull();
     });
 });

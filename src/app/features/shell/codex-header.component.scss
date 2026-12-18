@@ -4,11 +4,12 @@
 }
 
 .cdx-header {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
     height: 52px;
-    padding: 0 12px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
     background: var(--cdx-surface-2);
     border-bottom: 1px solid var(--cdx-border);
 }
@@ -30,6 +31,12 @@
 // Icon buttons keep their size on narrow screens; the campaign name and search field give way instead.
 .cdx-header-icon {
     flex: none;
+}
+
+.cdx-header-search-toggle {
+    display: none;
+    flex: none;
+    color: var(--cdx-text-secondary);
 }
 
 .cdx-header-help {
@@ -73,8 +80,8 @@
 
 @media (width <= 599px) {
     .cdx-header {
-        gap: 6px;
-        padding: 0 8px;
+        gap: 4px;
+        padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
     }
 
     .cdx-header-campaign {
@@ -82,8 +89,34 @@
         font-size: 13px;
     }
 
+    // Members and help remain reachable from the account menu, leaving room for the campaign
+    // switcher and avatar in the single header row.
+    .cdx-header-members,
+    .cdx-header-help {
+        display: none;
+    }
+
+    .cdx-header-search-toggle {
+        display: inline-flex;
+    }
+
     .cdx-header-search {
-        width: 100px;
+        display: none;
+        width: auto;
+    }
+
+    .cdx-header-search-open {
+        position: absolute;
+        top: calc(100% + 1px);
+        right: max(8px, env(safe-area-inset-right));
+        left: max(8px, env(safe-area-inset-left));
+        z-index: 6;
+        display: inline-flex;
+        padding: 8px;
+        border: 1px solid var(--cdx-border-strong);
+        border-radius: 0 0 12px 12px;
+        background: var(--cdx-surface-2);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
     }
 }
 

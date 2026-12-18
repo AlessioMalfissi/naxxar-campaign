@@ -191,6 +191,13 @@
     background: var(--cdx-surface-2);
 }
 
+// On desktop the wrappers disappear so the row keeps its single-line flex layout; phones turn
+// them into a card with header actions, a two-column control grid and a full-width flags row.
+.cdx-inventory-row-controls,
+.cdx-inventory-row-actions {
+    display: contents;
+}
+
 .cdx-inventory-row-main {
     display: flex;
     flex: 1 1 160px;
@@ -217,6 +224,16 @@
     flex: none;
     align-items: center;
     gap: 4px;
+}
+
+.cdx-inventory-qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cdx-inventory-field-label {
+    display: none;
 }
 
 .cdx-inventory-qty-value {
@@ -261,5 +278,196 @@
 
     &:disabled {
         opacity: 0.5;
+    }
+}
+
+.cdx-inventory-inspect {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.cdx-inventory-inspect-details {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.cdx-inventory-inspect-detail {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cdx-border);
+
+    dt {
+        color: var(--cdx-text-muted);
+        font-size: 12px;
+    }
+
+    dd {
+        margin: 0;
+        color: var(--cdx-text-primary);
+        font-size: 13px;
+        text-align: right;
+    }
+}
+
+.cdx-inventory-inspect-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cdx-inventory-inspect-heading {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cdx-inventory-inspect-description {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cdx-inventory-inspect-empty {
+    margin: 0;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}
+
+.cdx-inventory-inspect-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    mat-form-field {
+        width: 100%;
+    }
+}
+
+.cdx-inventory-inspect-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    @media (max-width: 480px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cdx-inventory-inspect-form-flags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cdx-inventory-inspect-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+}
+
+@media (width <= 599px) {
+    .cdx-inventory-filters,
+    .cdx-inventory-form {
+        gap: 8px;
+    }
+
+    .cdx-inventory-filter-query,
+    .cdx-inventory-filter-owner,
+    .cdx-inventory-filter-select,
+    .cdx-inventory-field-name,
+    .cdx-inventory-field-description,
+    .cdx-inventory-field-qty,
+    .cdx-inventory-field-owner,
+    .cdx-inventory-field-rarity,
+    .cdx-inventory-field-status {
+        flex: 1 1 100%;
+    }
+
+    .cdx-inventory-row {
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .cdx-inventory-row-main {
+        order: 1;
+        flex: 1 1 0;
+    }
+
+    .cdx-inventory-row-actions {
+        display: flex;
+        flex: none;
+        order: 2;
+        gap: 0;
+        margin: -8px -8px -4px 0;
+    }
+
+    .cdx-inventory-row-controls {
+        display: grid;
+        flex: 1 1 100%;
+        order: 3;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 8px 10px;
+    }
+
+    .cdx-inventory-qty {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .cdx-inventory-field-label {
+        display: block;
+        color: var(--cdx-text-muted);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .cdx-inventory-owner,
+    .cdx-inventory-rarity,
+    .cdx-inventory-status {
+        flex: none;
+        width: auto;
+        min-width: 0;
+    }
+
+    .cdx-inventory-flags {
+        flex: 1 1 100%;
+        order: 4;
+        flex-wrap: wrap;
+    }
+
+    .cdx-inventory-group-title {
+        flex-wrap: wrap;
+    }
+
+    .cdx-inventory-gold {
+        margin-left: 0;
+    }
+
+    .cdx-inventory-field-flags,
+    .cdx-inventory-inspect-actions {
+        flex-wrap: wrap;
+    }
+
+    .cdx-inventory-inspect-form-grid {
+        grid-template-columns: 1fr;
     }
 }

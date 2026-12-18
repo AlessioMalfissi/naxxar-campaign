@@ -3,7 +3,8 @@
     min-width: 0;
 }
 
-.cdx-combat {
+.cdx-combat,
+.cdx-combat-inspect {
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -104,10 +105,6 @@
     flex: 0 1 100px;
 }
 
-.cdx-combat-add-button {
-    align-self: center;
-}
-
 .cdx-combat-order {
     display: flex;
     flex-direction: column;
@@ -165,13 +162,29 @@
 
     &:disabled {
         border-color: transparent;
-        background: transparent;
+        background: none;
         color: var(--cdx-text-primary);
     }
 }
 
 .cdx-combat-initiative {
     font-weight: 500;
+}
+
+// On desktop the wrappers disappear so the initiative/nudge inputs and action buttons remain
+// direct flex items of the combat row; phones turn them into labelled groups.
+.cdx-combat-initiative-group,
+.cdx-combat-actions {
+    display: contents;
+}
+
+.cdx-combat-number-field {
+    display: inline-flex;
+    align-items: center;
+}
+
+.cdx-combat-field-label {
+    display: none;
 }
 
 .cdx-combat-nudge {
@@ -212,12 +225,16 @@
 
 // A stable basis keeps the kind badge and conditions aligned across rows: enemy rows also carry the
 // legendary strip, so a flex-grow share would make their identity block narrower than a player's.
-.cdx-combat-identity {
+.cdx-combat-identity,
+.cdx-combat-inspect-summary {
     display: flex;
-    flex: 0 1 360px;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+.cdx-combat-identity {
+    flex: 0 1 360px;
     min-width: 0;
 }
 
@@ -364,4 +381,202 @@
     color: var(--cdx-text-primary);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+}
+
+.cdx-combat-inspect-swatch {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cdx-combatant-color, var(--cdx-border));
+}
+
+.cdx-combat-inspect-turn {
+    padding: 0 6px;
+    border: 1px solid var(--cdx-primary);
+    border-radius: 4px;
+    color: var(--cdx-primary-text);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.cdx-combat-inspect-stats {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.cdx-combat-inspect-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cdx-border);
+
+    &.cdx-combat-inspect-pool {
+        align-items: center;
+    }
+
+    dt {
+        color: var(--cdx-text-muted);
+        font-size: 12px;
+    }
+
+    dd {
+        margin: 0;
+        color: var(--cdx-text-primary);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+}
+
+.cdx-combat-inspect-section,
+.cdx-combat-inspect-conditions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cdx-combat-inspect-heading {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cdx-combat-inspect-conditions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cdx-combat-inspect-condition {
+    padding: 8px 10px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 8px;
+    background: var(--cdx-surface-1);
+}
+
+.cdx-combat-inspect-condition-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cdx-combat-inspect-condition-name {
+    color: var(--cdx-text-primary);
+    font-size: 13px;
+}
+
+.cdx-combat-inspect-condition-rounds {
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.cdx-combat-inspect-condition-description {
+    margin: 4px 0 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cdx-combat-inspect-empty {
+    margin: 0;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}
+
+.cdx-combat-inspect-link {
+    align-self: flex-start;
+}
+
+@media (width <= 599px) {
+    .cdx-section-head {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cdx-combat-controls {
+        gap: 6px;
+    }
+
+    .cdx-combat-form {
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .cdx-combat-field-name,
+    .cdx-combat-field-number {
+        flex-basis: 100%;
+    }
+
+    // Phones get a card-like row: identity first, then labelled initiative controls, conditions,
+    // legendary pools and finally the row actions aligned to the right.
+    .cdx-combat-row {
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .cdx-combat-marker {
+        order: 1;
+        margin-top: 2px;
+    }
+
+    .cdx-combat-identity {
+        order: 2;
+        flex: 1 1 calc(100% - 28px);
+    }
+
+    .cdx-combat-name-input {
+        max-width: none;
+    }
+
+    .cdx-combat-initiative-group {
+        display: flex;
+        flex: 1 1 100%;
+        order: 3;
+        align-items: flex-end;
+        gap: 12px;
+    }
+
+    .cdx-combat-number-field {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+    }
+
+    .cdx-combat-field-label {
+        display: block;
+        color: var(--cdx-text-muted);
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .cdx-combat-conditions {
+        order: 4;
+        flex: 1 1 100%;
+    }
+
+    .cdx-combat-legendary {
+        order: 5;
+        flex: 1 1 100%;
+    }
+
+    .cdx-combat-actions {
+        display: flex;
+        flex: 1 1 100%;
+        order: 6;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+    }
 }

@@ -63,6 +63,9 @@ export interface ICombatant {
     // Spent by the DM. Legendary actions refill when the creature's turn begins; resistances do not.
     legendaryActions: ILegendaryPool;
     legendaryResistances: ILegendaryPool;
+    // True shows that pool's controls in the tracker table; omitted means hidden.
+    legendaryActionsVisible?: boolean;
+    legendaryResistancesVisible?: boolean;
     conditions: ICombatCondition[];
     // A dead combatant stays in the list but is skipped by the turn order. Set through its own action, not ICombatantChanges.
     dead: boolean;
@@ -76,6 +79,8 @@ export interface ICombatantChanges {
     hp?: number | null;
     maxHp?: number | null;
     ac?: number | null;
+    legendaryActionsVisible?: boolean;
+    legendaryResistancesVisible?: boolean;
 }
 
 export interface IEncounter {

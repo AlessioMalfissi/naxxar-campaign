@@ -1,0 +1,112 @@
+:host {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    pointer-events: none;
+}
+
+.cdx-right-overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 45%);
+    pointer-events: auto;
+}
+
+.cdx-right-overlay-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 100vw);
+    max-width: 100vw;
+    border-left: 1px solid var(--cdx-border-strong);
+    background: var(--cdx-surface-2);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 45%);
+    pointer-events: auto;
+    animation: cdx-right-overlay-in 180ms ease-out;
+
+    &:focus {
+        outline: none;
+    }
+}
+
+@keyframes cdx-right-overlay-in {
+    from {
+        transform: translateX(100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cdx-right-overlay-panel {
+        animation: none;
+    }
+}
+
+.cdx-right-overlay-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 12px 14px 20px;
+    border-bottom: 1px solid var(--cdx-border);
+}
+
+.cdx-right-overlay-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.cdx-right-overlay-title {
+    margin: 0;
+    color: var(--cdx-text-primary);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cdx-right-overlay-subtitle {
+    margin: 2px 0 0;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}
+
+.cdx-right-overlay-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px 24px;
+}
+
+.cdx-right-overlay-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--cdx-border);
+
+    &:empty {
+        display: none;
+    }
+}
+
+@media (width <= 599px) {
+    .cdx-right-overlay-head {
+        padding: 12px 8px 12px max(16px, env(safe-area-inset-left));
+    }
+
+    .cdx-right-overlay-body {
+        padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .cdx-right-overlay-actions {
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+}

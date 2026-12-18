@@ -1,0 +1,29 @@
+<div class="cdx-right-overlay-backdrop" aria-hidden="true" (click)="close()"></div>
+
+<aside #panel class="cdx-right-overlay-panel" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="title()">
+    <header class="cdx-right-overlay-head">
+        <div class="cdx-right-overlay-heading">
+            <h2 class="cdx-right-overlay-title">{{ title() }}</h2>
+            @if (subtitle() !== '') {
+                <p class="cdx-right-overlay-subtitle">{{ subtitle() }}</p>
+            }
+        </div>
+        <button
+            mat-icon-button
+            type="button"
+            class="cdx-right-overlay-close"
+            aria-label="Close panel"
+            (click)="close()"
+        >
+            <mat-icon>close</mat-icon>
+        </button>
+    </header>
+
+    <div class="cdx-right-overlay-body">
+        <ng-content />
+    </div>
+
+    <footer class="cdx-right-overlay-actions">
+        <ng-content select="[cdxRightOverlayActions]" />
+    </footer>
+</aside>

@@ -2,6 +2,9 @@
 @use 'theme-colors' as theme;
 
 html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+
     color-scheme: dark;
 
     // Material's stock $green-palette renders as a fluorescent green on filled buttons and
@@ -193,6 +196,27 @@ body {
     line-height: 1.7;
 }
 
+body {
+    overflow-wrap: break-word;
+}
+
+// Phones: keep long markdown words and tables inside the reading column rather than pushing the
+// whole page wider than the viewport.
+@media (width <= 599px) {
+    .codex-paragraph,
+    .codex-list,
+    .codex-quote {
+        overflow-wrap: anywhere;
+    }
+}
+
+.codex-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
 // cdx-root has no stylesheet of its own (it's a plain <router-outlet> host), so without this it
 // defaults to `display: inline` - an inline box sizes to its content instead of the viewport,
 // which breaks width constraints for everything nested inside it (the classic cause of a page
@@ -345,4 +369,70 @@ cdx-root {
         background: var(--cdx-surface-0);
         animation: none;
     }
+}
+
+.cdx-combat-inspect-visibility {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    color: var(--cdx-text-muted);
+    line-height: 28px;
+
+    &[aria-pressed='true'] {
+        color: var(--cdx-primary-text);
+    }
+
+    mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+}
+
+.cdx-combat-inspect-pool-value,
+.cdx-combat-legendary-pips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.cdx-combat-inspect-pool-value {
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.cdx-combat-legendary-pips {
+    gap: 6px;
+}
+
+// Toggleable pool pips used by the combat inspector. Filled pips are uses still available.
+.cdx-pip {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid var(--cdx-border);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--cdx-primary);
+        outline-offset: 2px;
+    }
+}
+
+.cdx-pip-static {
+    display: inline-block;
+    cursor: default;
+}
+
+.cdx-pip-filled {
+    border-color: var(--cdx-combatant-color, var(--cdx-primary));
+    background: var(--cdx-combatant-color, var(--cdx-primary));
 }

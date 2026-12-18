@@ -134,6 +134,12 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         category: HelpCategory.Editing,
         title: 'Party item flags',
         body: 'On party items, DMs and Player+ members can flag an item for sale or as IMP, with an optional tag to group them.'
+    },
+    {
+        id: 'inventory-inspect',
+        category: HelpCategory.Navigation,
+        title: 'Inspect an item',
+        body: "Open the side panel to read an item's full description, quantity, rarity, status, owner and party flags. DMs and Player+ members can also edit the item from the panel."
     }
 ];
 
@@ -196,7 +202,13 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         id: 'combat-legendary',
         category: HelpCategory.Editing,
         title: 'Legendary actions',
-        body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field.'
+        body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field, click the counters in the side panel to enable or spend uses, and use the eye button to show or hide each pool in the table (hidden by default).'
+    },
+    {
+        id: 'combat-inspect',
+        category: HelpCategory.Navigation,
+        title: 'Inspect a combatant',
+        body: "Open the side panel to read a combatant's initiative, hit points, conditions, legendary pools and linked codex entry. For an enemy in edit view, counters are interactive and each pool can be shown or hidden in the table (hidden by default)."
     }
 ];
 

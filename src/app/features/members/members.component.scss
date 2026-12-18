@@ -155,3 +155,17 @@
         width: 100%;
     }
 }
+
+@media (width <= 599px) {
+    .cdx-members {
+        padding: 4px 0 24px;
+    }
+
+    .cdx-members-created {
+        padding: 12px;
+    }
+
+    .cdx-members-created-row {
+        flex-wrap: wrap;
+    }
+}

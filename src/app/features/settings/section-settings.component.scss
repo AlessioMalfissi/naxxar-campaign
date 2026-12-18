@@ -68,6 +68,14 @@
     opacity: 0.72;
 }
 
+// On desktop the wrappers disappear so controls stay in one aligned row; phones stack the
+// identity/actions above the count, visibility and reorder controls.
+.cdx-settings-row-lead,
+.cdx-settings-row-controls,
+.cdx-settings-move {
+    display: contents;
+}
+
 .cdx-settings-drag {
     cursor: grab;
     color: var(--cdx-text-tertiary, #8b8b8b);
@@ -282,5 +290,73 @@
 
     .cdx-settings-field-row {
         grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (width <= 599px) {
+    .cdx-settings {
+        padding: 16px 12px 32px;
+    }
+
+    .cdx-settings-head {
+        gap: 12px;
+    }
+
+    .cdx-settings-title {
+        font-size: 22px;
+    }
+
+    .cdx-settings-editor {
+        padding: 14px;
+    }
+
+    .cdx-settings-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 8px 12px;
+    }
+
+    .cdx-settings-row-lead {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .cdx-settings-row-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cdx-settings-row-main {
+        flex-wrap: wrap;
+        gap: 4px 8px;
+    }
+
+    .cdx-settings-actions {
+        flex: none;
+        gap: 0;
+    }
+
+    .cdx-settings-visible {
+        margin-left: auto;
+    }
+
+    .cdx-settings-move {
+        display: flex;
+        flex: none;
+        align-items: center;
+    }
+
+    .cdx-settings-field-row {
+        grid-template-columns: 1fr;
+    }
+
+    .cdx-settings-icon-grid {
+        grid-template-columns: repeat(auto-fill, 42px);
+        justify-content: start;
     }
 }

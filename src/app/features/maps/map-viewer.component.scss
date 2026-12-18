@@ -471,3 +471,14 @@
         display: none;
     }
 }
+
+@media (max-width: 599px) {
+    .cdx-viewer-toolbar {
+        padding-bottom: calc(6px + env(safe-area-inset-top));
+    }
+
+    .cdx-viewer-pin-form {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}

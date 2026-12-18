@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
+    inject,
+    OnInit,
+    signal
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +21,9 @@ import { Store } from '@ngrx/store';
 import { filter } from 'rxjs';
 
 import { IInventoryItem, ItemRarity, ItemStatus, PARTY_OWNER_ID } from '@core/models';
+import { formatEuropeanDateTime } from '@core/utils/date-format.util';
 import { ModalService } from '@shared/modal/modal.service';
+import { RightOverlayComponent } from '@shared/right-overlay/right-overlay.component';
 import { selectPartyEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as InventoryActions from '@store/inventory/inventory.actions';
 import { selectInventoryItems, selectInventoryLoading } from '@store/inventory/inventory.selectors';
@@ -26,6 +37,23 @@ const OWNER_FILTER_ALL = 'all';
 const FLAG_FILTER_YES = 'yes';
 const FLAG_FILTER_NO = 'no';
 const EMPTY_GOLD_BY_OWNER: Record<string, number> = {};
+
+const RARITY_LABELS: Readonly<Record<ItemRarity, string>> = {
+    [ItemRarity.None]: 'None',
+    [ItemRarity.Common]: 'Common',
+    [ItemRarity.Uncommon]: 'Uncommon',
+    [ItemRarity.Rare]: 'Rare',
+    [ItemRarity.VeryRare]: 'Very rare',
+    [ItemRarity.Legendary]: 'Legendary',
+    [ItemRarity.Artifact]: 'Artifact'
+};
+
+const STATUS_LABELS: Readonly<Record<ItemStatus, string>> = {
+    [ItemStatus.Mundane]: 'Mundane',
+    [ItemStatus.NonAttuned]: 'Non-attuned',
+    [ItemStatus.Attuned]: 'Attuned',
+    [ItemStatus.Magic]: 'Magic'
+};
 
 type FlagFilter = typeof FLAG_FILTER_ALL | typeof FLAG_FILTER_YES | typeof FLAG_FILTER_NO;
 
@@ -47,7 +75,8 @@ interface IInventoryGroup {
         MatIconModule,
         MatInputModule,
         MatSelectModule,
-        MatTooltipModule
+        MatTooltipModule,
+        RightOverlayComponent
     ],
     templateUrl: './inventory.component.html',
     styleUrl: './inventory.component.scss',
@@ -77,7 +106,43 @@ export class InventoryComponent implements OnInit {
         initialValue: false
     });
 
+    protected readonly editingItem = signal(false);
+
+    private readonly selectedItemId = signal<string | null>(null);
+    protected readonly selectedItem = computed<IInventoryItem | null>(() => {
+        const id = this.selectedItemId();
+        if (id === null) {
+            return null;
+        }
+
+        const ownerFilter = this.filters().owner ?? OWNER_FILTER_ALL;
+        const item = this.filteredItems().find((candidate) => candidate.id === id);
+        if (item === undefined || (ownerFilter !== OWNER_FILTER_ALL && item.owner !== ownerFilter)) {
+            return null;
+        }
+
+        return item;
+    });
+
     protected readonly form = new FormGroup({
+        name: new FormControl<string>('', {
+            nonNullable: true,
+            validators: [Validators.required, Validators.minLength(1)]
+        }),
+        description: new FormControl<string>('', { nonNullable: true }),
+        quantity: new FormControl<number>(1, {
+            nonNullable: true,
+            validators: [Validators.required, Validators.min(0)]
+        }),
+        owner: new FormControl<string>(PARTY_OWNER_ID, { nonNullable: true }),
+        rarity: new FormControl<ItemRarity>(ItemRarity.None, { nonNullable: true }),
+        status: new FormControl<ItemStatus>(ItemStatus.Mundane, { nonNullable: true }),
+        forSale: new FormControl<boolean>(false, { nonNullable: true }),
+        imp: new FormControl<boolean>(false, { nonNullable: true }),
+        impTag: new FormControl<string>('', { nonNullable: true })
+    });
+
+    protected readonly editForm = new FormGroup({
         name: new FormControl<string>('', {
             nonNullable: true,
             validators: [Validators.required, Validators.minLength(1)]
@@ -105,6 +170,15 @@ export class InventoryComponent implements OnInit {
     });
 
     private readonly collapsedGroups = signal<ReadonlySet<string>>(new Set<string>());
+
+    constructor() {
+        effect(() => {
+            if (this.selectedItemId() !== null && this.selectedItem() === null) {
+                this.selectedItemId.set(null);
+                this.editingItem.set(false);
+            }
+        });
+    }
 
     private readonly filters = toSignal(this.filterForm.valueChanges, {
         initialValue: this.filterForm.getRawValue()
@@ -173,7 +247,10 @@ export class InventoryComponent implements OnInit {
 
         this.form.controls.owner.valueChanges
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe((owner) => this.syncPartyOnlyFlags(owner));
+            .subscribe((owner) => this.syncPartyOnlyFlags(this.form, owner));
+        this.editForm.controls.owner.valueChanges
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((owner) => this.syncPartyOnlyFlags(this.editForm, owner));
 
         this.filterForm.controls.owner.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((owner) => {
             if (owner !== OWNER_FILTER_ALL) {
@@ -182,8 +259,8 @@ export class InventoryComponent implements OnInit {
         });
     }
 
-    private syncPartyOnlyFlags(owner: string): void {
-        const { forSale, imp, impTag } = this.form.controls;
+    private syncPartyOnlyFlags(form: typeof this.form, owner: string): void {
+        const { forSale, imp, impTag } = form.controls;
 
         if (owner === PARTY_OWNER_ID) {
             forSale.enable({ emitEvent: false });
@@ -247,6 +324,96 @@ export class InventoryComponent implements OnInit {
             return !value;
         }
         return true;
+    }
+
+    protected inspectItem(item: IInventoryItem): void {
+        this.selectedItemId.set(item.id);
+        this.editingItem.set(false);
+    }
+
+    protected closeInspector(): void {
+        this.selectedItemId.set(null);
+        this.editingItem.set(false);
+    }
+
+    protected beginEdit(): void {
+        const item = this.selectedItem();
+        if (!this.canEditCampaignContent() || item === null) {
+            return;
+        }
+
+        const partyItem = item.owner === PARTY_OWNER_ID;
+        this.editForm.reset({
+            name: item.name,
+            description: item.description,
+            quantity: item.quantity,
+            owner: item.owner,
+            rarity: item.rarity,
+            status: item.status,
+            forSale: partyItem ? item.forSale : false,
+            imp: partyItem ? item.imp : false,
+            impTag: partyItem ? item.impTag : ''
+        });
+        this.syncPartyOnlyFlags(this.editForm, item.owner);
+        this.editingItem.set(true);
+    }
+
+    protected cancelEdit(): void {
+        this.editingItem.set(false);
+    }
+
+    protected saveEdit(): void {
+        const item = this.selectedItem();
+        if (item === null) {
+            this.cancelEdit();
+            return;
+        }
+
+        const { name, description, quantity, owner, rarity, status, forSale, imp, impTag } =
+            this.editForm.getRawValue();
+        if (this.editForm.invalid || name.trim() === '') {
+            this.editForm.markAllAsTouched();
+            return;
+        }
+
+        const partyItem = owner === PARTY_OWNER_ID;
+        this.store.dispatch(
+            InventoryActions.updateItem.request({
+                id: item.id,
+                changes: {
+                    name: name.trim(),
+                    description: description.trim(),
+                    quantity,
+                    owner,
+                    rarity,
+                    status,
+                    forSale: partyItem ? forSale : false,
+                    imp: partyItem ? imp : false,
+                    impTag: partyItem ? impTag.trim() : ''
+                }
+            })
+        );
+        this.editingItem.set(false);
+    }
+
+    protected ownerLabel(ownerId: string): string {
+        if (ownerId === PARTY_OWNER_ID) {
+            return 'Party inventory';
+        }
+
+        return this.players().find((player) => player.id === ownerId)?.title ?? ownerId;
+    }
+
+    protected rarityLabel(rarity: ItemRarity): string {
+        return RARITY_LABELS[rarity];
+    }
+
+    protected statusLabel(status: ItemStatus): string {
+        return STATUS_LABELS[status];
+    }
+
+    protected updatedLabel(updatedAt: string): string {
+        return formatEuropeanDateTime(updatedAt);
     }
 
     protected goldFor(ownerId: string): number {

@@ -7,6 +7,9 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    // Dynamic viewport units keep the shell inside the visible area when mobile browser chrome
+    // (URL bar, bottom toolbar) shows or hides.
+    height: 100dvh;
     background: var(--cdx-surface-0);
 }
 
@@ -36,11 +39,26 @@ mat-tab-nav-panel {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
-    padding: 16px 20px 32px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px max(20px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
 }
 
 @media (width <= 1023px) {
     .cdx-shell-body {
         position: relative;
+    }
+}
+
+@media (width <= 767px) {
+    .cdx-shell-content {
+        padding: 14px 16px calc(28px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (width <= 599px) {
+    .cdx-shell-content {
+        padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
     }
 }

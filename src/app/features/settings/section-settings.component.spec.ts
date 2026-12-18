@@ -101,18 +101,22 @@ describe('SectionSettingsComponent', () => {
         const customRow = rows[rows.length - 1];
         const builtInRow = rows[0];
         const actions = customRow.querySelector('.cdx-settings-actions') as HTMLElement;
+        const lead = customRow.querySelector('.cdx-settings-row-lead') as HTMLElement;
+        const controls = customRow.querySelector('.cdx-settings-row-controls') as HTMLElement;
         const actionLabels = [...actions.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'));
-        const children = [...customRow.children] as HTMLElement[];
-        const actionsIndex = children.indexOf(actions);
-        const countIndex = children.indexOf(customRow.querySelector('.cdx-settings-row-count') as HTMLElement);
-        const visibleIndex = children.indexOf(customRow.querySelector('.cdx-settings-visible') as HTMLElement);
-        const moveUpIndex = children.findIndex((element) => element.getAttribute('aria-label') === 'Move up');
+        const count = customRow.querySelector('.cdx-settings-row-count') as HTMLElement;
+        const visible = customRow.querySelector('.cdx-settings-visible') as HTMLElement;
+        const moveUp = customRow.querySelector('[aria-label="Move up"]') as HTMLElement;
 
         // Assert
         expect(actionLabels).toEqual(['Edit Factions', 'Delete Factions']);
-        expect(actionsIndex).toBeLessThan(countIndex);
-        expect(actionsIndex).toBeLessThan(visibleIndex);
-        expect(actionsIndex).toBeLessThan(moveUpIndex);
+        expect(lead.contains(actions)).toBe(true);
+        expect(controls.contains(count)).toBe(true);
+        expect(controls.contains(visible)).toBe(true);
+        expect(controls.contains(moveUp)).toBe(true);
+        expect(actions.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(actions.compareDocumentPosition(visible) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(actions.compareDocumentPosition(moveUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(builtInRow.querySelector('.cdx-settings-actions') === null).toBe(true);
     });
 

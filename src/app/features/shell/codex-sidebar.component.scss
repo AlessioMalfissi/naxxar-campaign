@@ -12,22 +12,24 @@
     flex-direction: column;
     width: 240px;
     height: 100%;
-    padding: 12px 8px;
+    padding: 12px 8px calc(12px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: var(--cdx-surface-1);
     border-right: 1px solid var(--cdx-border);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
 }
 
-// Below tablet width, an expanded (non-narrow) sidebar would crowd out the content it sits
+// On tablet and below, an expanded (non-narrow) sidebar would crowd out the content it sits
 // beside, so it overlays the page instead - same toggle, just a different visual treatment.
-@media (width <= 767px) {
+@media (width <= 1023px) {
     .cdx-sidebar:not(.cdx-sidebar-narrow) {
         position: fixed;
         top: 0;
         bottom: 0;
         left: 0;
         z-index: 20;
-        width: min(280px, 85vw);
+        width: min(300px, 85vw);
         box-shadow: 4px 0 16px rgb(0 0 0 / 40%);
     }
 
@@ -37,6 +39,23 @@
         z-index: 19;
         display: block;
         background: rgb(0 0 0 / 45%);
+    }
+
+    // Comfortable touch targets for the navigation rows.
+    .cdx-sidebar-item {
+        min-height: 44px;
+    }
+
+    .cdx-sidebar-recent {
+        padding: 10px 8px;
+    }
+}
+
+@media (width <= 599px) {
+    // On phones the collapsed icon rail would steal width from the content; navigation lives
+    // behind the header menu button instead, where the expanded sidebar overlays the page.
+    .cdx-sidebar-narrow {
+        display: none;
     }
 }
 

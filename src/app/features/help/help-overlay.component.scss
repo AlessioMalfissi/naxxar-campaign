@@ -203,3 +203,9 @@
         max-width: none;
     }
 }
+
+@media (width <= 599px) {
+    .cdx-help-banner {
+        bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+}

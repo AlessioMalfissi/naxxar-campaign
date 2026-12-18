@@ -310,6 +310,10 @@ to MongoDB - nothing else in the app reaches for storage. The overflow menu on a
 exports its current state to a markdown file, front matter included, for archiving or diffing outside
 the app.
 
+### Inventory
+
+The Inventory tab groups items under Party inventory and each player, with a separate gold purse per group and filters for search, owner, rarity, status, for sale and IMP. DMs and Player+ members edit rows in place. Each row has an **Inspect** button that opens the shared right-side overlay with the item's full description, quantity, rarity, status, owner, party flags, IMP tag and last update. DMs and Player+ members can also edit every item field from the overlay's **Edit item** form.
+
 ### Combat
 
 The Combat tab, under Inventory in the sidebar, is a turn tracker for one fight at a time. Players are
@@ -329,7 +333,11 @@ combatant's conditions stay sorted alphabetically. **End combat** clears the ene
 round; the party stays with its hit points and conditions.
 
 The encounter is saved to the API after every change, so it survives a reload and the sidebar shows the
-current round.
+current round. Each row's **Inspect** button opens the shared right-side overlay with initiative, tie-break,
+player hit points and armour class, conditions with descriptions, legendary pools and a link to the
+combatant's codex entry when it came from the Players section. For an enemy, the legendary action and
+resistance counters in the panel can be clicked to enable or spend uses (disabled while dead or in
+read-only view), and each pool's eye button shows or hides it in the tracker table (hidden by default).
 
 The tracker syncs live: while it is open it holds a websocket to
 `/api/campaigns/:campaignSlug/combat/live`, and every change saved from any device shows up on every
@@ -355,7 +363,8 @@ src/app/
 │   └── utils/             front matter parsing, entry ids, slugs, combat turn rules
 ├── shared/
 │   ├── datatable/         DataTableComponent - read-only tables
-│   └── modal/             ModalService over the CDK Dialog, confirm/prompt/create-entry/condition modals
+│   ├── modal/             ModalService over the CDK Dialog, confirm/prompt/create-entry/condition modals
+│   └── right-overlay/     RightOverlayComponent - shared right-side inspector with projected content
 ├── store/
 │   ├── create-api-action.ts
 │   ├── auth/              user, campaigns, active campaign, public config

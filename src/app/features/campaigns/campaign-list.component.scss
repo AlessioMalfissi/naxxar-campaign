@@ -6,6 +6,7 @@
     box-sizing: border-box;
     width: min(960px, 100%);
     min-height: 100vh;
+    min-height: 100dvh;
     margin: 0 auto;
     padding: 40px 24px 56px;
 }
@@ -234,5 +235,19 @@
 
     .cdx-campaign-create-button {
         margin-top: 0;
+    }
+}
+
+@media (width <= 599px) {
+    .cdx-campaign-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    }
+
+    .cdx-campaigns-actions {
+        width: 100%;
+    }
+
+    .cdx-campaigns-actions button {
+        flex: 1 1 auto;
     }
 }
