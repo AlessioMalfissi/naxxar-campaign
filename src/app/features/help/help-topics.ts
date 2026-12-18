@@ -10,7 +10,8 @@ export const HELP_PAGE_LABELS: Readonly<Record<HelpPage, string>> = {
     [HelpPage.Combat]: 'Combat',
     [HelpPage.Members]: 'Members',
     [HelpPage.Maps]: 'Maps',
-    [HelpPage.Settings]: 'Section settings'
+    [HelpPage.Settings]: 'Section settings',
+    [HelpPage.Appearance]: 'Settings'
 };
 
 const SECTION_TOPICS: readonly IHelpTopic[] = [
@@ -312,7 +313,7 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         id: 'preferences-nav',
         category: HelpCategory.Navigation,
         title: 'Preferences',
-        body: 'Campaign setup for the Dungeon Master. Sections lets you add, reorder and hide the codex sections.'
+        body: 'Personal and campaign setup. Settings holds browser-local preferences such as the main color; Sections lets the Dungeon Master add, reorder and hide codex sections.'
     },
     {
         id: 'recent-entries',
@@ -343,6 +344,21 @@ const SECTION_SETTINGS_TOPICS: readonly IHelpTopic[] = [
     }
 ];
 
+const APPEARANCE_TOPICS: readonly IHelpTopic[] = [
+    {
+        id: 'appearance-settings',
+        category: HelpCategory.Navigation,
+        title: 'Settings',
+        body: 'Personal preferences for this browser. They are stored locally on this device and do not affect other campaign members.'
+    },
+    {
+        id: 'appearance-color',
+        category: HelpCategory.Navigation,
+        title: 'Main color',
+        body: 'Choose the main color used across the app. Your choice is saved in this browser only.'
+    }
+];
+
 const PAGE_TOPICS: Readonly<Record<HelpPage, readonly IHelpTopic[]>> = {
     [HelpPage.Section]: SECTION_TOPICS,
     [HelpPage.Entry]: ENTRY_TOPICS,
@@ -350,7 +366,8 @@ const PAGE_TOPICS: Readonly<Record<HelpPage, readonly IHelpTopic[]>> = {
     [HelpPage.Combat]: COMBAT_TOPICS,
     [HelpPage.Members]: MEMBERS_TOPICS,
     [HelpPage.Maps]: MAPS_TOPICS,
-    [HelpPage.Settings]: SECTION_SETTINGS_TOPICS
+    [HelpPage.Settings]: SECTION_SETTINGS_TOPICS,
+    [HelpPage.Appearance]: APPEARANCE_TOPICS
 };
 
 // Page topics come first so the tour starts with what's specific to the current page.

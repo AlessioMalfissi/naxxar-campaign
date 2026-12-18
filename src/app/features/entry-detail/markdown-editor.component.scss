@@ -11,7 +11,7 @@
     background: var(--cdx-surface-2);
 
     &:focus-within {
-        border-color: rgb(151 196 89 / 55%);
+        border-color: color-mix(in srgb, var(--cdx-primary) 55%, transparent);
     }
 }
 
@@ -46,7 +46,7 @@
     }
 
     &::selection {
-        background: rgb(151 196 89 / 30%);
+        background: color-mix(in srgb, var(--cdx-primary) 30%, transparent);
     }
 }
 

@@ -65,6 +65,11 @@ export const APP_ROUTES: Routes = [
                     import('@features/shell/campaign-home.component').then((module) => module.CampaignHomeComponent)
             },
             {
+                path: 'settings/appearance',
+                loadComponent: () =>
+                    import('@features/settings/app-settings.component').then((module) => module.AppSettingsComponent)
+            },
+            {
                 path: 'settings/sections',
                 canActivate: [campaignDmGuard],
                 loadComponent: () =>

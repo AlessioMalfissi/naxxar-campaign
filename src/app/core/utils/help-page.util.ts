@@ -28,7 +28,7 @@ export const resolveHelpPage = (url: string): HelpPage | null => {
     }
 
     if (segments[2] === 'settings') {
-        return HelpPage.Settings;
+        return segments[3] === 'appearance' ? HelpPage.Appearance : HelpPage.Settings;
     }
 
     return segments.length === 3 ? HelpPage.Section : HelpPage.Entry;

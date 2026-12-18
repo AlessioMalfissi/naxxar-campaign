@@ -109,6 +109,10 @@ export class CodexSidebarComponent {
         return this.isCampaignPageActive('settings/sections');
     }
 
+    protected isAppearanceSettingsActive(): boolean {
+        return this.isCampaignPageActive('settings/appearance');
+    }
+
     protected isSectionActive(section: SectionId): boolean {
         return (
             section === this.activeSection() &&
@@ -116,7 +120,8 @@ export class CodexSidebarComponent {
             !this.isCombatActive() &&
             !this.isMembersActive() &&
             !this.isMapsActive() &&
-            !this.isSectionSettingsActive()
+            !this.isSectionSettingsActive() &&
+            !this.isAppearanceSettingsActive()
         );
     }
 

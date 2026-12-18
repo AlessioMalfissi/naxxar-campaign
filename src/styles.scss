@@ -46,6 +46,138 @@ html {
     --cdx-font-sans: Roboto, 'Helvetica Neue', sans-serif;
 }
 
+// Runtime accent colors selected from Settings > Appearance and stored locally. Green is the
+// default and comes from :root above. Each preset updates both the hand-styled --cdx-* tokens
+// and the Material system primary/tertiary tokens (mat.theme seeds tertiary from primary) so
+// Material buttons, toggles, inputs and focus rings follow the choice.
+@mixin cdx-theme-palette(
+    $primary,
+    $primary-hover,
+    $primary-text,
+    $primary-tint,
+    $on-primary,
+    $mat-primary,
+    $mat-on-primary,
+    $mat-primary-container,
+    $mat-on-primary-container,
+    $mat-inverse-primary,
+    $mat-primary-fixed,
+    $mat-primary-fixed-dim,
+    $mat-on-primary-fixed,
+    $mat-on-primary-fixed-variant
+) {
+    --cdx-primary: #{$primary};
+    --cdx-primary-hover: #{$primary-hover};
+    --cdx-primary-text: #{$primary-text};
+    --cdx-primary-tint: #{$primary-tint};
+    --cdx-on-primary: #{$on-primary};
+
+    --mat-sys-primary: #{$mat-primary};
+    --mat-sys-on-primary: #{$mat-on-primary};
+    --mat-sys-primary-container: #{$mat-primary-container};
+    --mat-sys-on-primary-container: #{$mat-on-primary-container};
+    --mat-sys-inverse-primary: #{$mat-inverse-primary};
+    --mat-sys-primary-fixed: #{$mat-primary-fixed};
+    --mat-sys-primary-fixed-dim: #{$mat-primary-fixed-dim};
+    --mat-sys-on-primary-fixed: #{$mat-on-primary-fixed};
+    --mat-sys-on-primary-fixed-variant: #{$mat-on-primary-fixed-variant};
+    --mat-sys-surface-tint: #{$mat-primary};
+
+    --mat-sys-secondary: #{$mat-primary};
+    --mat-sys-on-secondary: #{$mat-on-primary};
+    --mat-sys-secondary-container: #{$mat-primary-container};
+    --mat-sys-on-secondary-container: #{$mat-on-primary-container};
+    --mat-sys-secondary-fixed: #{$mat-primary-fixed};
+    --mat-sys-secondary-fixed-dim: #{$mat-primary-fixed-dim};
+    --mat-sys-on-secondary-fixed: #{$mat-on-primary-fixed};
+    --mat-sys-on-secondary-fixed-variant: #{$mat-on-primary-fixed-variant};
+
+    --mat-sys-tertiary: #{$mat-primary};
+    --mat-sys-on-tertiary: #{$mat-on-primary};
+    --mat-sys-tertiary-container: #{$mat-primary-container};
+    --mat-sys-on-tertiary-container: #{$mat-on-primary-container};
+    --mat-sys-tertiary-fixed: #{$mat-primary-fixed};
+    --mat-sys-tertiary-fixed-dim: #{$mat-primary-fixed-dim};
+    --mat-sys-on-tertiary-fixed: #{$mat-on-primary-fixed};
+    --mat-sys-on-tertiary-fixed-variant: #{$mat-on-primary-fixed-variant};
+}
+
+html[data-theme='blue'] {
+    @include cdx-theme-palette(
+        #5fa8e8,
+        #3b82c4,
+        #b9d7f5,
+        rgb(95 168 232 / 14%),
+        #04213c,
+        #7bb6f0,
+        #0b2d4d,
+        #234b6e,
+        #cfe5fb,
+        #3d6f9e,
+        #cfe5fb,
+        #a3c9f0,
+        #041f33,
+        #234b6e
+    );
+}
+
+html[data-theme='purple'] {
+    @include cdx-theme-palette(
+        #b18cf0,
+        #7c4dc4,
+        #d8c2fa,
+        rgb(177 140 240 / 14%),
+        #2a1250,
+        #c9a7f5,
+        #2f1657,
+        #4a2a78,
+        #eadcff,
+        #6f42b4,
+        #eadcff,
+        #c9a7f5,
+        #210a45,
+        #4a2a78
+    );
+}
+
+html[data-theme='amber'] {
+    @include cdx-theme-palette(
+        #e8a94f,
+        #c17d1e,
+        #f5d6a4,
+        rgb(232 169 79 / 14%),
+        #3a2200,
+        #f2bd6e,
+        #402a00,
+        #5c3d00,
+        #ffdfb0,
+        #855600,
+        #ffdfb0,
+        #f2bd6e,
+        #2b1a00,
+        #5c3d00
+    );
+}
+
+html[data-theme='red'] {
+    @include cdx-theme-palette(
+        #e87878,
+        #c64545,
+        #f5b8b8,
+        rgb(232 120 120 / 14%),
+        #400a0a,
+        #f29b9b,
+        #4a0c0c,
+        #661f1f,
+        #ffdada,
+        #9e3b3b,
+        #ffdada,
+        #f29b9b,
+        #330505,
+        #661f1f
+    );
+}
+
 * {
     box-sizing: border-box;
 }

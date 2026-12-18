@@ -1,0 +1,50 @@
+<div class="cdx-settings">
+    <header class="cdx-settings-head">
+        <div>
+            <p class="cdx-settings-breadcrumb">Campaign settings</p>
+            <h1 class="cdx-settings-title" data-help="appearance-settings">Settings</h1>
+            <p class="cdx-settings-subtitle">
+                Personal preferences for this browser. Changes are saved locally and do not affect other members.
+            </p>
+        </div>
+    </header>
+
+    <section class="cdx-settings-editor" aria-labelledby="cdx-appearance-title">
+        <h2 id="cdx-appearance-title">Appearance</h2>
+
+        <fieldset class="cdx-appearance-group">
+            <legend class="cdx-settings-label-text">Main color</legend>
+            <p class="cdx-appearance-hint" data-help="appearance-color">
+                Choose the main color used across the app. This preference is stored only in this browser.
+            </p>
+
+            <div class="cdx-appearance-options">
+                @for (option of options; track option.id) {
+                    <label class="cdx-appearance-option" [class.cdx-appearance-option-active]="theme() === option.id">
+                        <input
+                            type="radio"
+                            name="appearance-color"
+                            [value]="option.id"
+                            [checked]="theme() === option.id"
+                            (change)="selectTheme(option.id)"
+                        />
+                        <span
+                            class="cdx-appearance-swatch"
+                            [style.background]="option.swatch"
+                            aria-hidden="true"
+                        ></span>
+                        <span class="cdx-appearance-label">{{ option.label }}</span>
+                        @if (theme() === option.id) {
+                            <mat-icon class="cdx-appearance-check" aria-hidden="true">check_circle</mat-icon>
+                        }
+                    </label>
+                }
+            </div>
+        </fieldset>
+    </section>
+
+    <button mat-stroked-button type="button" class="cdx-settings-back" (click)="openCampaign()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to the codex
+    </button>
+</div>
