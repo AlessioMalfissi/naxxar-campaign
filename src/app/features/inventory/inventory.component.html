@@ -291,6 +291,17 @@
                                         </div>
                                     }
 
+                                    <button
+                                        mat-icon-button
+                                        type="button"
+                                        data-help="inventory-inspect"
+                                        [attr.aria-label]="'Inspect ' + item.name"
+                                        matTooltip="Inspect item"
+                                        (click)="inspectItem(item)"
+                                    >
+                                        <mat-icon>info</mat-icon>
+                                    </button>
+
                                     @if (canEditCampaignContent()) {
                                         <button
                                             mat-icon-button
@@ -314,3 +325,57 @@
         </section>
     }
 </div>
+
+@if (selectedItem(); as item) {
+    <cdx-right-overlay [title]="item.name" [subtitle]="ownerLabel(item.owner)" (closed)="closeInspector()">
+        <div class="cdx-inventory-inspect">
+            <dl class="cdx-inventory-inspect-details">
+                <div class="cdx-inventory-inspect-detail">
+                    <dt>Quantity</dt>
+                    <dd>{{ item.quantity }}</dd>
+                </div>
+                <div class="cdx-inventory-inspect-detail">
+                    <dt>Owner</dt>
+                    <dd>{{ ownerLabel(item.owner) }}</dd>
+                </div>
+                <div class="cdx-inventory-inspect-detail">
+                    <dt>Rarity</dt>
+                    <dd>{{ rarityLabel(item.rarity) }}</dd>
+                </div>
+                <div class="cdx-inventory-inspect-detail">
+                    <dt>Status</dt>
+                    <dd>{{ statusLabel(item.status) }}</dd>
+                </div>
+                @if (item.owner === partyOwner) {
+                    <div class="cdx-inventory-inspect-detail">
+                        <dt>For sale</dt>
+                        <dd>{{ item.forSale ? 'Yes' : 'No' }}</dd>
+                    </div>
+                    <div class="cdx-inventory-inspect-detail">
+                        <dt>IMP</dt>
+                        <dd>{{ item.imp ? 'Yes' : 'No' }}</dd>
+                    </div>
+                    @if (item.impTag !== '') {
+                        <div class="cdx-inventory-inspect-detail">
+                            <dt>IMP tag</dt>
+                            <dd>{{ item.impTag }}</dd>
+                        </div>
+                    }
+                }
+                <div class="cdx-inventory-inspect-detail">
+                    <dt>Updated</dt>
+                    <dd>{{ updatedLabel(item.updatedAt) }}</dd>
+                </div>
+            </dl>
+
+            <section class="cdx-inventory-inspect-section">
+                <h3 class="cdx-inventory-inspect-heading">Description</h3>
+                @if (item.description !== '') {
+                    <p class="cdx-inventory-inspect-description">{{ item.description }}</p>
+                } @else {
+                    <p class="cdx-inventory-inspect-empty">No description.</p>
+                }
+            </section>
+        </div>
+    </cdx-right-overlay>
+}

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, viewChild } from '@angular/core';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    inject,
+    OnInit,
+    signal,
+    viewChild
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { filter } from 'rxjs';
 
@@ -23,6 +33,7 @@ import {
     LegendaryPoolField,
     MAX_LEGENDARY_POOL
 } from '@core/models';
+import { CampaignContextService } from '@core/services/campaign-context.service';
 import {
     canRevertTurn,
     colorOf,
@@ -32,7 +43,9 @@ import {
     LEGENDARY_POOL_DEFINITIONS,
     rollD20
 } from '@core/utils/combat.util';
+import { parseEntryId } from '@core/utils/entry-id.util';
 import { ModalService } from '@shared/modal/modal.service';
+import { RightOverlayComponent } from '@shared/right-overlay/right-overlay.component';
 import { selectPartyEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
 import * as CombatActions from '@store/combat/combat.actions';
 import {
@@ -61,7 +74,9 @@ const EMPTY_ENEMY_FORM = { name: '', count: 1, initiative: null };
         MatIconModule,
         MatInputModule,
         MatMenuModule,
-        MatTooltipModule
+        MatTooltipModule,
+        RouterLink,
+        RightOverlayComponent
     ],
     templateUrl: './combat.component.html',
     styleUrl: './combat.component.scss',
@@ -70,6 +85,7 @@ const EMPTY_ENEMY_FORM = { name: '', count: 1, initiative: null };
 export class CombatComponent implements OnInit {
     private readonly store = inject(Store);
     private readonly modalService = inject(ModalService);
+    private readonly campaignContext = inject(CampaignContextService);
     private readonly destroyRef = inject(DestroyRef);
 
     protected readonly combatantKind = CombatantKind;
@@ -88,6 +104,17 @@ export class CombatComponent implements OnInit {
     protected readonly players = toSignal(this.store.select(selectPartyEntries), { initialValue: [] });
     protected readonly canEditCampaignContent = toSignal(this.store.select(selectCanEditCampaignContent), {
         initialValue: false
+    });
+    protected readonly campaignSlug = this.campaignContext.slug;
+
+    private readonly selectedCombatantId = signal<string | null>(null);
+    protected readonly selectedCombatant = computed<ICombatant | null>(() => {
+        const id = this.selectedCombatantId();
+        return id === null ? null : (this.turnOrder().find((combatant) => combatant.id === id) ?? null);
+    });
+    protected readonly selectedEntry = computed(() => {
+        const entryId = this.selectedCombatant()?.entryId;
+        return entryId === null || entryId === undefined ? null : parseEntryId(entryId);
     });
 
     protected readonly enemyForm = new FormGroup({
@@ -130,6 +157,26 @@ export class CombatComponent implements OnInit {
 
     protected colorOf(combatant: ICombatant): string {
         return colorOf(combatant);
+    }
+
+    protected inspectCombatant(combatant: ICombatant): void {
+        this.selectedCombatantId.set(combatant.id);
+    }
+
+    protected closeInspector(): void {
+        this.selectedCombatantId.set(null);
+    }
+
+    protected hitPointsLabel(combatant: ICombatant): string {
+        if (combatant.hp === null && combatant.maxHp === null) {
+            return 'Not tracked';
+        }
+
+        return `${combatant.hp ?? '?'} / ${combatant.maxHp ?? '?'}`;
+    }
+
+    protected armorClassLabel(combatant: ICombatant): string {
+        return combatant.ac === null ? 'Not tracked' : `${combatant.ac}`;
     }
 
     protected addPlayers(players: ICodexEntrySummary[]): void {

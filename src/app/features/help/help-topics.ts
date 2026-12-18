@@ -134,6 +134,12 @@ const INVENTORY_TOPICS: readonly IHelpTopic[] = [
         category: HelpCategory.Editing,
         title: 'Party item flags',
         body: 'On party items, DMs and Player+ members can flag an item for sale or as IMP, with an optional tag to group them.'
+    },
+    {
+        id: 'inventory-inspect',
+        category: HelpCategory.Navigation,
+        title: 'Inspect an item',
+        body: "Open the side panel to read an item's full description, quantity, rarity, status, owner and party flags without changing the row."
     }
 ];
 
@@ -197,6 +203,12 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         category: HelpCategory.Editing,
         title: 'Legendary actions',
         body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field.'
+    },
+    {
+        id: 'combat-inspect',
+        category: HelpCategory.Navigation,
+        title: 'Inspect a combatant',
+        body: "Open the side panel to read a combatant's initiative, hit points, conditions, legendary pools and linked codex entry."
     }
 ];
 

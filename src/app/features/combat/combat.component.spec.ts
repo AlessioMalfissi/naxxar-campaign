@@ -2,10 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
 
 import { COMBAT_CONDITIONS, CombatantKind, DEFAULT_COMBATANT_COLORS, ICombatant } from '@core/models';
+import { CampaignContextService } from '@core/services/campaign-context.service';
 import { EMPTY_ENCOUNTER } from '@core/utils/combat.util';
 import { ModalService } from '@shared/modal/modal.service';
 import { selectPartyEntries, selectCanEditCampaignContent } from '@store/codex/codex.selectors';
@@ -34,6 +36,15 @@ const inputWithValue = (value: string): HTMLInputElement => {
 };
 
 const changeEvent = (value: string): Event => ({ target: inputWithValue(value) }) as unknown as Event;
+
+const normalizedText = (element: Element | null): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+const statValue = (panel: Element, label: string): string => {
+    const stat = Array.from(panel.querySelectorAll('.cdx-combat-inspect-stat')).find(
+        (row) => normalizedText(row.querySelector('dt')) === label
+    );
+    return normalizedText(stat?.querySelector('dd') ?? null);
+};
 
 describe('CombatComponent', () => {
     let fixture: ComponentFixture<CombatComponent>;
@@ -77,7 +88,11 @@ describe('CombatComponent', () => {
 
         await TestBed.configureTestingModule({
             imports: [CombatComponent, NoopAnimationsModule],
-            providers: [provideMockStore({ initialState: {} }), { provide: ModalService, useValue: modalService }]
+            providers: [
+                provideMockStore({ initialState: {} }),
+                { provide: ModalService, useValue: modalService },
+                provideRouter([])
+            ]
         }).compileComponents();
 
         store = TestBed.inject(MockStore);
@@ -1040,5 +1055,150 @@ describe('CombatComponent', () => {
 
         // Assert
         expect(rows.length).toBe(1);
+    });
+
+    it('should open the right overlay with a combatant details and codex link', () => {
+        // Arrange
+        setTurnOrder([
+            buildPlayerCombatant({
+                initiativeNudge: 1,
+                conditions: [{ name: 'Prone', rounds: 2, description: 'Movement costs extra.' }]
+            })
+        ]);
+        TestBed.inject(CampaignContextService).setSlug('naxxar');
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Tessaly Oakhand"]'
+        ) as HTMLButtonElement;
+
+        // Act
+        inspect.click();
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(panel).not.toBeNull();
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-title'))).toBe('Tessaly Oakhand');
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-subtitle'))).toBe('Player');
+        expect(statValue(panel, 'Initiative')).toBe('18');
+        expect(statValue(panel, 'Tie-break')).toBe('1');
+        expect(statValue(panel, 'Hit points')).toBe('24 / 24');
+        expect(statValue(panel, 'Armour class')).toBe('16');
+        expect(normalizedText(panel)).toContain('Prone');
+        expect(normalizedText(panel)).toContain('2 rounds');
+        expect(normalizedText(panel)).toContain('Movement costs extra.');
+        expect(panel.querySelector('a')?.getAttribute('href')).toBe('/campaigns/naxxar/players/tessaly-oakhand');
+    });
+
+    it('should inspect an enemy with legendary pools and state badges', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                name: 'Ancient Dragon',
+                dead: true,
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistances: { max: 1, remaining: 1 }
+            })
+        ]);
+        fixture.detectChanges();
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Ancient Dragon"]'
+        ) as HTMLButtonElement;
+
+        // Act
+        inspect.click();
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(normalizedText(panel)).toContain('Dead');
+        expect(normalizedText(panel)).toContain('No conditions.');
+        expect(statValue(panel, 'Legendary actions')).toBe('2 / 3');
+        expect(statValue(panel, 'Legendary resistances')).toBe('1 / 1');
+        expect(panel.querySelector('.cdx-combat-inspect-link')).toBeNull();
+    });
+
+    it('should show the current turn badge while inspecting the acting combatant', () => {
+        // Arrange
+        setTurnOrder([buildCombatant()]);
+        setInProgress(2, 'goblin-1');
+        fixture.detectChanges();
+
+        // Act
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(normalizedText(panel)).toContain('Current turn');
+    });
+
+    it('should report untracked player stats in the inspector', () => {
+        // Arrange
+        setTurnOrder([buildPlayerCombatant({ hp: null, maxHp: null, ac: null })]);
+        fixture.detectChanges();
+
+        // Act
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(statValue(panel, 'Hit points')).toBe('Not tracked');
+        expect(statValue(panel, 'Armour class')).toBe('Not tracked');
+    });
+
+    it('should close the combat inspector from its close button', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const close = fixture.nativeElement.querySelector('.cdx-right-overlay-close') as HTMLButtonElement;
+
+        // Act
+        close.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+    });
+
+    it('should update or close the inspector when the selected combatant changes or leaves', () => {
+        // Arrange
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[1]);
+        fixture.detectChanges();
+
+        // Act
+        setTurnOrder([buildCombatant({ id: 'goblin-1', name: 'Goblin Boss', initiative: 19 })]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(normalizedText(panel.querySelector('.cdx-right-overlay-title'))).toBe('Goblin Boss');
+        expect(statValue(panel, 'Initiative')).toBe('19');
+
+        // Act
+        setTurnOrder([buildCombatant({ id: 'other', name: 'Ogre' })]);
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).toBeNull();
+    });
+
+    it('should allow inspection in read-only view', () => {
+        // Arrange
+        setReadOnly(true);
+        fixture.detectChanges();
+
+        // Act
+        const inspect = fixture.nativeElement.querySelector(
+            '[aria-label="Inspect Tessaly Oakhand"]'
+        ) as HTMLButtonElement;
+        inspect.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-right-overlay-panel')).not.toBeNull();
     });
 });

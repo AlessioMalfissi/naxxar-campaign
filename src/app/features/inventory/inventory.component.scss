@@ -263,3 +263,66 @@
         opacity: 0.5;
     }
 }
+
+.cdx-inventory-inspect {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.cdx-inventory-inspect-details {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.cdx-inventory-inspect-detail {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cdx-border);
+
+    dt {
+        color: var(--cdx-text-muted);
+        font-size: 12px;
+    }
+
+    dd {
+        margin: 0;
+        color: var(--cdx-text-primary);
+        font-size: 13px;
+        text-align: right;
+    }
+}
+
+.cdx-inventory-inspect-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cdx-inventory-inspect-heading {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cdx-inventory-inspect-description {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.cdx-inventory-inspect-empty {
+    margin: 0;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}

@@ -365,3 +365,127 @@
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
+
+.cdx-combat-inspect {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.cdx-combat-inspect-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cdx-combat-inspect-swatch {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--cdx-combatant-color, var(--cdx-border));
+}
+
+.cdx-combat-inspect-turn {
+    padding: 0 6px;
+    border: 1px solid var(--cdx-primary);
+    border-radius: 4px;
+    color: var(--cdx-primary-text);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.cdx-combat-inspect-stats {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.cdx-combat-inspect-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cdx-border);
+
+    dt {
+        color: var(--cdx-text-muted);
+        font-size: 12px;
+    }
+
+    dd {
+        margin: 0;
+        color: var(--cdx-text-primary);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+}
+
+.cdx-combat-inspect-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cdx-combat-inspect-heading {
+    margin: 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cdx-combat-inspect-conditions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cdx-combat-inspect-condition {
+    padding: 8px 10px;
+    border: 1px solid var(--cdx-border);
+    border-radius: 8px;
+    background: var(--cdx-surface-1);
+}
+
+.cdx-combat-inspect-condition-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cdx-combat-inspect-condition-name {
+    color: var(--cdx-text-primary);
+    font-size: 13px;
+}
+
+.cdx-combat-inspect-condition-rounds {
+    color: var(--cdx-text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.cdx-combat-inspect-condition-description {
+    margin: 4px 0 0;
+    color: var(--cdx-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cdx-combat-inspect-empty {
+    margin: 0;
+    color: var(--cdx-text-muted);
+    font-size: 12px;
+}
+
+.cdx-combat-inspect-link {
+    align-self: flex-start;
+}
