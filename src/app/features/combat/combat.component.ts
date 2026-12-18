@@ -29,6 +29,7 @@ import {
     ICombatant,
     ICombatantChanges,
     ICombatCondition,
+    ILegendaryPool,
     LEGENDARY_POOL_FIELDS,
     LegendaryPoolField,
     MAX_LEGENDARY_POOL
@@ -301,11 +302,58 @@ export class CombatComponent implements OnInit {
         return LEGENDARY_POOL_FIELDS.some((field) => combatant[field].max > 0);
     }
 
+    protected isLegendaryPoolVisible(combatant: ICombatant, field: LegendaryPoolField): boolean {
+        return (
+            (field === 'legendaryActions'
+                ? combatant.legendaryActionsVisible
+                : combatant.legendaryResistancesVisible) === true
+        );
+    }
+
+    protected showsLegendaryPool(combatant: ICombatant, field: LegendaryPoolField): boolean {
+        return (
+            this.isLegendaryPoolVisible(combatant, field) && (this.canEditCampaignContent() || combatant[field].max > 0)
+        );
+    }
+
+    protected hasVisibleLegendaryPools(combatant: ICombatant): boolean {
+        return (
+            combatant.kind === this.combatantKind.Enemy &&
+            LEGENDARY_POOL_FIELDS.some((field) => this.showsLegendaryPool(combatant, field))
+        );
+    }
+
+    protected toggleLegendaryVisibility(combatant: ICombatant, field: LegendaryPoolField): void {
+        const visible = !this.isLegendaryPoolVisible(combatant, field);
+        this.update(
+            combatant,
+            field === 'legendaryActions'
+                ? { legendaryActionsVisible: visible }
+                : { legendaryResistancesVisible: visible }
+        );
+    }
+
+    // One pip per point in the pool, so both the visible dots and their button labels follow the maximum.
+    protected pips(pool: ILegendaryPool): number[] {
+        return Array.from({ length: pool.max }, (_, index) => index + 1);
+    }
+
     protected changeLegendaryMax(combatant: ICombatant, field: LegendaryPoolField, event: Event): void {
         const max = Math.max(0, Math.min(MAX_LEGENDARY_POOL, this.readInteger(event)));
         if (max !== combatant[field].max) {
             this.store.dispatch(CombatActions.legendaryPoolMaxSet({ id: combatant.id, field, max }));
         }
+    }
+
+    protected setLegendaryRemaining(combatant: ICombatant, field: LegendaryPoolField, remaining: number): void {
+        if (remaining !== combatant[field].remaining) {
+            this.store.dispatch(CombatActions.legendaryPoolRemainingSet({ id: combatant.id, field, remaining }));
+        }
+    }
+
+    protected toggleLegendaryPip(combatant: ICombatant, field: LegendaryPoolField, pip: number): void {
+        const remaining = pip <= combatant[field].remaining ? pip - 1 : pip;
+        this.setLegendaryRemaining(combatant, field, remaining);
     }
 
     protected addCondition(combatant: ICombatant): void {

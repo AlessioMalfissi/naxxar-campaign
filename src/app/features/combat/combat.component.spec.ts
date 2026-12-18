@@ -43,7 +43,9 @@ const statValue = (panel: Element, label: string): string => {
     const stat = Array.from(panel.querySelectorAll('.cdx-combat-inspect-stat')).find(
         (row) => normalizedText(row.querySelector('dt')) === label
     );
-    return normalizedText(stat?.querySelector('dd') ?? null);
+    const value = stat?.querySelector('dd')?.cloneNode(true) as HTMLElement | undefined;
+    value?.querySelectorAll('button').forEach((button) => button.remove());
+    return normalizedText(value ?? null);
 };
 
 describe('CombatComponent', () => {
@@ -965,7 +967,9 @@ describe('CombatComponent', () => {
             buildPlayerCombatant(),
             buildCombatant({
                 legendaryActions: { max: 3, remaining: 2 },
-                legendaryResistances: { max: 2, remaining: 2 }
+                legendaryResistances: { max: 2, remaining: 2 },
+                legendaryActionsVisible: true,
+                legendaryResistancesVisible: true
             })
         ]);
 
@@ -977,7 +981,7 @@ describe('CombatComponent', () => {
         // Assert
         expect(rows[0].querySelector('.cdx-combat-legendary') === null).toBe(true);
         expect(pools.length).toBe(2);
-        expect(pools[0].querySelectorAll('.cdx-combat-pip').length).toBe(0);
+        expect(pools[0].querySelectorAll('.cdx-pip').length).toBe(0);
         expect(pools[0].querySelector('.cdx-combat-legendary-remaining') === null).toBe(true);
         expect((pools[0].querySelector('.cdx-combat-legendary-max') as HTMLInputElement).value).toBe('3');
         expect((pools[1].querySelector('.cdx-combat-legendary-max') as HTMLInputElement).value).toBe('2');
@@ -985,7 +989,12 @@ describe('CombatComponent', () => {
 
     it('should set a legendary maximum from the row', () => {
         // Arrange
-        setTurnOrder([buildCombatant({ legendaryActions: { max: 3, remaining: 1 } })]);
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 1 },
+                legendaryActionsVisible: true
+            })
+        ]);
         fixture.detectChanges();
         const dispatchSpy = jest.spyOn(store, 'dispatch');
         const input = fixture.nativeElement.querySelector(
@@ -1004,7 +1013,12 @@ describe('CombatComponent', () => {
 
     it('should clamp a legendary maximum to the allowed range', () => {
         // Arrange
-        setTurnOrder([buildCombatant({ legendaryActions: { max: 3, remaining: 1 } })]);
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 1 },
+                legendaryActionsVisible: true
+            })
+        ]);
         fixture.detectChanges();
         const dispatchSpy = jest.spyOn(store, 'dispatch');
         const input = fixture.nativeElement.querySelector(
@@ -1026,7 +1040,9 @@ describe('CombatComponent', () => {
         setTurnOrder([
             buildCombatant({
                 legendaryActions: { max: 3, remaining: 1 },
-                legendaryResistances: { max: 0, remaining: 0 }
+                legendaryResistances: { max: 0, remaining: 0 },
+                legendaryActionsVisible: true,
+                legendaryResistancesVisible: true
             })
         ]);
 
@@ -1041,7 +1057,44 @@ describe('CombatComponent', () => {
         expect(pools[0].querySelector('.cdx-combat-legendary-max') === null).toBe(true);
         expect(pools[0].querySelector('.cdx-combat-legendary-remaining') === null).toBe(true);
         expect(pools[0].querySelector('.cdx-combat-legendary-count')?.textContent?.trim()).toBe('3');
-        expect(pools[0].querySelectorAll('.cdx-combat-pip').length).toBe(0);
+        expect(pools[0].querySelectorAll('.cdx-pip').length).toBe(0);
+    });
+
+    it('should hide legendary pools on enemy rows by default', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistances: { max: 2, remaining: 2 }
+            })
+        ]);
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(fixture.nativeElement.querySelector('.cdx-combat-legendary')).toBeNull();
+    });
+
+    it('should show only the legendary pools marked visible on enemy rows', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistances: { max: 2, remaining: 2 },
+                legendaryResistancesVisible: true
+            })
+        ]);
+
+        // Act
+        fixture.detectChanges();
+        const row = fixture.nativeElement.querySelector('.cdx-combat-row') as HTMLElement;
+        const pools = row.querySelectorAll('.cdx-combat-legendary-pool') as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(pools.length).toBe(1);
+        expect(row.querySelector('[aria-label="Goblin 1 legendary actions maximum"]')).toBeNull();
+        expect(row.querySelector('[aria-label="Goblin 1 legendary resistances maximum"]')).not.toBeNull();
     });
 
     it('should re-render when the turn order changes', () => {
@@ -1116,6 +1169,152 @@ describe('CombatComponent', () => {
         expect(statValue(panel, 'Legendary actions')).toBe('2 / 3');
         expect(statValue(panel, 'Legendary resistances')).toBe('1 / 1');
         expect(panel.querySelector('.cdx-combat-inspect-link')).toBeNull();
+        const pools = panel.querySelectorAll('.cdx-combat-inspect-pool') as NodeListOf<HTMLElement>;
+        const pips = pools[0].querySelectorAll('.cdx-pip') as NodeListOf<HTMLButtonElement>;
+        expect(pips.length).toBe(3);
+        expect([...pips].map((pip) => pip.disabled)).toEqual([true, true, true]);
+        expect([...pips].map((pip) => pip.classList.contains('cdx-pip-filled'))).toEqual([true, true, false]);
+    });
+
+    it('should toggle legendary counters in the enemy inspector', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                name: 'Ancient Dragon',
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistances: { max: 2, remaining: 0 }
+            })
+        ]);
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+        const actionPips = panel.querySelectorAll(
+            '.cdx-combat-inspect-pool:first-child .cdx-pip'
+        ) as NodeListOf<HTMLButtonElement>;
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+        // Act
+        actionPips[2].click();
+        actionPips[1].click();
+
+        // Assert
+        expect(actionPips.length).toBe(3);
+        expect([...actionPips].map((pip) => pip.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false']);
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CombatActions.legendaryPoolRemainingSet({
+                id: 'goblin-1',
+                field: 'legendaryActions',
+                remaining: 3
+            })
+        );
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CombatActions.legendaryPoolRemainingSet({
+                id: 'goblin-1',
+                field: 'legendaryActions',
+                remaining: 1
+            })
+        );
+    });
+
+    it('should show legendary counters read-only in the inspector for players', () => {
+        // Arrange
+        setReadOnly(true);
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 1 },
+                legendaryResistances: { max: 2, remaining: 2 }
+            })
+        ]);
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+        const pips = panel.querySelectorAll('.cdx-combat-inspect-pool:first-child .cdx-pip') as NodeListOf<HTMLElement>;
+
+        // Assert
+        expect(pips.length).toBe(3);
+        expect([...pips].every((pip) => pip.tagName === 'SPAN')).toBe(true);
+        expect([...pips].map((pip) => pip.classList.contains('cdx-pip-filled'))).toEqual([true, false, false]);
+        expect(panel.querySelectorAll('button.cdx-pip').length).toBe(0);
+    });
+
+    it('should toggle legendary pool visibility in the table from the enemy inspector', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                name: 'Ancient Dragon',
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistances: { max: 2, remaining: 2 }
+            })
+        ]);
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+        const visibility = panel.querySelectorAll('.cdx-combat-inspect-visibility') as NodeListOf<HTMLButtonElement>;
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+        // Assert
+        expect(visibility.length).toBe(2);
+        expect(visibility[0].getAttribute('aria-pressed')).toBe('false');
+        expect(visibility[0].getAttribute('aria-label')).toBe('Show legendary actions in table');
+
+        // Act
+        visibility[0].click();
+        visibility[1].click();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CombatActions.combatantUpdated({ id: 'goblin-1', changes: { legendaryActionsVisible: true } })
+        );
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CombatActions.combatantUpdated({ id: 'goblin-1', changes: { legendaryResistancesVisible: true } })
+        );
+    });
+
+    it('should show a visible legendary pool as visible in the inspector and let it be hidden again', () => {
+        // Arrange
+        setTurnOrder([
+            buildCombatant({
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryActionsVisible: true
+            })
+        ]);
+        fixture.detectChanges();
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+        const toggle = panel.querySelector('.cdx-combat-inspect-visibility') as HTMLButtonElement;
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+
+        // Assert
+        expect(toggle.getAttribute('aria-pressed')).toBe('true');
+        expect(toggle.getAttribute('aria-label')).toBe('Hide legendary actions in table');
+
+        // Act
+        toggle.click();
+
+        // Assert
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            CombatActions.combatantUpdated({ id: 'goblin-1', changes: { legendaryActionsVisible: false } })
+        );
+    });
+
+    it('should offer visibility controls for unconfigured legendary pools in the editable enemy inspector', () => {
+        // Arrange
+        setTurnOrder([buildCombatant()]);
+        fixture.detectChanges();
+
+        // Act
+        component['inspectCombatant'](roster[0]);
+        fixture.detectChanges();
+        const panel = fixture.nativeElement.querySelector('.cdx-right-overlay-panel') as HTMLElement;
+
+        // Assert
+        expect(panel.querySelectorAll('.cdx-combat-inspect-pool').length).toBe(2);
+        expect(panel.querySelectorAll('.cdx-combat-inspect-visibility').length).toBe(2);
+        expect(normalizedText(panel)).toContain('Not configured');
     });
 
     it('should show the current turn badge while inspecting the acting combatant', () => {

@@ -202,13 +202,13 @@ const COMBAT_TOPICS: readonly IHelpTopic[] = [
         id: 'combat-legendary',
         category: HelpCategory.Editing,
         title: 'Legendary actions',
-        body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field.'
+        body: 'Enemy rows track legendary actions (LA) and resistances (LR). DMs set each maximum with the number field, click the counters in the side panel to enable or spend uses, and use the eye button to show or hide each pool in the table (hidden by default).'
     },
     {
         id: 'combat-inspect',
         category: HelpCategory.Navigation,
         title: 'Inspect a combatant',
-        body: "Open the side panel to read a combatant's initiative, hit points, conditions, legendary pools and linked codex entry."
+        body: "Open the side panel to read a combatant's initiative, hit points, conditions, legendary pools and linked codex entry. For an enemy in edit view, counters are interactive and each pool can be shown or hidden in the table (hidden by default)."
     }
 ];
 

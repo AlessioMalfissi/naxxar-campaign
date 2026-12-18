@@ -146,3 +146,25 @@
 .cdx-settings-back {
     align-self: flex-start;
 }
+
+@media (width <= 599px) {
+    .cdx-settings {
+        padding: 16px 12px 32px;
+    }
+
+    .cdx-settings-head {
+        gap: 12px;
+    }
+
+    .cdx-settings-title {
+        font-size: 22px;
+    }
+
+    .cdx-settings-editor {
+        padding: 14px;
+    }
+
+    .cdx-appearance-options {
+        grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+    }
+}

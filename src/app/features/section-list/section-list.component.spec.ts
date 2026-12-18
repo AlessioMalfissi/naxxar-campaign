@@ -1,12 +1,14 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map } from 'rxjs';
 
 import { CodexSection, DEFAULT_SECTION_DEFINITIONS } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
+import { TABLET_AND_BELOW_QUERY } from '@core/utils/viewport.util';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
 import { buildSummary } from '@testing/entry.fixtures';
@@ -40,11 +42,13 @@ describe('SectionListComponent', () => {
     let store: MockStore;
     let paramMap$: BehaviorSubject<ParamMap>;
     let router: { navigate: jest.Mock };
+    let compactViewport$: BehaviorSubject<boolean>;
 
     beforeEach(async () => {
         // Arrange
         paramMap$ = new BehaviorSubject<ParamMap>(convertToParamMap({ section: CodexSection.Npcs }));
         router = { navigate: jest.fn().mockResolvedValue(true) };
+        compactViewport$ = new BehaviorSubject(false);
 
         await TestBed.configureTestingModule({
             imports: [SectionListComponent, NoopAnimationsModule],
@@ -72,6 +76,14 @@ describe('SectionListComponent', () => {
         store.overrideSelector(selectSectionsError, null);
         store.overrideSelector(selectActiveRole, 'dm');
         TestBed.inject(CampaignContextService).setSlug('naxxar');
+        jest.spyOn(TestBed.inject(BreakpointObserver), 'observe').mockReturnValue(
+            compactViewport$.pipe(
+                map((matches): BreakpointState => ({
+                    matches,
+                    breakpoints: { [TABLET_AND_BELOW_QUERY]: matches }
+                }))
+            )
+        );
 
         fixture = TestBed.createComponent(SectionListComponent);
         component = fixture.componentInstance;
@@ -231,6 +243,21 @@ describe('SectionListComponent', () => {
 
         // Assert
         expect(component['view']()).toBe('cards');
+    });
+
+    it('should force card view and hide the view toggle on compact viewports', () => {
+        // Arrange
+        compactViewport$.next(true);
+
+        // Act
+        fixture.detectChanges();
+
+        // Assert
+        expect(component['effectiveView']()).toBe('cards');
+        expect(fixture.nativeElement.querySelector('cdx-data-table')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.cdx-card-grid')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('[aria-label="Table view"]')).toBeNull();
+        expect(fixture.nativeElement.querySelector('[aria-label="Card view"]')).toBeNull();
     });
 
     it('should apply and clear a status filter', () => {

@@ -109,4 +109,16 @@ describe('MarkdownRendererService', () => {
         expect(html.includes('<table class="codex-table">')).toBe(true);
         expect(html.includes('<td>Cinderrow</td>')).toBe(true);
     });
+
+    it('should wrap pipe tables in a horizontal scroll container for narrow screens', () => {
+        // Arrange
+        const markdown = '| District | Standing |\n| --- | --- |\n| Cinderrow | Watched |';
+
+        // Act
+        const html = service.render(markdown);
+
+        // Assert
+        expect(html.includes('<div class="codex-table-scroll"><table class="codex-table">')).toBe(true);
+        expect(html.includes('</table></div>')).toBe(true);
+    });
 });

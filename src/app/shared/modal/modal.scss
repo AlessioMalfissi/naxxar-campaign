@@ -1,7 +1,7 @@
 .cdx-modal {
     box-sizing: border-box;
     width: min(420px, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
     overflow-y: auto;
     padding: 20px;
     border-radius: 12px;
@@ -62,4 +62,17 @@
     margin: 0;
     font-size: 13px;
     color: var(--cdx-text-secondary);
+}
+
+@media (width <= 599px) {
+    .cdx-modal,
+    .cdx-modal-wide {
+        width: calc(100vw - 16px);
+        max-height: calc(100dvh - 32px);
+        padding: 16px;
+    }
+
+    .cdx-modal-actions {
+        flex-wrap: wrap;
+    }
 }

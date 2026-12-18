@@ -57,7 +57,7 @@
     <button
         mat-icon-button
         type="button"
-        class="cdx-header-icon"
+        class="cdx-header-icon cdx-header-members"
         aria-label="Campaign members"
         matTooltip="Campaign members"
         (click)="openMembers()"
@@ -79,7 +79,27 @@
         <mat-icon>help_outline</mat-icon>
     </button>
 
-    <mat-form-field appearance="outline" class="cdx-header-search" subscriptSizing="dynamic" data-help="search">
+    <button
+        mat-icon-button
+        type="button"
+        class="cdx-header-search-toggle"
+        aria-label="Search lore"
+        [attr.aria-expanded]="searchOpen()"
+        aria-controls="cdx-header-search-field"
+        matTooltip="Search lore"
+        (click)="toggleSearch()"
+    >
+        <mat-icon>search</mat-icon>
+    </button>
+    <mat-form-field
+        appearance="outline"
+        class="cdx-header-search"
+        id="cdx-header-search-field"
+        subscriptSizing="dynamic"
+        data-help="search"
+        [class.cdx-header-search-open]="searchOpen()"
+        (keydown.escape)="closeSearch()"
+    >
         <mat-icon matPrefix>search</mat-icon>
         <input
             matInput
@@ -123,6 +143,10 @@
     <button mat-menu-item type="button" (click)="openAllCampaigns()">
         <mat-icon>campaign</mat-icon>
         <span>All campaigns</span>
+    </button>
+    <button mat-menu-item type="button" class="cdx-header-account-help" (click)="openHelpFromMenu()">
+        <mat-icon>help_outline</mat-icon>
+        <span>How to use this page</span>
     </button>
     <button mat-menu-item type="button" (click)="openAccount()">
         <mat-icon>manage_accounts</mat-icon>

@@ -271,6 +271,39 @@ test('legendary pools are clamped to their maximum', async () => {
     assert.deepEqual(response.body.combatants[1].legendaryActions, { max: 10, remaining: 10 });
 });
 
+test('visible legendary pool flags persist only when true', async () => {
+    const context = await buildFixture();
+    const agent = await loginAs(context.app, 'dm@example.com');
+
+    const response = await agent.put(campaignPath(context.campaign, '/combat')).send({
+        round: 0,
+        combatants: [
+            goblin({
+                legendaryActions: { max: 3, remaining: 2 },
+                legendaryResistancesVisible: false,
+                legendaryActionsVisible: true
+            }),
+            goblin({
+                id: 'goblin-2',
+                name: 'Goblin 2',
+                legendaryActionsVisible: 'true',
+                legendaryResistancesVisible: true
+            })
+        ]
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.combatants[0], {
+        ...goblin({
+            legendaryActions: { max: 3, remaining: 2 },
+            legendaryActionsVisible: true
+        })
+    });
+    assert.equal('legendaryResistancesVisible' in response.body.combatants[0], false);
+    assert.equal(response.body.combatants[1].legendaryResistancesVisible, true);
+    assert.equal('legendaryActionsVisible' in response.body.combatants[1], false);
+});
+
 test('PUT rejects a body without a combatant list, a nameless combatant, duplicates and oversize encounters', async () => {
     const context = await buildFixture();
     const agent = await loginAs(context.app, 'dm@example.com');

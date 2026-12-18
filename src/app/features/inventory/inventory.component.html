@@ -184,84 +184,92 @@
                                         }
                                     </div>
 
-                                    <div class="cdx-inventory-qty">
-                                        <button
-                                            mat-icon-button
-                                            type="button"
-                                            aria-label="Decrease quantity"
-                                            [disabled]="!canEditCampaignContent() || item.quantity <= 0"
-                                            (click)="changeQuantity(item, -1)"
+                                    <div class="cdx-inventory-row-controls">
+                                        <div class="cdx-inventory-qty">
+                                            <span class="cdx-inventory-field-label">Qty</span>
+                                            <div class="cdx-inventory-qty-controls">
+                                                <button
+                                                    mat-icon-button
+                                                    type="button"
+                                                    aria-label="Decrease quantity"
+                                                    [disabled]="!canEditCampaignContent() || item.quantity <= 0"
+                                                    (click)="changeQuantity(item, -1)"
+                                                >
+                                                    <mat-icon>remove</mat-icon>
+                                                </button>
+                                                <span class="cdx-inventory-qty-value">{{ item.quantity }}</span>
+                                                <button
+                                                    mat-icon-button
+                                                    type="button"
+                                                    aria-label="Increase quantity"
+                                                    [disabled]="!canEditCampaignContent()"
+                                                    (click)="changeQuantity(item, 1)"
+                                                >
+                                                    <mat-icon>add</mat-icon>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <mat-form-field
+                                            appearance="outline"
+                                            subscriptSizing="dynamic"
+                                            class="cdx-inventory-rarity"
                                         >
-                                            <mat-icon>remove</mat-icon>
-                                        </button>
-                                        <span class="cdx-inventory-qty-value">{{ item.quantity }}</span>
-                                        <button
-                                            mat-icon-button
-                                            type="button"
-                                            aria-label="Increase quantity"
-                                            [disabled]="!canEditCampaignContent()"
-                                            (click)="changeQuantity(item, 1)"
+                                            <mat-label>Rarity</mat-label>
+                                            <mat-select
+                                                [value]="item.rarity"
+                                                aria-label="Rarity"
+                                                [disabled]="!canEditCampaignContent()"
+                                                (selectionChange)="changeRarity(item, $event)"
+                                            >
+                                                <mat-option [value]="rarities.None">None</mat-option>
+                                                <mat-option [value]="rarities.Common">Common</mat-option>
+                                                <mat-option [value]="rarities.Uncommon">Uncommon</mat-option>
+                                                <mat-option [value]="rarities.Rare">Rare</mat-option>
+                                                <mat-option [value]="rarities.VeryRare">Very rare</mat-option>
+                                                <mat-option [value]="rarities.Legendary">Legendary</mat-option>
+                                                <mat-option [value]="rarities.Artifact">Artifact</mat-option>
+                                            </mat-select>
+                                        </mat-form-field>
+
+                                        <mat-form-field
+                                            appearance="outline"
+                                            subscriptSizing="dynamic"
+                                            class="cdx-inventory-status"
                                         >
-                                            <mat-icon>add</mat-icon>
-                                        </button>
+                                            <mat-label>Status</mat-label>
+                                            <mat-select
+                                                [value]="item.status"
+                                                aria-label="Status"
+                                                [disabled]="!canEditCampaignContent()"
+                                                (selectionChange)="changeStatus(item, $event)"
+                                            >
+                                                <mat-option [value]="statuses.Mundane">Mundane</mat-option>
+                                                <mat-option [value]="statuses.NonAttuned">Non-attuned</mat-option>
+                                                <mat-option [value]="statuses.Attuned">Attuned</mat-option>
+                                                <mat-option [value]="statuses.Magic">Magic</mat-option>
+                                            </mat-select>
+                                        </mat-form-field>
+
+                                        <mat-form-field
+                                            appearance="outline"
+                                            subscriptSizing="dynamic"
+                                            class="cdx-inventory-owner"
+                                        >
+                                            <mat-label>Assign to</mat-label>
+                                            <mat-select
+                                                [value]="item.owner"
+                                                aria-label="Assign to"
+                                                [disabled]="!canEditCampaignContent()"
+                                                (selectionChange)="changeOwner(item, $event)"
+                                            >
+                                                <mat-option [value]="partyOwner">Party inventory</mat-option>
+                                                @for (player of players(); track player.id) {
+                                                    <mat-option [value]="player.id">{{ player.title }}</mat-option>
+                                                }
+                                            </mat-select>
+                                        </mat-form-field>
                                     </div>
-
-                                    <mat-form-field
-                                        appearance="outline"
-                                        subscriptSizing="dynamic"
-                                        class="cdx-inventory-rarity"
-                                    >
-                                        <mat-select
-                                            [value]="item.rarity"
-                                            aria-label="Rarity"
-                                            [disabled]="!canEditCampaignContent()"
-                                            (selectionChange)="changeRarity(item, $event)"
-                                        >
-                                            <mat-option [value]="rarities.None">None</mat-option>
-                                            <mat-option [value]="rarities.Common">Common</mat-option>
-                                            <mat-option [value]="rarities.Uncommon">Uncommon</mat-option>
-                                            <mat-option [value]="rarities.Rare">Rare</mat-option>
-                                            <mat-option [value]="rarities.VeryRare">Very rare</mat-option>
-                                            <mat-option [value]="rarities.Legendary">Legendary</mat-option>
-                                            <mat-option [value]="rarities.Artifact">Artifact</mat-option>
-                                        </mat-select>
-                                    </mat-form-field>
-
-                                    <mat-form-field
-                                        appearance="outline"
-                                        subscriptSizing="dynamic"
-                                        class="cdx-inventory-status"
-                                    >
-                                        <mat-select
-                                            [value]="item.status"
-                                            aria-label="Status"
-                                            [disabled]="!canEditCampaignContent()"
-                                            (selectionChange)="changeStatus(item, $event)"
-                                        >
-                                            <mat-option [value]="statuses.Mundane">Mundane</mat-option>
-                                            <mat-option [value]="statuses.NonAttuned">Non-attuned</mat-option>
-                                            <mat-option [value]="statuses.Attuned">Attuned</mat-option>
-                                            <mat-option [value]="statuses.Magic">Magic</mat-option>
-                                        </mat-select>
-                                    </mat-form-field>
-
-                                    <mat-form-field
-                                        appearance="outline"
-                                        subscriptSizing="dynamic"
-                                        class="cdx-inventory-owner"
-                                    >
-                                        <mat-select
-                                            [value]="item.owner"
-                                            aria-label="Assign to"
-                                            [disabled]="!canEditCampaignContent()"
-                                            (selectionChange)="changeOwner(item, $event)"
-                                        >
-                                            <mat-option [value]="partyOwner">Party inventory</mat-option>
-                                            @for (player of players(); track player.id) {
-                                                <mat-option [value]="player.id">{{ player.title }}</mat-option>
-                                            }
-                                        </mat-select>
-                                    </mat-form-field>
 
                                     @if (item.owner === partyOwner) {
                                         <div class="cdx-inventory-flags" data-help="inventory-flags">
@@ -291,27 +299,29 @@
                                         </div>
                                     }
 
-                                    <button
-                                        mat-icon-button
-                                        type="button"
-                                        data-help="inventory-inspect"
-                                        [attr.aria-label]="'Inspect ' + item.name"
-                                        matTooltip="Inspect item"
-                                        (click)="inspectItem(item)"
-                                    >
-                                        <mat-icon>info</mat-icon>
-                                    </button>
-
-                                    @if (canEditCampaignContent()) {
+                                    <div class="cdx-inventory-row-actions">
                                         <button
                                             mat-icon-button
                                             type="button"
-                                            aria-label="Delete item"
-                                            (click)="deleteItem(item)"
+                                            data-help="inventory-inspect"
+                                            [attr.aria-label]="'Inspect ' + item.name"
+                                            matTooltip="Inspect item"
+                                            (click)="inspectItem(item)"
                                         >
-                                            <mat-icon>delete</mat-icon>
+                                            <mat-icon>info</mat-icon>
                                         </button>
-                                    }
+
+                                        @if (canEditCampaignContent()) {
+                                            <button
+                                                mat-icon-button
+                                                type="button"
+                                                aria-label="Delete item"
+                                                (click)="deleteItem(item)"
+                                            >
+                                                <mat-icon>delete</mat-icon>
+                                            </button>
+                                        }
+                                    </div>
                                 </div>
                             }
                         </div>

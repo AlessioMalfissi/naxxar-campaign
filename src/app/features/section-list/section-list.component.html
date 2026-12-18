@@ -12,27 +12,29 @@
         <h1 class="cdx-section-title">{{ definition().label }}</h1>
         <span class="cdx-section-count">{{ entries().length }} entries</span>
         <span class="cdx-section-spacer"></span>
-        <button
-            mat-icon-button
-            type="button"
-            aria-label="Table view"
-            matTooltip="Table view"
-            data-help="section-view"
-            [class.cdx-view-active]="view() === 'table'"
-            (click)="setView('table')"
-        >
-            <mat-icon>table_rows</mat-icon>
-        </button>
-        <button
-            mat-icon-button
-            type="button"
-            aria-label="Card view"
-            matTooltip="Card view"
-            [class.cdx-view-active]="view() === 'cards'"
-            (click)="setView('cards')"
-        >
-            <mat-icon>grid_view</mat-icon>
-        </button>
+        @if (!compactViewport()) {
+            <button
+                mat-icon-button
+                type="button"
+                aria-label="Table view"
+                matTooltip="Table view"
+                data-help="section-view"
+                [class.cdx-view-active]="view() === 'table'"
+                (click)="setView('table')"
+            >
+                <mat-icon>table_rows</mat-icon>
+            </button>
+            <button
+                mat-icon-button
+                type="button"
+                aria-label="Card view"
+                matTooltip="Card view"
+                [class.cdx-view-active]="view() === 'cards'"
+                (click)="setView('cards')"
+            >
+                <mat-icon>grid_view</mat-icon>
+            </button>
+        }
     </div>
 
     <div class="cdx-section-filters">
@@ -55,7 +57,7 @@
         }
     </div>
 
-    @if (view() === 'table') {
+    @if (effectiveView() === 'table') {
         <cdx-data-table
             [columns]="columns()"
             [rows]="rows()"

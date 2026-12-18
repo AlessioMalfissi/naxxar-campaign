@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -478,5 +479,51 @@ describe('CodexSidebarComponent', () => {
 
         // Assert
         expect(dispatchSpy).toHaveBeenCalledWith(CodexActions.sidebarToggled());
+    });
+
+    it('should collapse an expanded sidebar after navigating on tablet and phone viewports', async () => {
+        // Arrange
+        const observer = TestBed.inject(BreakpointObserver);
+        const isMatchedSpy = jest.spyOn(observer, 'isMatched').mockReturnValue(true);
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/combat');
+
+        // Assert
+        expect(isMatchedSpy).toHaveBeenCalledWith('(max-width: 1023px)');
+        expect(dispatchSpy).toHaveBeenCalledWith(CodexActions.sidebarCollapsedSet({ collapsed: true }));
+    });
+
+    it('should leave the sidebar open after navigating on desktop viewports', async () => {
+        // Arrange
+        const observer = TestBed.inject(BreakpointObserver);
+        jest.spyOn(observer, 'isMatched').mockReturnValue(false);
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/combat');
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalledWith(CodexActions.sidebarCollapsedSet({ collapsed: true }));
+    });
+
+    it('should not dispatch another collapse when the sidebar is already collapsed', async () => {
+        // Arrange
+        store.overrideSelector(selectSidebarCollapsed, true);
+        store.refreshState();
+        fixture.detectChanges();
+        const observer = TestBed.inject(BreakpointObserver);
+        jest.spyOn(observer, 'isMatched').mockReturnValue(true);
+        const dispatchSpy = jest.spyOn(store, 'dispatch');
+        const router = TestBed.inject(Router);
+
+        // Act
+        await router.navigateByUrl('/campaigns/naxxar/combat');
+
+        // Assert
+        expect(dispatchSpy).not.toHaveBeenCalledWith(CodexActions.sidebarCollapsedSet({ collapsed: true }));
     });
 });

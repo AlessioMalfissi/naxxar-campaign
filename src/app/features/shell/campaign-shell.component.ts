@@ -7,6 +7,7 @@ import { Store } from '@ngrx/store';
 
 import { CodexSection } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
+import { TABLET_AND_BELOW_QUERY } from '@core/utils/viewport.util';
 import { HelpOverlayComponent } from '@features/help/help-overlay.component';
 import * as AuthActions from '@store/auth/auth.actions';
 import * as CodexActions from '@store/codex/codex.actions';
@@ -19,7 +20,7 @@ import { CodexSidebarComponent } from './codex-sidebar.component';
 
 // Keep in sync with the tablet-and-below breakpoint used in this component's and the
 // sidebar's stylesheets (`@media (width <= 1023px)`).
-export const TABLET_AND_BELOW_QUERY = '(max-width: 1023px)';
+export { TABLET_AND_BELOW_QUERY } from '@core/utils/viewport.util';
 
 @Component({
     selector: 'cdx-campaign-shell',

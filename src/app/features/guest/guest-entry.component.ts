@@ -14,6 +14,7 @@ import { GuestModeService } from '@core/guest/guest-mode.service';
             align-items: center;
             justify-content: center;
             min-height: 100vh;
+            min-height: 100dvh;
             margin: 0;
             background: var(--cdx-surface-0);
             color: var(--cdx-text-secondary);

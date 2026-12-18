@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -9,6 +10,7 @@ import { filter, map } from 'rxjs';
 
 import { CodexSection, findSectionIn, ICodexEntrySummary, SectionId } from '@core/models';
 import { CampaignContextService } from '@core/services/campaign-context.service';
+import { TABLET_AND_BELOW_QUERY } from '@core/utils/viewport.util';
 import { ICreateEntryResult } from '@shared/modal/i-modal';
 import { ModalService } from '@shared/modal/modal.service';
 import * as CodexActions from '@store/codex/codex.actions';
@@ -42,6 +44,7 @@ export class CodexSidebarComponent {
     private readonly campaignContext = inject(CampaignContextService);
     private readonly modalService = inject(ModalService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly breakpointObserver = inject(BreakpointObserver);
 
     protected readonly sections = toSignal(this.store.select(selectVisibleSections), { initialValue: [] });
     protected readonly allSections = toSignal(this.store.select(selectSections), { initialValue: [] });
@@ -79,6 +82,21 @@ export class CodexSidebarComponent {
     protected readonly activeSectionLabel = computed<string>(
         () => findSectionIn(this.allSections(), this.activeSection())?.label ?? ''
     );
+
+    constructor() {
+        // On phones and tablets the expanded sidebar overlays the page, so a navigation from one
+        // of its links should put it away again instead of leaving it covering the new route.
+        this.router.events
+            .pipe(
+                filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(() => {
+                if (!this.collapsed() && this.breakpointObserver.isMatched(TABLET_AND_BELOW_QUERY)) {
+                    this.store.dispatch(CodexActions.sidebarCollapsedSet({ collapsed: true }));
+                }
+            });
+    }
 
     protected countFor(section: SectionId): number {
         return this.counts()[section] ?? 0;

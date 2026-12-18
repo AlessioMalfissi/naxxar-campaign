@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,6 +21,7 @@ import { CampaignContextService } from '@core/services/campaign-context.service'
 import { formatEuropeanDate } from '@core/utils/date-format.util';
 import { entryImageUrl } from '@core/utils/entry-image.util';
 import { formatReferenceValue } from '@core/utils/entry-id.util';
+import { TABLET_AND_BELOW_QUERY } from '@core/utils/viewport.util';
 import { DataTableComponent } from '@shared/datatable/data-table.component';
 import { IDataTableColumn, IDataTableRow } from '@shared/datatable/i-data-table';
 import { selectActiveRole } from '@store/auth/auth.selectors';
@@ -64,8 +66,14 @@ export class SectionListComponent {
     private readonly router = inject(Router);
     private readonly campaignContext = inject(CampaignContextService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly breakpointObserver = inject(BreakpointObserver);
 
     protected readonly view = signal<ListView>('table');
+    protected readonly compactViewport = toSignal(
+        this.breakpointObserver.observe(TABLET_AND_BELOW_QUERY).pipe(map((state) => state.matches)),
+        { initialValue: false }
+    );
+    protected readonly effectiveView = computed<ListView>(() => (this.compactViewport() ? 'cards' : this.view()));
     protected readonly entries = toSignal(this.store.select(selectSectionEntries), { initialValue: [] });
     protected readonly tags = toSignal(this.store.select(selectSectionTags), { initialValue: [] });
     protected readonly filters = toSignal(this.store.select(selectFilters), {

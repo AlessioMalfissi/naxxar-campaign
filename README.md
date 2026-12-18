@@ -335,7 +335,9 @@ round; the party stays with its hit points and conditions.
 The encounter is saved to the API after every change, so it survives a reload and the sidebar shows the
 current round. Each row's **Inspect** button opens the shared right-side overlay with initiative, tie-break,
 player hit points and armour class, conditions with descriptions, legendary pools and a link to the
-combatant's codex entry when it came from the Players section.
+combatant's codex entry when it came from the Players section. For an enemy, the legendary action and
+resistance counters in the panel can be clicked to enable or spend uses (disabled while dead or in
+read-only view), and each pool's eye button shows or hides it in the tracker table (hidden by default).
 
 The tracker syncs live: while it is open it holds a websocket to
 `/api/campaigns/:campaignSlug/combat/live`, and every change saved from any device shows up on every

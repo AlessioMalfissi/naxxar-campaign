@@ -6,6 +6,8 @@
 .cdx-data-table-scroll {
     width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
 }
 
 .cdx-data-table {

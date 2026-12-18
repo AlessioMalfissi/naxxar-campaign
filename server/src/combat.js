@@ -101,6 +101,8 @@ const normalizeCombatant = (value) => {
         ac: tracksStats ? normalizeOptionalInteger(value.ac, 0) : null,
         legendaryActions: normalizeLegendaryPool(value.legendaryActions),
         legendaryResistances: normalizeLegendaryPool(value.legendaryResistances),
+        ...(value.legendaryActionsVisible === true ? { legendaryActionsVisible: true } : {}),
+        ...(value.legendaryResistancesVisible === true ? { legendaryResistancesVisible: true } : {}),
         conditions: conditions
             .slice(0, MAX_CONDITIONS)
             .map(normalizeCondition)
