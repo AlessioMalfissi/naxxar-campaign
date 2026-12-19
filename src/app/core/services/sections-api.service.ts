@@ -88,8 +88,8 @@ export class SectionsApiService {
 
     loadParty(): Observable<ICodexEntrySummary[]> {
         return this.http
-            .get<Record<string, unknown>[]>(`${this.campaignContext.baseUrl()}/party`)
-            .pipe(map((entries) => entries.map((entry) => toEntrySummary(entry))));
+            .get<{ party: Record<string, unknown>[] }>(`${this.campaignContext.baseUrl()}/party`)
+            .pipe(map((response) => response.party.map((entry) => toEntrySummary(entry))));
     }
 
     private sectionsUrl(): string {

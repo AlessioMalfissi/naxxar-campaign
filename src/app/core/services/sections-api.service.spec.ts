@@ -132,7 +132,7 @@ describe('SectionsApiService', () => {
         });
 
         // Act
-        httpMock.expectOne('/api/campaigns/naxxar/party').flush([buildSummary()]);
+        httpMock.expectOne('/api/campaigns/naxxar/party').flush({ party: [buildSummary()] });
 
         // Assert
         expect(party.length).toBe(1);
