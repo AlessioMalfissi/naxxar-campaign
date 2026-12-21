@@ -15,6 +15,7 @@ export * from './i-campaign-map';
 export * from './i-campaign-member';
 export * from './i-codex-entry';
 export * from './i-combat-live-event';
+export * from './i-dice';
 export * from './i-encounter';
 export * from './i-help-topic';
 export * from './i-inventory-item';
