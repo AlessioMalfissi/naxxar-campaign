@@ -200,6 +200,17 @@ body {
     overflow-wrap: break-word;
 }
 
+// iOS Safari auto-zooms the visual viewport when a text field smaller than 16px gets focus,
+// making fixed panels and the page jump or appear enlarged on phones and tablets. Keep native
+// form controls at 16px on touch-sized screens so focusing a field never triggers that zoom.
+@media (width <= 1023px), (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
 // Phones: keep long markdown words and tables inside the reading column rather than pushing the
 // whole page wider than the viewport.
 @media (width <= 599px) {
