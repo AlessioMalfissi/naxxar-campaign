@@ -1,0 +1,201 @@
+<button
+    mat-fab
+    type="button"
+    class="cdx-dice-launcher"
+    [class.cdx-dice-launcher-open]="trayOpen()"
+    aria-label="Dice roller"
+    aria-controls="cdx-dice-tray"
+    [attr.aria-expanded]="trayOpen()"
+    matTooltip="Dice roller"
+    data-help="dice-roller"
+    (click)="toggleTray()"
+>
+    <mat-icon>casino</mat-icon>
+</button>
+
+@if (trayOpen()) {
+    <aside id="cdx-dice-tray" class="cdx-dice-tray" aria-label="Dice roller">
+        <header class="cdx-dice-head">
+            <div class="cdx-dice-heading">
+                <h2 class="cdx-dice-title">Dice roller</h2>
+                <p class="cdx-dice-subtitle">Roll dice and keep a local history</p>
+            </div>
+            <button
+                mat-icon-button
+                type="button"
+                class="cdx-dice-close"
+                aria-label="Close dice roller"
+                (click)="closeTray()"
+            >
+                <mat-icon>close</mat-icon>
+            </button>
+        </header>
+
+        <div class="cdx-dice-body">
+            <section
+                class="cdx-dice-stage"
+                [class.cdx-dice-stage-rolling]="rolling()"
+                aria-label="Latest roll"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                @if (lastRoll(); as roll) {
+                    <div class="cdx-dice-stage-head">
+                        <span class="cdx-dice-formula">{{ labelFor(roll) }}</span>
+                        @if (roll.critical) {
+                            <span class="cdx-dice-badge cdx-dice-badge-critical">Critical hit!</span>
+                        } @else if (roll.fumble) {
+                            <span class="cdx-dice-badge cdx-dice-badge-fumble">Critical miss</span>
+                        }
+                    </div>
+
+                    <div class="cdx-dice-faces">
+                        @for (die of roll.dice; track $index) {
+                            <span
+                                class="cdx-die"
+                                [class.cdx-die-discarded]="!die.kept"
+                                [class.cdx-die-critical]="die.kept && roll.critical"
+                                [class.cdx-die-fumble]="die.kept && roll.fumble"
+                                [attr.aria-label]="(die.kept ? '' : 'Discarded ') + 'd' + die.sides + ': ' + die.value"
+                            >
+                                <span class="cdx-die-value">{{ die.value }}</span>
+                                <span class="cdx-die-sides">d{{ die.sides }}</span>
+                            </span>
+                        }
+                    </div>
+
+                    <div class="cdx-dice-total-row">
+                        <span class="cdx-dice-total-label">Total</span>
+                        <span class="cdx-dice-total">{{ roll.total }}</span>
+                    </div>
+                } @else {
+                    <div class="cdx-dice-empty">
+                        <mat-icon class="cdx-dice-empty-icon">casino</mat-icon>
+                        <p>Choose your dice and roll.</p>
+                    </div>
+                }
+            </section>
+
+            <section class="cdx-dice-controls" aria-label="Roll builder">
+                <p class="cdx-dice-label">Dice</p>
+                <div class="cdx-dice-palette">
+                    @for (die of definitions; track die.type) {
+                        <button
+                            type="button"
+                            class="cdx-dice-choice"
+                            [class.cdx-dice-choice-active]="selectedType() === die.type"
+                            [attr.aria-pressed]="selectedType() === die.type"
+                            [attr.aria-label]="'Select ' + die.label"
+                            (click)="selectDie(die.type)"
+                        >
+                            {{ die.label }}
+                        </button>
+                    }
+                </div>
+
+                <div class="cdx-dice-builder-row">
+                    <div class="cdx-dice-count">
+                        <span class="cdx-dice-label">Amount</span>
+                        <div class="cdx-dice-stepper">
+                            <button
+                                mat-icon-button
+                                type="button"
+                                class="cdx-dice-step"
+                                aria-label="Decrease dice count"
+                                [disabled]="count() <= minCount"
+                                (click)="decrementCount()"
+                            >
+                                <mat-icon>remove</mat-icon>
+                            </button>
+                            <span class="cdx-dice-count-value" aria-live="polite">{{ count() }}</span>
+                            <button
+                                mat-icon-button
+                                type="button"
+                                class="cdx-dice-step"
+                                aria-label="Increase dice count"
+                                [disabled]="count() >= maxCount"
+                                (click)="incrementCount()"
+                            >
+                                <mat-icon>add</mat-icon>
+                            </button>
+                        </div>
+                    </div>
+
+                    <label class="cdx-dice-modifier">
+                        <span class="cdx-dice-label">Modifier</span>
+                        <input
+                            class="cdx-dice-modifier-input"
+                            type="number"
+                            step="1"
+                            aria-label="Modifier"
+                            [value]="modifier()"
+                            [min]="-maxModifier"
+                            [max]="maxModifier"
+                            (change)="onModifierChange($event)"
+                        />
+                    </label>
+                </div>
+
+                @if (canUseAdvantage()) {
+                    <div class="cdx-dice-mode" role="group" aria-label="Roll mode">
+                        <button
+                            type="button"
+                            class="cdx-dice-mode-button"
+                            [class.cdx-dice-mode-active]="activeMode() === 'advantage'"
+                            [attr.aria-pressed]="activeMode() === 'advantage'"
+                            (click)="toggleMode('advantage')"
+                        >
+                            Advantage
+                        </button>
+                        <button
+                            type="button"
+                            class="cdx-dice-mode-button"
+                            [class.cdx-dice-mode-active]="activeMode() === 'disadvantage'"
+                            [attr.aria-pressed]="activeMode() === 'disadvantage'"
+                            (click)="toggleMode('disadvantage')"
+                        >
+                            Disadvantage
+                        </button>
+                    </div>
+                }
+
+                <button mat-flat-button type="button" class="cdx-dice-roll" (click)="rollNow()">
+                    <mat-icon>casino</mat-icon>
+                    <span class="cdx-dice-roll-label">{{ rollButtonLabel() }}</span>
+                </button>
+            </section>
+
+            @if (hasHistory()) {
+                <section class="cdx-dice-history" aria-label="Roll history">
+                    <div class="cdx-dice-history-head">
+                        <p class="cdx-dice-label">History</p>
+                        <button mat-button type="button" class="cdx-dice-clear" (click)="clearHistory()">Clear</button>
+                    </div>
+                    <ul class="cdx-dice-history-list">
+                        @for (entry of history(); track entry.id) {
+                            <li>
+                                <button
+                                    type="button"
+                                    class="cdx-dice-history-item"
+                                    title="Roll again"
+                                    [attr.aria-label]="'Roll ' + labelFor(entry) + ' again'"
+                                    (click)="reroll(entry)"
+                                >
+                                    <span class="cdx-dice-history-label">{{ labelFor(entry) }}</span>
+                                    <span class="cdx-dice-history-time">{{ formatTime(entry.timestamp) }}</span>
+                                    <span
+                                        class="cdx-dice-history-total"
+                                        [class.cdx-dice-history-critical]="entry.critical"
+                                        [class.cdx-dice-history-fumble]="entry.fumble"
+                                    >
+                                        {{ entry.total }}
+                                    </span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    </aside>
+}

@@ -332,6 +332,12 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         category: HelpCategory.Navigation,
         title: 'Recent entries',
         body: 'Entries you opened recently in the current section, for quick back-and-forth.'
+    },
+    {
+        id: 'dice-roller',
+        category: HelpCategory.Actions,
+        title: 'Dice roller',
+        body: 'Open the dice tray from any page. Pick a die, adjust the amount and modifier, then Roll. Clicked d20 rolls can use advantage or disadvantage. Your recent rolls are kept in this browser only.'
     }
 ];
 
