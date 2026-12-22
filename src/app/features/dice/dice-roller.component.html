@@ -54,8 +54,8 @@
                             <span
                                 class="cdx-die"
                                 [class.cdx-die-discarded]="!die.kept"
-                                [class.cdx-die-critical]="die.kept && roll.critical"
-                                [class.cdx-die-fumble]="die.kept && roll.fumble"
+                                [class.cdx-die-critical]="die.kept && roll.critical && die.sides === 20"
+                                [class.cdx-die-fumble]="die.kept && roll.fumble && die.sides === 20"
                                 [attr.aria-label]="(die.kept ? '' : 'Discarded ') + 'd' + die.sides + ': ' + die.value"
                             >
                                 <span class="cdx-die-value">{{ die.value }}</span>
@@ -83,15 +83,42 @@
                         <button
                             type="button"
                             class="cdx-dice-choice"
-                            [class.cdx-dice-choice-active]="selectedType() === die.type"
-                            [attr.aria-pressed]="selectedType() === die.type"
-                            [attr.aria-label]="'Select ' + die.label"
+                            [class.cdx-dice-choice-active]="selectedGroup()?.type === die.type"
+                            [attr.aria-pressed]="selectedGroup()?.type === die.type"
+                            [attr.aria-label]="(groupCount(die.type) > 0 ? 'Select ' : 'Add ') + die.label"
                             (click)="selectDie(die.type)"
                         >
                             {{ die.label }}
                         </button>
                     }
                 </div>
+
+                @if (groups().length > 0) {
+                    <div class="cdx-dice-pool" role="list" aria-label="Dice in this roll">
+                        @for (group of groups(); track group.type) {
+                            <div class="cdx-dice-pool-item" role="listitem">
+                                <button
+                                    type="button"
+                                    class="cdx-dice-pool-select"
+                                    [class.cdx-dice-choice-active]="selectedGroup()?.type === group.type"
+                                    [attr.aria-pressed]="selectedGroup()?.type === group.type"
+                                    [attr.aria-label]="'Edit ' + group.count + group.type"
+                                    (click)="selectGroup(group.type)"
+                                >
+                                    {{ group.count }}{{ group.type }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="cdx-dice-pool-remove"
+                                    [attr.aria-label]="'Remove ' + group.count + group.type"
+                                    (click)="removeGroup(group.type)"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
 
                 <div class="cdx-dice-builder-row">
                     <div class="cdx-dice-count">
@@ -102,7 +129,7 @@
                                 type="button"
                                 class="cdx-dice-step"
                                 aria-label="Decrease dice count"
-                                [disabled]="count() <= minCount"
+                                [disabled]="!selectedGroup() || count() <= minCount"
                                 (click)="decrementCount()"
                             >
                                 <mat-icon>remove</mat-icon>
@@ -113,7 +140,7 @@
                                 type="button"
                                 class="cdx-dice-step"
                                 aria-label="Increase dice count"
-                                [disabled]="count() >= maxCount"
+                                [disabled]="!selectedGroup() || count() >= maxCount"
                                 (click)="incrementCount()"
                             >
                                 <mat-icon>add</mat-icon>
@@ -159,7 +186,13 @@
                     </div>
                 }
 
-                <button mat-flat-button type="button" class="cdx-dice-roll" (click)="rollNow()">
+                <button
+                    mat-flat-button
+                    type="button"
+                    class="cdx-dice-roll"
+                    [disabled]="groups().length === 0"
+                    (click)="rollNow()"
+                >
                     <mat-icon>casino</mat-icon>
                     <span class="cdx-dice-roll-label">{{ rollButtonLabel() }}</span>
                 </button>

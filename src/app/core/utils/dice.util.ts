@@ -1,4 +1,13 @@
-import { DiceRollMode, DiceType, IDiceDefinition, IDiceRollRecord, IDiceRollRequest, IDieRoll } from '@core/models';
+import {
+    DiceRollMode,
+    DiceType,
+    IDiceDefinition,
+    IDiceGroup,
+    IDiceGroupRoll,
+    IDiceRollRecord,
+    IDiceRollRequest,
+    IDieRoll
+} from '@core/models';
 
 export const DICE_DEFINITIONS: readonly IDiceDefinition[] = [
     { type: 'd4', sides: 4, label: 'd4' },
@@ -69,47 +78,95 @@ const createRollId = (): string => {
     return `${Date.now().toString(36)}-${fallbackRollIdCounter.toString(36)}`;
 };
 
+export const requestDiceGroups = (request: IDiceRollRequest): readonly IDiceGroup[] =>
+    'groups' in request ? request.groups : [{ type: request.type, count: request.count }];
+
+// The builder and stored formulas can contain the same die type more than once; combine those
+// groups so labels and totals stay easy to read. Every group is clamped independently.
+export const normalizeDiceGroups = (groups: readonly IDiceGroup[]): IDiceGroup[] => {
+    const normalized: IDiceGroup[] = [];
+
+    for (const group of groups) {
+        if (!isDiceType(group.type)) {
+            continue;
+        }
+
+        const count = clampDiceCount(group.count);
+        const existing = normalized.find((item) => item.type === group.type);
+        if (existing !== undefined) {
+            existing.count = Math.min(existing.count + count, MAX_DICE_COUNT);
+        } else {
+            normalized.push({ type: group.type, count });
+        }
+    }
+
+    return normalized.length > 0 ? normalized : [{ type: DEFAULT_DICE_TYPE, count: MIN_DICE_COUNT }];
+};
+
+export const recordDiceGroups = (record: IDiceRollRecord): readonly IDiceGroup[] =>
+    record.groups !== undefined && record.groups.length > 0
+        ? record.groups
+        : [{ type: record.type, count: record.count }];
+
 export const rollDice = (
     request: IDiceRollRequest,
     random: () => number = diceRandom,
     now: () => Date = () => new Date()
 ): IDiceRollRecord => {
-    const definition = diceDefinition(request.type);
-    const count = clampDiceCount(request.count);
+    const groups = normalizeDiceGroups(requestDiceGroups(request));
     const modifier = clampDiceModifier(request.modifier);
     const requestedMode = isDiceRollMode(request.mode) ? request.mode : 'normal';
-    const usesAdvantage = definition.type === 'd20' && count === 1 && requestedMode !== 'normal';
+    const onlyGroup = groups.length === 1 ? groups[0] : undefined;
+    const usesAdvantage = onlyGroup?.type === 'd20' && onlyGroup.count === 1 && requestedMode !== 'normal';
     const mode: DiceRollMode = usesAdvantage ? requestedMode : 'normal';
-    const rolledCount = usesAdvantage ? 2 : count;
-    const values = Array.from({ length: rolledCount }, () => rollDie(definition.sides, random));
 
-    let keptIndex = -1;
-    if (mode === 'advantage') {
-        keptIndex = values.indexOf(Math.max(...values));
-    } else if (mode === 'disadvantage') {
-        keptIndex = values.indexOf(Math.min(...values));
-    }
+    const groupRolls: IDiceGroupRoll[] = groups.map((group) => {
+        const definition = diceDefinition(group.type);
+        const rolledCount = usesAdvantage ? 2 : group.count;
+        const values = Array.from({ length: rolledCount }, () => rollDie(definition.sides, random));
 
-    const dice: IDieRoll[] = values.map((value, index) => ({
-        sides: definition.sides,
-        value,
-        kept: mode === 'normal' || index === keptIndex
-    }));
-    const keptDice = dice.filter((die) => die.kept);
-    const keptSum = keptDice.reduce((sum, die) => sum + die.value, 0);
-    const singleKeptDie = keptDice.length === 1;
+        let keptIndex = -1;
+        if (mode === 'advantage') {
+            keptIndex = values.indexOf(Math.max(...values));
+        } else if (mode === 'disadvantage') {
+            keptIndex = values.indexOf(Math.min(...values));
+        }
+
+        const dice: IDieRoll[] = values.map((value, index) => ({
+            sides: definition.sides,
+            value,
+            kept: mode === 'normal' || index === keptIndex
+        }));
+
+        return {
+            type: group.type,
+            sides: definition.sides,
+            count: group.count,
+            dice,
+            subtotal: dice.reduce((sum, die) => sum + (die.kept ? die.value : 0), 0)
+        };
+    });
+
+    const dice = groupRolls.flatMap((group) => group.dice);
+    const total = groupRolls.reduce((sum, group) => sum + group.subtotal, 0) + modifier;
+    const keptD20s = groupRolls
+        .filter((group) => group.type === 'd20')
+        .flatMap((group) => group.dice)
+        .filter((die) => die.kept);
+    const firstGroup = groupRolls[0];
 
     return {
         id: createRollId(),
-        type: definition.type,
-        sides: definition.sides,
-        count,
+        type: firstGroup.type,
+        sides: firstGroup.sides,
+        count: groups.reduce((sum, group) => sum + group.count, 0),
         modifier,
         mode,
         dice,
-        total: keptSum + modifier,
-        critical: definition.type === 'd20' && singleKeptDie && keptDice[0].value === 20,
-        fumble: definition.type === 'd20' && singleKeptDie && keptDice[0].value === 1,
+        groups: groupRolls,
+        total,
+        critical: keptD20s.length === 1 && keptD20s[0].value === 20,
+        fumble: keptD20s.length === 1 && keptD20s[0].value === 1,
         timestamp: now().toISOString()
     };
 };
@@ -121,15 +178,19 @@ export const formatModifier = (modifier: number): string => {
     return modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`;
 };
 
+export const formatDiceGroups = (groups: readonly IDiceGroup[]): string =>
+    normalizeDiceGroups(groups)
+        .map((group) => `${group.count}${group.type}`)
+        .join(' + ');
+
 export const formatRollLabel = (roll: IDiceRollRequest): string => {
     const mode = roll.mode === undefined || roll.mode === 'normal' ? '' : ` (${roll.mode})`;
-    return `${clampDiceCount(roll.count)}${roll.type}${mode}${formatModifier(clampDiceModifier(roll.modifier))}`;
+    return `${formatDiceGroups(requestDiceGroups(roll))}${mode}${formatModifier(clampDiceModifier(roll.modifier))}`;
 };
 
 export const describeRoll = (record: IDiceRollRecord): string =>
     formatRollLabel({
-        type: record.type,
-        count: record.count,
+        groups: recordDiceGroups(record),
         modifier: record.modifier,
         mode: record.mode
     });
@@ -151,17 +212,41 @@ export const isDiceRollRecord = (value: unknown): value is IDiceRollRecord => {
         typeof record['critical'] !== 'boolean' ||
         typeof record['fumble'] !== 'boolean' ||
         typeof record['timestamp'] !== 'string' ||
-        !Array.isArray(record['dice'])
+        !Array.isArray(record['dice']) ||
+        !record['dice'].every(isDieRoll)
     ) {
         return false;
     }
 
-    return record['dice'].every(
-        (die) =>
-            typeof die === 'object' &&
-            die !== null &&
-            typeof (die as Record<string, unknown>)['sides'] === 'number' &&
-            typeof (die as Record<string, unknown>)['value'] === 'number' &&
-            typeof (die as Record<string, unknown>)['kept'] === 'boolean'
+    const groups = record['groups'];
+    if (groups === undefined) {
+        return true;
+    }
+
+    return (
+        Array.isArray(groups) &&
+        groups.length > 0 &&
+        groups.every((group) => {
+            if (typeof group !== 'object' || group === null) {
+                return false;
+            }
+
+            const candidate = group as Record<string, unknown>;
+            return (
+                isDiceType(candidate['type'] as string | null) &&
+                typeof candidate['sides'] === 'number' &&
+                typeof candidate['count'] === 'number' &&
+                typeof candidate['subtotal'] === 'number' &&
+                Array.isArray(candidate['dice']) &&
+                candidate['dice'].every(isDieRoll)
+            );
+        })
     );
 };
+
+const isDieRoll = (value: unknown): value is IDieRoll =>
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Record<string, unknown>)['sides'] === 'number' &&
+    typeof (value as Record<string, unknown>)['value'] === 'number' &&
+    typeof (value as Record<string, unknown>)['kept'] === 'boolean';

@@ -7,6 +7,7 @@ import {
     DICE_DEFINITIONS,
     diceDefinition,
     diceRandom,
+    formatDiceGroups,
     formatModifier,
     formatRollLabel,
     isDiceRollMode,
@@ -15,6 +16,7 @@ import {
     MAX_DICE_COUNT,
     MAX_DICE_MODIFIER,
     MIN_DICE_COUNT,
+    normalizeDiceGroups,
     rollDice,
     rollDie
 } from './dice.util';
@@ -128,6 +130,118 @@ describe('dice util', () => {
     });
 
     describe('rollDice', () => {
+        it('should roll multiple dice groups and add the modifier', () => {
+            // Arrange
+            const random = sequence(0, 0.5, 0.25, 0.75, 0);
+
+            // Act
+            const roll = rollDice(
+                {
+                    groups: [
+                        { type: 'd6', count: 2 },
+                        { type: 'd4', count: 3 }
+                    ],
+                    modifier: 4
+                },
+                random,
+                FIXED_NOW
+            );
+
+            // Assert
+            expect(roll.type).toBe('d6');
+            expect(roll.sides).toBe(6);
+            expect(roll.count).toBe(5);
+            expect(roll.groups).toHaveLength(2);
+            expect(roll.groups?.[0].dice.map((die) => die.value)).toEqual([1, 4]);
+            expect(roll.groups?.[0].subtotal).toBe(5);
+            expect(roll.groups?.[1].dice.map((die) => die.value)).toEqual([2, 4, 1]);
+            expect(roll.groups?.[1].subtotal).toBe(7);
+            expect(roll.dice.map((die) => die.sides)).toEqual([6, 6, 4, 4, 4]);
+            expect(roll.total).toBe(16);
+            expect(roll.mode).toBe('normal');
+        });
+
+        it('should merge duplicate dice groups and clamp each count', () => {
+            // Act
+            const normalized = normalizeDiceGroups([
+                { type: 'd6', count: 2 },
+                { type: 'd6', count: 3 },
+                { type: 'd4', count: 99 }
+            ]);
+
+            // Assert
+            expect(normalized).toEqual([
+                { type: 'd6', count: 5 },
+                { type: 'd4', count: MAX_DICE_COUNT }
+            ]);
+            expect(normalizeDiceGroups([])).toEqual([{ type: DEFAULT_DICE_TYPE, count: MIN_DICE_COUNT }]);
+        });
+
+        it('should only apply advantage to a single d20 pool', () => {
+            // Act
+            const mixed = rollDice(
+                {
+                    groups: [
+                        { type: 'd20', count: 1 },
+                        { type: 'd6', count: 1 }
+                    ],
+                    modifier: 0,
+                    mode: 'advantage'
+                },
+                () => 0.5,
+                FIXED_NOW
+            );
+
+            // Assert
+            expect(mixed.mode).toBe('normal');
+            expect(mixed.dice).toHaveLength(2);
+            expect(mixed.dice.every((die) => die.kept)).toBe(true);
+        });
+
+        it('should flag criticals and fumbles for the only d20 in a mixed pool', () => {
+            // Act
+            const critical = rollDice(
+                {
+                    groups: [
+                        { type: 'd20', count: 1 },
+                        { type: 'd4', count: 1 }
+                    ],
+                    modifier: 0
+                },
+                sequence(0.999, 0),
+                FIXED_NOW
+            );
+            const fumble = rollDice(
+                {
+                    groups: [
+                        { type: 'd20', count: 1 },
+                        { type: 'd4', count: 1 }
+                    ],
+                    modifier: 0
+                },
+                sequence(0, 0.999),
+                FIXED_NOW
+            );
+            const multipleD20s = rollDice(
+                {
+                    groups: [
+                        { type: 'd20', count: 1 },
+                        { type: 'd20', count: 1 }
+                    ],
+                    modifier: 0
+                },
+                () => 0.999,
+                FIXED_NOW
+            );
+
+            // Assert
+            expect(critical.critical).toBe(true);
+            expect(critical.fumble).toBe(false);
+            expect(fumble.critical).toBe(false);
+            expect(fumble.fumble).toBe(true);
+            expect(multipleD20s.critical).toBe(false);
+        });
+
         it('should roll several dice and add the modifier', () => {
             // Arrange
             const random = sequence(0, 0.49, 0.999);
@@ -254,12 +368,49 @@ describe('dice util', () => {
             expect(formatRollLabel({ type: 'd8', count: 0, modifier: 200 })).toBe('1d8 + 100');
         });
 
+        it('should format multi-dice roll labels and formulas', () => {
+            // Act & Assert
+            expect(
+                formatDiceGroups([
+                    { type: 'd6', count: 2 },
+                    { type: 'd4', count: 4 }
+                ])
+            ).toBe('2d6 + 4d4');
+            expect(
+                formatRollLabel({
+                    groups: [
+                        { type: 'd6', count: 2 },
+                        { type: 'd4', count: 4 }
+                    ],
+                    modifier: 3
+                })
+            ).toBe('2d6 + 4d4 + 3');
+        });
+
         it('should describe a stored roll record', () => {
             // Arrange
             const record = rollDice({ type: 'd10', count: 2, modifier: -3 }, () => 0.5, FIXED_NOW);
 
             // Act & Assert
             expect(describeRoll(record)).toBe('2d10 - 3');
+        });
+
+        it('should describe a stored multi-dice roll record', () => {
+            // Arrange
+            const record = rollDice(
+                {
+                    groups: [
+                        { type: 'd6', count: 2 },
+                        { type: 'd4', count: 4 }
+                    ],
+                    modifier: 3
+                },
+                () => 0.5,
+                FIXED_NOW
+            );
+
+            // Act & Assert
+            expect(describeRoll(record)).toBe('2d6 + 4d4 + 3');
         });
     });
 
@@ -270,6 +421,15 @@ describe('dice util', () => {
         it('should accept a valid roll record', () => {
             // Act & Assert
             expect(isDiceRollRecord(validRecord())).toBe(true);
+        });
+
+        it('should accept legacy records without groups', () => {
+            // Arrange
+            const legacy = validRecord();
+            delete legacy.groups;
+
+            // Act & Assert
+            expect(isDiceRollRecord(legacy)).toBe(true);
         });
 
         it('should reject non-objects and records with missing or invalid fields', () => {
@@ -285,6 +445,19 @@ describe('dice util', () => {
             expect(isDiceRollRecord({ ...record, dice: 'none' })).toBe(false);
             expect(isDiceRollRecord({ ...record, dice: [{ sides: 6, value: 2, kept: 'yes' }] })).toBe(false);
             expect(isDiceRollRecord({ ...record, dice: [null] })).toBe(false);
+            expect(isDiceRollRecord({ ...record, groups: [] })).toBe(false);
+            expect(
+                isDiceRollRecord({
+                    ...record,
+                    groups: [{ type: 'd3', sides: 6, count: 1, subtotal: 1, dice: [] }]
+                })
+            ).toBe(false);
+            expect(
+                isDiceRollRecord({
+                    ...record,
+                    groups: [{ type: 'd6', sides: 6, count: 1, subtotal: 1, dice: [null] }]
+                })
+            ).toBe(false);
         });
     });
 });

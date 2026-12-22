@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { DiceRollMode, DiceType, IDiceRollRecord } from '@core/models';
+import { DiceRollMode, DiceType, IDiceGroup, IDiceRollRecord } from '@core/models';
 import { DiceService } from '@core/services/dice.service';
 import { formatEuropeanDateTime } from '@core/utils/date-format.util';
 import {
@@ -12,9 +12,12 @@ import {
     DEFAULT_DICE_TYPE,
     DICE_DEFINITIONS,
     describeRoll,
+    formatDiceGroups,
     MAX_DICE_COUNT,
     MAX_DICE_MODIFIER,
-    MIN_DICE_COUNT
+    MIN_DICE_COUNT,
+    normalizeDiceGroups,
+    recordDiceGroups
 } from '@core/utils/dice.util';
 
 const ROLL_ANIMATION_MS = 350;
@@ -45,14 +48,24 @@ export class DiceRollerComponent {
     protected readonly hasHistory = this.diceService.hasHistory;
 
     protected readonly selectedType = signal<DiceType>(DEFAULT_DICE_TYPE);
-    protected readonly count = signal(MIN_DICE_COUNT);
+    protected readonly groups = signal<IDiceGroup[]>([{ type: DEFAULT_DICE_TYPE, count: MIN_DICE_COUNT }]);
+    protected readonly selectedGroup = computed(() =>
+        this.groups().find((group) => group.type === this.selectedType())
+    );
+    protected readonly count = computed(() => this.selectedGroup()?.count ?? MIN_DICE_COUNT);
     protected readonly modifier = signal(0);
     protected readonly mode = signal<DiceRollMode>('normal');
     protected readonly rolling = signal(false);
 
-    protected readonly canUseAdvantage = computed(() => this.selectedType() === 'd20' && this.count() === 1);
+    protected readonly canUseAdvantage = computed(() => {
+        const groups = this.groups();
+        return groups.length === 1 && groups[0].type === 'd20' && groups[0].count === 1;
+    });
     protected readonly activeMode = computed<DiceRollMode>(() => (this.canUseAdvantage() ? this.mode() : 'normal'));
-    protected readonly rollButtonLabel = computed(() => `Roll ${this.count()}${this.selectedType()}`);
+    protected readonly rollButtonLabel = computed(() => {
+        const groups = this.groups();
+        return groups.length === 0 ? 'Roll' : `Roll ${formatDiceGroups(groups)}`;
+    });
 
     constructor() {
         this.destroyRef.onDestroy(() => this.clearTimer());
@@ -68,16 +81,59 @@ export class DiceRollerComponent {
         }
     }
 
+    protected groupCount(type: DiceType): number {
+        return this.groups().find((group) => group.type === type)?.count ?? 0;
+    }
+
     protected selectDie(type: DiceType): void {
+        const groups = this.groups();
+        if (groups.some((group) => group.type === type)) {
+            this.selectedType.set(type);
+            return;
+        }
+
+        // Start from the familiar 1d20 default, but let the first different die replace it so a
+        // single-die roll stays one click. Once the pool has been built, new types are appended.
+        const replacesDefault =
+            groups.length === 1 && groups[0].type === DEFAULT_DICE_TYPE && groups[0].count === MIN_DICE_COUNT;
+        this.groups.set(
+            replacesDefault ? [{ type, count: MIN_DICE_COUNT }] : [...groups, { type, count: MIN_DICE_COUNT }]
+        );
         this.selectedType.set(type);
-        if (type !== 'd20' || this.count() !== 1) {
+        if (type !== 'd20') {
+            this.mode.set('normal');
+        }
+    }
+
+    protected selectGroup(type: DiceType): void {
+        if (this.groups().some((group) => group.type === type)) {
+            this.selectedType.set(type);
+        }
+    }
+
+    protected removeGroup(type: DiceType): void {
+        const groups = this.groups().filter((group) => group.type !== type);
+        this.groups.set(groups);
+
+        if (this.selectedType() === type) {
+            this.selectedType.set(groups[0]?.type ?? DEFAULT_DICE_TYPE);
+        }
+
+        if (groups.length !== 1 || groups[0].type !== 'd20' || groups[0].count !== 1) {
             this.mode.set('normal');
         }
     }
 
     protected setCount(value: number): void {
+        const type = this.selectedType();
+        if (!this.groups().some((group) => group.type === type)) {
+            return;
+        }
+
         const next = clampDiceCount(value);
-        this.count.set(next);
+        this.groups.update((groups) =>
+            groups.map((group) => (group.type === type ? { ...group, count: next } : group))
+        );
         if (next !== 1) {
             this.mode.set('normal');
         }
@@ -107,9 +163,13 @@ export class DiceRollerComponent {
     }
 
     protected rollNow(): void {
+        const groups = this.groups();
+        if (groups.length === 0) {
+            return;
+        }
+
         this.diceService.roll({
-            type: this.selectedType(),
-            count: this.count(),
+            groups,
             modifier: this.modifier(),
             mode: this.activeMode()
         });
@@ -117,8 +177,9 @@ export class DiceRollerComponent {
     }
 
     protected reroll(record: IDiceRollRecord): void {
-        this.selectedType.set(record.type);
-        this.setCount(record.count);
+        const groups = normalizeDiceGroups(recordDiceGroups(record));
+        this.groups.set(groups);
+        this.selectedType.set(groups[0].type);
         this.modifier.set(record.modifier);
         this.mode.set(record.mode);
         this.rollNow();
