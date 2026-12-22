@@ -337,7 +337,7 @@ const SHELL_TOPICS: readonly IHelpTopic[] = [
         id: 'dice-roller',
         category: HelpCategory.Actions,
         title: 'Dice roller',
-        body: 'Open the dice tray from any page. Pick a die, adjust the amount and modifier, then Roll. Clicked d20 rolls can use advantage or disadvantage. Your recent rolls are kept in this browser only.'
+        body: 'Open the dice tray from any page. Pick one or more die types, adjust each amount and the modifier, then Roll. A single d20 roll can use advantage or disadvantage. Your recent rolls are kept in this browser only.'
     }
 ];
 

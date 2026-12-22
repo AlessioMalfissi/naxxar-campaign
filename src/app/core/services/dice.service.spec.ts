@@ -91,6 +91,30 @@ describe('DiceService', () => {
         expect(localStorage.getItem(DICE_HISTORY_STORAGE_KEY)).toBeNull();
     });
 
+    it('should record multi-dice rolls in history', () => {
+        // Arrange
+        const service = create();
+
+        // Act
+        const record = service.roll(
+            {
+                groups: [
+                    { type: 'd6', count: 2 },
+                    { type: 'd4', count: 4 }
+                ],
+                modifier: 3
+            },
+            () => 0.5,
+            FIXED_NOW
+        );
+
+        // Assert
+        expect(record.total).toBe(23);
+        expect(record.groups).toHaveLength(2);
+        expect(service.lastRoll()).toEqual(record);
+        expect(JSON.parse(localStorage.getItem(DICE_HISTORY_STORAGE_KEY) ?? '[]')).toEqual([record]);
+    });
+
     it('should restore valid stored history and skip invalid entries', () => {
         // Arrange
         const valid = rollDice({ type: 'd8', count: 1, modifier: 1 }, () => 0.5, FIXED_NOW);
@@ -103,6 +127,19 @@ describe('DiceService', () => {
         // Assert
         expect(service.history()).toEqual([valid]);
         expect(service.hasHistory()).toBe(true);
+    });
+
+    it('should restore legacy stored history without groups', () => {
+        // Arrange
+        const legacy = rollDice({ type: 'd8', count: 2, modifier: 1 }, () => 0.5, FIXED_NOW);
+        delete legacy.groups;
+        localStorage.setItem(DICE_HISTORY_STORAGE_KEY, JSON.stringify([legacy]));
+
+        // Act
+        const service = create();
+
+        // Assert
+        expect(service.history()).toEqual([legacy]);
     });
 
     it('should ignore corrupt or non-array stored history', () => {

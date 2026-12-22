@@ -17,6 +17,25 @@ describe('DiceRollerComponent', () => {
         element<HTMLButtonElement>(selector)?.click();
         fixture.detectChanges();
     };
+    const clickDie = (label: string): void => {
+        const button = elements<HTMLButtonElement>('.cdx-dice-choice').find(
+            (item) => item.textContent?.trim() === label
+        );
+        button?.click();
+        fixture.detectChanges();
+    };
+    const increaseCount = (times: number): void => {
+        for (let index = 0; index < times; index++) {
+            elements<HTMLButtonElement>('.cdx-dice-step')[1].click();
+            fixture.detectChanges();
+        }
+    };
+    const setModifier = (value: string): void => {
+        const input = element<HTMLInputElement>('.cdx-dice-modifier-input') as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+    };
 
     beforeEach(async () => {
         localStorage.clear();
@@ -89,6 +108,146 @@ describe('DiceRollerComponent', () => {
         // Assert
         expect(d6?.getAttribute('aria-pressed')).toBe('true');
         expect(text('.cdx-dice-roll-label')).toBe('Roll 1d6');
+    });
+
+    it('should build a roll with multiple dice types', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+
+        // Act
+        clickDie('d6');
+        increaseCount(1);
+        clickDie('d4');
+        increaseCount(3);
+        setModifier('3');
+
+        // Assert
+        expect(elements('.cdx-dice-pool-select').map((button) => button.textContent?.trim())).toEqual(['2d6', '4d4']);
+        expect(text('.cdx-dice-pool-select.cdx-dice-choice-active')).toBe('4d4');
+        expect(text('.cdx-dice-roll-label')).toBe('Roll 2d6 + 4d4');
+        expect((element<HTMLInputElement>('.cdx-dice-modifier-input') as HTMLInputElement).value).toBe('3');
+    });
+
+    it('should roll multiple dice types and include the modifier in the formula and total', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+        const originalRoll = service.roll.bind(service);
+        const rollSpy = jest
+            .spyOn(service, 'roll')
+            .mockImplementationOnce((request, _random, now) => originalRoll(request, () => 0.5, now));
+        clickDie('d6');
+        increaseCount(1);
+        clickDie('d4');
+        increaseCount(3);
+        setModifier('3');
+
+        // Act
+        click('.cdx-dice-roll');
+
+        // Assert
+        expect(text('.cdx-dice-formula')).toBe('2d6 + 4d4 + 3');
+        expect(elements('.cdx-die')).toHaveLength(6);
+        expect(text('.cdx-dice-total')).toBe('23');
+        expect(service.lastRoll()?.groups?.map((group) => [group.type, group.count, group.subtotal])).toEqual([
+            ['d6', 2, 8],
+            ['d4', 4, 12]
+        ]);
+        expect(text('.cdx-dice-history-label')).toBe('2d6 + 4d4 + 3');
+        rollSpy.mockRestore();
+    });
+
+    it('should remove dice groups and allow rebuilding after the pool is emptied', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+        clickDie('d6');
+        increaseCount(1);
+        clickDie('d4');
+        increaseCount(3);
+
+        // Act
+        const removeD6 = elements<HTMLButtonElement>('.cdx-dice-pool-remove').find(
+            (button) => button.getAttribute('aria-label') === 'Remove 2d6'
+        );
+        removeD6?.click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(elements('.cdx-dice-pool-select').map((button) => button.textContent?.trim())).toEqual(['4d4']);
+        expect(text('.cdx-dice-roll-label')).toBe('Roll 4d4');
+        expect(text('.cdx-dice-count-value')).toBe('4');
+
+        // Act
+        elements<HTMLButtonElement>('.cdx-dice-pool-remove')[0].click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(element('.cdx-dice-pool')).toBeNull();
+        expect(element<HTMLButtonElement>('.cdx-dice-roll')?.disabled).toBe(true);
+        expect(elements<HTMLButtonElement>('.cdx-dice-step').every((button) => button.disabled)).toBe(true);
+
+        // Act
+        clickDie('d20');
+
+        // Assert
+        expect(text('.cdx-dice-roll-label')).toBe('Roll 1d20');
+        expect(element<HTMLButtonElement>('.cdx-dice-roll')?.disabled).toBe(false);
+    });
+
+    it('should restore every dice group when rerolling a multi-dice history entry', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+        clickDie('d6');
+        increaseCount(1);
+        clickDie('d4');
+        increaseCount(3);
+        setModifier('3');
+        click('.cdx-dice-roll');
+        clickDie('d8');
+        click('.cdx-dice-roll');
+
+        // Act
+        elements<HTMLButtonElement>('.cdx-dice-history-item')[1].click();
+        fixture.detectChanges();
+
+        // Assert
+        expect(elements('.cdx-dice-pool-select').map((button) => button.textContent?.trim())).toEqual(['2d6', '4d4']);
+        expect(text('.cdx-dice-roll-label')).toBe('Roll 2d6 + 4d4');
+        expect((element<HTMLInputElement>('.cdx-dice-modifier-input') as HTMLInputElement).value).toBe('3');
+        expect(elements('.cdx-dice-history-item')).toHaveLength(3);
+        expect(text('.cdx-dice-history-item .cdx-dice-history-label')).toBe('2d6 + 4d4 + 3');
+    });
+
+    it('should mark only the d20 as critical in a mixed dice pool', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+        clickDie('d6');
+        clickDie('d20');
+        const originalRoll = service.roll.bind(service);
+        const rollSpy = jest
+            .spyOn(service, 'roll')
+            .mockImplementationOnce((request, _random, now) => originalRoll(request, () => 0.999, now));
+
+        // Act
+        click('.cdx-dice-roll');
+
+        // Assert
+        expect(text('.cdx-dice-badge-critical')).toBe('Critical hit!');
+        expect(elements('.cdx-die-critical')).toHaveLength(1);
+        expect(text('.cdx-die-critical .cdx-die-sides')).toBe('d20');
+        rollSpy.mockRestore();
+    });
+
+    it('should not offer advantage once another dice type joins the d20', () => {
+        // Arrange
+        click('.cdx-dice-launcher');
+
+        // Act
+        clickDie('d6');
+        clickDie('d20');
+
+        // Assert
+        expect(elements('.cdx-dice-pool-select').map((button) => button.textContent?.trim())).toEqual(['1d6', '1d20']);
+        expect(element('.cdx-dice-mode')).toBeNull();
     });
 
     it('should adjust the dice count within bounds', () => {
